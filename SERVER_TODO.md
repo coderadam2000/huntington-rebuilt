@@ -42,6 +42,25 @@ Added 2026-11-22 (one board or two for every listed game that had none; all "hig
 | `mini:rock-time` | seconds spent with the rock | Rock Simulator |
 | `mini:reaction-wins`, `mini:snake-wins`, `mini:typing-wins`, `mini:pong-wins`, `mini:connect4-wins`, `mini:tictactoe-wins` | wins | the lobby minigames |
 
+Added 2026-12-01: **Pulse // Path** (`Pulse Path`, released r86). Unlike the boards above, the launcher half is
+**not done yet** either: do both halves together.
+
+| Board | Value | Game |
+|---|---|---|
+| `pulse:standard`, `pulse:survival`, `pulse:mania` | best score of a 3:00 run in that mode (higher is better) | Pulse // Path |
+
+- Why only 3:00 runs: the game's own best score (`highScores` in its save, `taco.pulsepath.v1`) counts runs of any
+  length, up to 30 minutes or endless, so a long run would always beat a fair one. The default timer is 3:00.
+- Zen, Auto-Pilot and No Fail never count (the game already leaves them out of its best scores). BPM and the other
+  mods count: they already change the score multiplier or the number of notes.
+- Game (`Pulse Path/src/js/10-game.js`, `endRun`): also keep `rankedBest: { standard, survival, maniaRush }`, set only
+  when `settings.timerSeconds === 180` and the run ended by the timer or by running out of health. Older saves get
+  `{}` (migrate, never wipe).
+- Launcher: in the `new:*` feed of `050-goons-feed.js`, read `taco.pulsepath.v1` and send the three boards with
+  `add(...)` (sent only once the server lists them, like the others); add `pulse: 'Pulse Path'` to `LB_DIRS` in
+  `040-profile-shop.js`; plant the save and check the three numbers in `tools/tests/gv-lb.mjs` in the same commit.
+- Server: add the three boards to the catalog, then check them in the Leaderboards tab.
+
 The Leaderboards tab shows only the boards of games in the launcher's list (`lbPlayable` in `040-profile-shop.js`);
 the boards of games taken off the list stay on the server as they are. Design Anything, the casino and the External
 Games have no board (nothing to score, tacos are already the casino's number, and other people's games keep their own saves).
