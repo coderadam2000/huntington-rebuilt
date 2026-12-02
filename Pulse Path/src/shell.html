@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pulse // Path</title>
+<!--@css-->
+</head>
+<body>
+
+  <!-- Fullscreen High-FPS Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ==================== IN-GAME TOP HUD ==================== -->
+  <header id="gameHud" class="fixed top-0 left-0 right-0 z-20 pointer-events-none hidden px-3 sm:px-5 pt-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      
+      <!-- Left: Score & Multiplier -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3.5 pointer-events-auto">
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Score</div>
+          <div id="hudScore" class="font-mono-num text-lg sm:text-2xl font-black tracking-tight text-white">000,000</div>
+        </div>
+        <div class="h-8 w-px bg-white/10"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Multiplier</div>
+          <div class="flex items-center gap-1.5">
+            <span id="hudMultiplier" class="font-mono-num text-sm sm:text-base font-extrabold text-cyan-300">1.00x</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Live Clock Ring, Tempo Shift Badge, Live BPM & Integrity Health Bar -->
+      <div class="glass-panel rounded-2xl px-4 py-2 sm:px-5 flex-1 max-w-2xl mx-auto flex items-center gap-3.5">
+        <div class="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
+          <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5" />
+            <circle id="hudTimerRing" cx="24" cy="24" r="20" fill="none" stroke="var(--primary)" stroke-width="3.5"
+                    stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="0" />
+          </svg>
+          <span class="absolute font-mono-num text-[9px] font-extrabold text-slate-300">TIME</span>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+              <span id="hudTimerText" class="font-mono-num text-base sm:text-lg font-black text-white tracking-tight whitespace-nowrap">03:00</span>
+              <span id="hudDualBadge" class="hidden px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-400/50 whitespace-nowrap leading-none">
+                DUAL STREAM
+              </span>
+              <span id="hudBurstBadge" class="hidden px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-amber-400/25 text-amber-200 border border-amber-400/50 whitespace-nowrap leading-none">
+                WIDE ZIG-ZAG!
+              </span>
+              <span id="hudTempoShiftBadge" class="hidden px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border whitespace-nowrap leading-none">
+                1.32x OVERDRIVE &gt;&gt;
+              </span>
+            </div>
+            <div class="flex items-center gap-2 font-mono-num text-[11px] text-slate-300 flex-shrink-0 whitespace-nowrap">
+              <span id="hudModeLabel" class="hidden md:inline text-slate-400">Standard</span>
+              <span id="hudBpmDisplay" class="text-cyan-300 font-bold">128 BPM</span>
+            </div>
+          </div>
+
+          <!-- Tempo Shift Depleting Sub-bar -->
+          <div id="hudTempoBarWrap" class="hidden w-full h-1 bg-slate-900/90 rounded-full overflow-hidden mb-1">
+            <div id="hudTempoBarFill" class="h-full rounded-full transition-all duration-75" style="width: 100%; background: #ff9e00;"></div>
+          </div>
+
+          <!-- Integrity Meter -->
+          <div class="w-full h-2.5 bg-slate-900/95 rounded-full overflow-hidden border border-white/10 p-[1px]">
+            <div id="hudHealthBar" class="h-full rounded-full transition-all duration-150" style="width: 100%; background: linear-gradient(90deg, var(--secondary), var(--primary));"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Accuracy, Active Mods & Pause -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+        <div class="text-right">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Accuracy</div>
+          <div id="hudAccuracy" class="font-mono-num text-base sm:text-xl font-black text-white">100.00%</div>
+        </div>
+        <div id="hudActiveMods" class="hidden xl:flex items-center gap-1.5 max-w-[290px] flex-wrap justify-end"></div>
+        <button id="hudPauseBtn" title="Pause Session" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-white cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== IN-GAME BOTTOM COMBO, HIT-ERROR METER & CONTROLS ==================== -->
+  <div id="gameBottomHud" class="fixed bottom-3 sm:bottom-4 left-3 sm:left-5 right-3 sm:right-5 z-20 pointer-events-none hidden">
+    <div class="max-w-7xl mx-auto flex items-end justify-between gap-3">
+      
+      <!-- Dynamic Fever Combo Tier Card -->
+      <div id="hudComboCard" class="glass-panel rounded-2xl px-4 py-2.5 min-w-[164px]">
+        <div class="flex items-center justify-between gap-2 mb-0.5">
+          <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Combo</span>
+          <span id="hudComboTier" class="font-mono-num text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 whitespace-nowrap">1x READY</span>
+        </div>
+        <div id="hudCombo" class="font-mono-num text-3xl sm:text-4xl font-black text-white leading-none">0x</div>
+      </div>
+
+      <!-- Center: Live Action Banner + Millisecond Hit-Error Readout & Bar -->
+      <div class="flex flex-col items-center gap-2 mx-auto">
+        <div id="hudActionBanner" class="hidden glass-panel rounded-full px-5 py-1.5 border border-cyan-400/60 text-cyan-300 font-black text-xs uppercase tracking-widest whitespace-nowrap">
+          HOLDING SLIDER...
+        </div>
+
+        <div class="glass-panel rounded-full px-4 py-1.5 flex items-center gap-3">
+          <span id="hudHitErrorLabel" class="font-mono-num text-[11px] font-extrabold text-cyan-300 min-w-[108px] text-center whitespace-nowrap">0ms PERFECT</span>
+          <div id="offsetBarTrack" class="relative w-32 sm:w-44 h-2.5 rounded-full bg-slate-900/90 border border-white/10 overflow-hidden">
+            <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-5 bg-cyan-400/20"></div>
+            <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-white/80"></div>
+            <div id="offsetTicksLayer" class="absolute inset-0"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Bound Controls Summary Pill -->
+      <div class="hidden md:flex flex-col items-end gap-1 glass-panel rounded-2xl px-4 py-2 text-[11px] text-slate-300">
+        <div class="whitespace-nowrap">
+          <span id="hudKeysSummary" class="px-2 py-0.5 rounded bg-white/10 font-mono-num font-bold text-cyan-300">Z / X / CLICK</span>
+        </div>
+        <div class="text-[10px] text-slate-400 whitespace-nowrap">Don't Over-Tap (-2.5 HP) • Wide Zig-Zags • Compact &amp; Super Dual</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN MENU OVERLAY ==================== -->
+  <main id="mainMenu" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 overflow-y-auto custom-scroll">
+    <div class="glass-panel w-full max-w-6xl rounded-3xl p-5 sm:p-7 my-auto relative overflow-hidden">
+      
+      <div class="absolute top-0 left-0 right-0 h-1" style="background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), var(--accent), transparent);"></div>
+
+      <!-- Top Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-widest text-cyan-300 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            Up to 300 BPM • Wide Zig-Zags • Compact Mode • Dual Flashlight
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white flex items-center gap-2">
+            <span>PULSE</span>
+            <span class="text-transparent bg-clip-text" style="background-image: linear-gradient(135deg, var(--primary), var(--secondary));">// PATH</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Dial in Custom BPM up to 300, survive Wide Zig-Zag sweeps, activate Compact Mode (`CMP`) or Super Dual (`SDU`), and watch your taps—empty clicks drain -2.5 HP.</p>
+        </div>
+
+        <button id="openCustomizeBtn" class="glass-card rounded-2xl px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-white cursor-pointer self-start sm:self-center whitespace-nowrap">
+          <svg class="w-5 h-5 text-cyan-300 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span>Color &amp; Keybind Studio</span>
+        </button>
+      </div>
+
+      <!-- Setup Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+        
+        <!-- Left 6 Cols: Game Modes, Custom Timer, Synth Track + Custom BPM Slider (70-300) & Node Guide -->
+        <div class="lg:col-span-6 space-y-3.5">
+          
+          <!-- 1. Game Mode Selector -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-300">1. Game Mode</label>
+              <span id="modeBestScore" class="font-mono-num text-xs text-cyan-300 font-bold">Best Score: 0</span>
+            </div>
+            <div id="modeSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- 2. Custom Timer (Default 3:00 / 180s) -->
+          <div id="timerControlCard" class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>2. Custom Session Timer</span>
+              </label>
+              <span id="timerSummaryBadge" class="font-mono-num text-xs font-extrabold text-cyan-300">03:00 (Default)</span>
+            </div>
+
+            <div id="timerPresetsRow" class="grid grid-cols-5 gap-1.5"></div>
+
+            <div id="customTimerAdjusters" class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div class="flex items-center gap-1.5 bg-slate-900/80 border border-white/10 rounded-xl px-2.5 py-1">
+                <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Min</span>
+                <button id="minMinusBtn" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 font-mono-num text-xs font-black text-white cursor-pointer">-</button>
+                <input id="timerMinInput" type="number" min="0" max="30" value="3" class="w-9 bg-transparent text-center font-mono-num text-sm font-black text-white focus:outline-none" />
+                <button id="minPlusBtn" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 font-mono-num text-xs font-black text-white cursor-pointer">+</button>
+              </div>
+
+              <span class="font-mono-num text-base font-black text-slate-400">:</span>
+
+              <div class="flex items-center gap-1.5 bg-slate-900/80 border border-white/10 rounded-xl px-2.5 py-1">
+                <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Sec</span>
+                <button id="secMinusBtn" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 font-mono-num text-xs font-black text-white cursor-pointer">-</button>
+                <input id="timerSecInput" type="number" min="0" max="59" value="0" class="w-9 bg-transparent text-center font-mono-num text-sm font-black text-white focus:outline-none" />
+                <button id="secPlusBtn" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 font-mono-num text-xs font-black text-white cursor-pointer">+</button>
+              </div>
+
+              <div class="font-mono-num text-sm font-black text-cyan-300 px-3 py-1 rounded-xl bg-cyan-500/10 border border-cyan-400/30" id="timerFormattedBox">
+                03:00
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Synth Track & Custom BPM Control (70 - 300 BPM) -->
+          <div class="glass-card rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-200">3. Synth Track &amp; Custom BPM (70–300)</label>
+              <span id="menuEffectiveBpm" class="font-mono-num text-xs text-cyan-300 font-bold">Effective: 128 BPM</span>
+            </div>
+            <div id="trackSelector" class="grid grid-cols-2 gap-1.5"></div>
+
+            <!-- Custom BPM Slider + Number Input (Max 300 BPM) -->
+            <div class="pt-1 border-t border-white/10 flex items-center gap-3">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 whitespace-nowrap">Custom BPM</span>
+              <input id="customBpmSlider" type="range" min="70" max="300" step="1" value="128" class="flex-1 accent-cyan-400 cursor-pointer" />
+              <div class="flex items-center gap-1 bg-slate-900/90 border border-cyan-400/40 rounded-xl px-2 py-1">
+                <input id="customBpmInput" type="number" min="70" max="300" value="128" class="w-12 bg-transparent text-center font-mono-num text-sm font-black text-cyan-300 focus:outline-none" />
+                <span class="text-[10px] font-bold text-slate-400">BPM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. All Stream Node Types Reference -->
+          <div class="glass-card rounded-2xl p-3 space-y-1.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">Stream Nodes, Wide Zig-Zags &amp; Precision Mechanics</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 flex-shrink-0"></span><span class="text-slate-200">Tap, 2x Double &amp; Wide Zig-Zags</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 flex-shrink-0"></span><span class="text-slate-200">100-Pt Bezier Hold Slider</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0"></span><span class="text-amber-300 font-semibold">Speed Booster &gt;&gt; / Slow &lt;&lt;</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 flex-shrink-0"></span><span class="text-sky-300 font-semibold">Compact Mode (`CMP`) Dense Stream</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-yellow-300 flex-shrink-0"></span><span class="text-slate-200">Hopper Circle (Parabolic Arc)</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 flex-shrink-0"></span><span class="text-slate-200">5-Style Dual &amp; Super Dual (SDU)</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 flex-shrink-0"></span><span class="text-rose-300 font-semibold">Empty-Click -2.5 HP &amp; Spike Hazards</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-violet-400 flex-shrink-0"></span><span class="text-slate-200">540° Spinner (Time Ring HUD)</span></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right 6 Cols: All 12 Proper-Named Gameplay Modifiers & Launch Button -->
+        <div class="lg:col-span-6 flex flex-col justify-between space-y-4">
+          
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-300">4. Gameplay Modifiers (Stackable)</label>
+              <div class="flex items-center gap-2.5">
+                <button id="clearModsBtn" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Clear All</button>
+                <span id="menuMultiplierBadge" class="font-mono-num text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">1.00x Score</span>
+              </div>
+            </div>
+
+            <div id="modsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[375px] overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <!-- Launch CTA -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+              <span>Keys: <strong id="menuKeysPreview" class="font-mono-num text-cyan-300">Z • X • ESC • R</strong></span>
+              <span id="menuModeSummary" class="font-mono-num text-slate-300">Standard (03:00)</span>
+            </div>
+            <button id="startGameBtn" class="play-btn w-full rounded-2xl py-4 px-6 font-black text-lg tracking-wider uppercase text-slate-950 flex items-center justify-center gap-3 cursor-pointer">
+              <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>Start Flow</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== COLOR & KEYBIND CUSTOMIZATION STUDIO MODAL ==================== -->
+  <div id="customizeModal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-2xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden">
+      
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-white">Color &amp; Keybind Studio</h2>
+          <p class="text-xs text-slate-400">Customize stream colors, Slider ribbon, Spike hazard, Grid tint, keybinds &amp; audio feel</p>
+        </div>
+        <button id="closeCustomizeBtn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-6 pt-3 pb-2 border-b border-white/10 grid grid-cols-3 gap-2">
+        <button data-tab="colors" class="studio-tab active glass-card rounded-xl py-2 text-xs font-bold text-slate-300 cursor-pointer">Colors &amp; Theme</button>
+        <button data-tab="keybinds" class="studio-tab glass-card rounded-xl py-2 text-xs font-bold text-slate-300 cursor-pointer">Keybinds</button>
+        <button data-tab="audio" class="studio-tab glass-card rounded-xl py-2 text-xs font-bold text-slate-300 cursor-pointer">Audio &amp; Feel</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll space-y-5 flex-1">
+        
+        <!-- TAB 1: COLORS & THEMES -->
+        <div id="tab-colors" class="studio-pane space-y-5">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">Curated Neon Theme Presets</label>
+            <div id="themePresetsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Custom Color Pickers</label>
+              <button id="resetColorsBtn" class="text-[11px] text-cyan-300 hover:underline font-semibold cursor-pointer">Reset Defaults</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex items-center justify-between bg-white/5 rounded-xl px-3.5 py-2.5">
+                <span class="text-xs font-semibold text-slate-200">Primary Dot / Accent</span>
+                <input id="pickerPrimary" type="color" value="#00f5ff" />
+              </div>
+              <div class="flex items-center justify-between bg-white/5 rounded-xl px-3.5 py-2.5">
+                <span class="text-xs font-semibold text-slate-200">Secondary / Dual Stream</span>
+                <input id="pickerSecondary" type="color" value="#ff2a85" />
+              </div>
+              <div class="flex items-center justify-between bg-white/5 rounded-xl px-3.5 py-2.5">
+                <span class="text-xs font-semibold text-slate-200">Slider Ribbon Color</span>
+                <input id="pickerSlider" type="color" value="#c084fc" />
+              </div>
+              <div class="flex items-center justify-between bg-white/5 rounded-xl px-3.5 py-2.5">
+                <span class="text-xs font-semibold text-slate-200">Hazard / Spike Color</span>
+                <input id="pickerHazard" type="color" value="#ff2a5f" />
+              </div>
+              <div class="flex items-center justify-between bg-white/5 rounded-xl px-3.5 py-2.5 sm:col-span-2">
+                <span class="text-xs font-semibold text-slate-200">Background Grid Line Tint</span>
+                <input id="pickerGrid" type="color" value="#1e293b" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CUSTOM KEYBINDS -->
+        <div id="tab-keybinds" class="studio-pane hidden space-y-4">
+          <p class="text-xs text-slate-400">Click any keybind slot below, then press any <strong>keyboard key</strong> to assign it. Mouse Left-Click (Lane 1 / Upper) and Right-Click (Lane 2 / Lower) also work automatically during gameplay.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button data-bind="primary" class="keybind-slot glass-card rounded-2xl p-3.5 text-left cursor-pointer">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Primary Hit (Upper Lane)</div>
+              <div id="lbl_primary" class="font-mono-num text-base font-black text-cyan-300 mt-1">Z</div>
+            </button>
+            <button data-bind="secondary" class="keybind-slot glass-card rounded-2xl p-3.5 text-left cursor-pointer">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Secondary Hit (Lower Lane)</div>
+              <div id="lbl_secondary" class="font-mono-num text-base font-black text-cyan-300 mt-1">X</div>
+            </button>
+            <button data-bind="pause" class="keybind-slot glass-card rounded-2xl p-3.5 text-left cursor-pointer">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Pause Session</div>
+              <div id="lbl_pause" class="font-mono-num text-base font-black text-cyan-300 mt-1">ESC</div>
+            </button>
+            <button data-bind="restart" class="keybind-slot glass-card rounded-2xl p-3.5 text-left cursor-pointer">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Quick Restart</div>
+              <div id="lbl_restart" class="font-mono-num text-base font-black text-cyan-300 mt-1">R</div>
+            </button>
+          </div>
+          <div class="flex justify-end">
+            <button id="resetKeybindsBtn" class="text-xs text-cyan-300 hover:underline font-semibold cursor-pointer">Reset Defaults</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: AUDIO & FEEL -->
+        <div id="tab-audio" class="studio-pane hidden space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-slate-200">Master Audio Volume</span>
+              <span id="masterVolVal" class="font-mono-num font-bold text-cyan-300">80%</span>
+            </div>
+            <input id="masterVolSlider" type="range" min="0" max="100" step="1" value="80" class="w-full accent-cyan-400" />
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-slate-200">Cursor Trail Length</span>
+              <span id="trailLenVal" class="font-mono-num font-bold text-cyan-300">26 pts</span>
+            </div>
+            <input id="trailLenSlider" type="range" min="10" max="48" step="2" value="26" class="w-full accent-cyan-400" />
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-slate-200">Audio Latency Offset</span>
+              <span id="audioOffsetVal" class="font-mono-num font-bold text-cyan-300">0 ms</span>
+            </div>
+            <input id="audioOffsetSlider" type="range" min="-150" max="150" step="1" value="0" class="w-full accent-cyan-400" />
+            <p class="text-[11px] text-slate-400">Fine-tune synchronization if using wireless headphones.</p>
+          </div>
+
+          <label class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between cursor-pointer">
+            <span class="text-sm font-semibold text-slate-200">Impact Screen Shake</span>
+            <input id="toggleShake" type="checkbox" checked class="w-4 h-4 accent-cyan-400" />
+          </label>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE OVERLAY (WITH LIVE CUSTOM BPM ADJUSTER UP TO 300) ==================== -->
+  <div id="pauseModal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center space-y-4">
+      <div class="text-xs font-bold uppercase tracking-widest text-cyan-300">Session Paused</div>
+      <h2 class="text-3xl font-black text-white">FLOW PAUSED</h2>
+
+      <!-- Quick Base BPM Adjuster inside Pause Menu (70 - 300 BPM) -->
+      <div class="glass-card rounded-2xl p-3 text-left space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-300">BPM for next run / Restart (70–300)</span>
+          <span id="pauseBpmLabel" class="font-mono-num font-extrabold text-cyan-300">128 BPM</span>
+        </div>
+        <input id="pauseBpmSlider" type="range" min="70" max="300" step="1" value="128" class="w-full accent-cyan-400 cursor-pointer" />
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button id="resumeBtn" class="play-btn w-full py-3.5 rounded-2xl font-black uppercase tracking-wider text-slate-950 text-sm cursor-pointer">
+          Resume Flow
+        </button>
+        <button id="pauseRestartBtn" class="glass-card w-full py-3 rounded-2xl font-bold text-white text-sm cursor-pointer">
+          Restart Session
+        </button>
+        <button id="pauseCustomizeBtn" class="glass-card w-full py-3 rounded-2xl font-bold text-cyan-300 text-sm cursor-pointer">
+          Color &amp; Keybind Studio
+        </button>
+        <button id="pauseMenuBtn" class="glass-card w-full py-3 rounded-2xl font-bold text-slate-300 text-sm cursor-pointer">
+          Return to Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== END-OF-RUN SUMMARY MODAL ==================== -->
+  <div id="resultsModal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-md overflow-y-auto">
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 sm:p-8 my-auto relative overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-1" style="background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));"></div>
+
+      <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+        <div>
+          <div id="resStatusBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-cyan-500/20 text-cyan-300 mb-1.5">
+            Session Complete
+          </div>
+          <h2 id="resModeTitle" class="text-2xl sm:text-3xl font-black text-white">Standard (03:00)</h2>
+          <div id="resModsList" class="text-xs text-slate-400 mt-1">No Modifiers • 1.00x Score</div>
+        </div>
+
+        <div class="text-center">
+          <div id="resGradeLetter" class="font-mono-num text-6xl sm:text-7xl font-black leading-none text-cyan-300">
+            S
+          </div>
+          <div id="resNewBestBadge" class="hidden mt-1 px-2 py-0.5 rounded bg-amber-400/20 border border-amber-400/50 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 whitespace-nowrap">
+            New Best!
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Metrics -->
+      <div class="grid grid-cols-3 gap-3 my-5">
+        <div class="glass-card rounded-2xl p-3.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Final Score</div>
+          <div id="resScore" class="font-mono-num text-lg sm:text-2xl font-black text-white mt-0.5">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Max Combo</div>
+          <div id="resMaxCombo" class="font-mono-num text-lg sm:text-2xl font-black text-cyan-300 mt-0.5">0x</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Accuracy</div>
+          <div id="resAccuracy" class="font-mono-num text-lg sm:text-2xl font-black text-white mt-0.5">100.00%</div>
+        </div>
+      </div>
+
+      <!-- Judgment Breakdown Bar & 6 Counters -->
+      <div class="space-y-3 mb-6">
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Timing &amp; Special Node Breakdown</span>
+          <span id="resAvgOffset" class="font-mono-num text-slate-300">Avg Offset: 0.0ms</span>
+        </div>
+        <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-900 border border-white/10">
+          <div id="barPerfect" class="h-full bg-cyan-400" style="width: 100%"></div>
+          <div id="barGreat" class="h-full bg-emerald-400" style="width: 0%"></div>
+          <div id="barGood" class="h-full bg-amber-400" style="width: 0%"></div>
+          <div id="barMiss" class="h-full bg-rose-500" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center pt-1">
+          <div class="glass-card rounded-xl py-2 px-1">
+            <div class="text-[10px] font-bold text-cyan-300">PERFECT</div>
+            <div id="countPerfect" class="font-mono-num text-sm font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="glass-card rounded-xl py-2 px-1">
+            <div class="text-[10px] font-bold text-emerald-300">GREAT</div>
+            <div id="countGreat" class="font-mono-num text-sm font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="glass-card rounded-xl py-2 px-1">
+            <div class="text-[10px] font-bold text-amber-300">GOOD</div>
+            <div id="countGood" class="font-mono-num text-sm font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="glass-card rounded-xl py-2 px-1">
+            <div class="text-[10px] font-bold text-rose-400">MISS</div>
+            <div id="countMiss" class="font-mono-num text-sm font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="glass-card rounded-xl py-2 px-1">
+            <div class="text-[10px] font-bold text-amber-300">HOPPERS</div>
+            <div id="countHoppers" class="font-mono-num text-sm font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="glass-card rounded-xl py-2 px-1">
+            <div class="text-[10px] font-bold text-teal-300">DODGED</div>
+            <div id="countDodged" class="font-mono-num text-sm font-extrabold text-white mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="resMenuBtn" class="glass-card rounded-2xl py-3.5 font-bold text-sm text-slate-200 hover:text-white cursor-pointer">
+          Main Menu
+        </button>
+        <button id="resReplayBtn" class="play-btn rounded-2xl py-3.5 font-black text-sm uppercase tracking-wider text-slate-950 cursor-pointer">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+<!--@js-->
+</body>
+</html>

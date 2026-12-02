@@ -1,0 +1,159 @@
+:root {
+  --primary: #00f5ff;
+  --secondary: #ff2a85;
+  --slider: #c084fc;
+  --accent: #ffe600;
+  --hazard: #ff2a5f;
+  --boost: #ff9e00;
+  --slow: #38bdf8;
+  --grid-color: #1e293b;
+  --bg-dark: #060811;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-dark);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #f8fafc;
+  touch-action: none;
+}
+
+.font-mono-num {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+#gameCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+.glass-panel {
+  background: rgba(8, 12, 24, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+
+input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.play-btn {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.play-btn:hover {
+  transform: translateY(-1px) scale(1.01);
+  filter: brightness(1.08);
+}
+.play-btn:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.mod-card.active {
+  background: rgba(0, 245, 255, 0.16);
+  border-color: var(--primary);
+}
+
+.mod-card.super-dual.active {
+  background: linear-gradient(135deg, rgba(255, 42, 133, 0.22), rgba(255, 158, 0, 0.18));
+  border-color: #ff2a85;
+  box-shadow: 0 0 18px rgba(255, 42, 133, 0.22);
+}
+
+.mod-card.compact-mod.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(192, 132, 252, 0.18));
+  border-color: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+}
+
+.studio-tab.active {
+  background: rgba(0, 245, 255, 0.18);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+@keyframes urgentPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.timer-urgent {
+  animation: urgentPulse 0.85s ease-in-out infinite;
+  color: #fb7185 !important;
+}
+
+@keyframes comboPop {
+  0% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.combo-pop {
+  animation: comboPop 0.16s ease-out;
+}
