@@ -168,6 +168,8 @@
         mark('signed in'); st.welcomeOk = true; st.ready = true; st.sendKey = false;
         st.userId = m.userId; st.name = m.displayName || st.name;
         st.feats = Array.isArray(m.feats) ? m.feats : [];      // what this server can do beyond the basics (e.g. 'calIcs')
+        st.staff = m.staff && Array.isArray(m.staff.admins) ? m.staff : null;      // who the admins are, from the server (launcher 001-util.js)
+        if (st.staff) emit('staff', st.staff);
         store.set('name', st.name);
         st.signup = false;
         setStatus('online', 'Connected to Grapevine');
@@ -225,7 +227,12 @@
       case 'mpBonus': st.mpBonus = m; emit('mpBonus', m); return;
       case 'gchat': emit('gchat', m); return;
       case 'stats': return rpcDone('stats', m);
-      case 'calIcs': return rpcDone('cal:' + m.rid, m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
+      case 'calIcs': return rpcDone('cal:' + m.rid, m);
+      // likes on games, the Battle Pass, Goon Points, the weekly tacos (our server: handlers 45-perks, 48-pass, 55-gp)
+      case 'votes': if (m.totals) st.votes = m; emit('votes', m); return rpcDone('votes', m);
+      case 'bp': st.bp = m; emit('bp', m); return rpcDone('bp', m);
+      case 'gp': st.gp = m; emit('gp', m); return rpcDone('gp', m);
+      case 'week': return rpcDone('week', m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
       case 'song': return rpcDone('song', m);      // the game chat over a running game (launcher 097-gamechat.js)
       case 'modNotice': case 'modFx': emit(m.type, m); return;      // an admin's warning or mute, or a bonk (the launcher shows them)
       case 'tagSet': return rpcDone('tagSet', m);
@@ -400,6 +407,7 @@
   // at most 3 a second so a launcher never meets the server's limits; a frame the queue holds when the connection drops
   // is sent once it is back (scores and claims are safe to send twice).
   var pace = { q: [], t: null };
+  function has(f) { return !!(st.ready && st.feats && st.feats.indexOf(f) >= 0); }
   function paced(frame) {
     if (pace.q.length > 400) pace.q.shift();
     pace.q.push(frame); if (!pace.t) pace.t = setTimeout(paceTick, 0);
@@ -841,6 +849,29 @@
     },
     // the Calendar tab's linked calendars: the server fetches a Google/iCloud .ics link (browsers cannot: CORS) and returns
     // its text. Sent only to a server that says it can (welcome feats), so an older server never sees an unknown request.
+    // who the admins are (null on a server that does not say): { owner: [names], admins: [names] }
+    staff: function () { return st.staff || null; },
+    // likes and dislikes on games, the Battle Pass, Goon Points, the weekly tacos: sent only to a server that has them (feats)
+    has: has,
+    votes: {
+      state: function () { return st.votes || null; },
+      get: function () { return has('votes') ? rpc0({ type: 'votesGet' }, 'votes') : Promise.reject(new Error('server')); },
+      vote: function (game, v) { return has('votes') ? rpc0({ type: 'gameVote', game: String(game || '').slice(0, 48), v: v }, 'votes') : Promise.reject(new Error('server')); }
+    },
+    pass: {
+      state: function () { return st.bp || null; },
+      get: function () { return has('pass') ? rpc0({ type: 'bpGet' }, 'bp') : Promise.reject(new Error('server')); },
+      buy: function () { return has('pass') ? rpc0({ type: 'bpBuy' }, 'bp') : Promise.reject(new Error('server')); },
+      claim: function (lv) { return has('pass') ? rpc0({ type: 'bpClaim', lv: lv }, 'bp') : Promise.reject(new Error('server')); }
+    },
+    gp: {
+      state: function () { return st.gp || null; },
+      get: function () { return has('gp') ? rpc0({ type: 'gpGet' }, 'gp') : Promise.reject(new Error('server')); },
+      // a ranked result from a game: res 'win' | 'loss' | 'draw', opp = the opponent's rating (a bot's strength)
+      result: function (game, res, opp) { if (has('gp')) paced({ type: 'gpResult', game: String(game || ''), res: String(res || ''), opp: Number(opp) || 0 }); },
+      boost: function (n) { return has('gp') ? rpc0({ type: 'gpBoost', n: n }, 'gp') : Promise.reject(new Error('server')); }
+    },
+    week: function () { return has('week') ? rpc0({ type: 'weekGet' }, 'week') : Promise.reject(new Error('server')); },
     cal: {
       can: function () { return !!(st.ready && st.feats && st.feats.indexOf('calIcs') >= 0); },
       ics: function (url) {

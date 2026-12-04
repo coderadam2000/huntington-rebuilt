@@ -183,6 +183,7 @@ function ccFinish(res) {
         const oppId = Object.values(CC.sides).find(id => id !== MG.me), opp = CC.elo[oppId] || 600;
         const score = res.win === 'draw' ? 0.5 : res.win === mySide ? 1 : 0;
         const r = ccRate(CC.mode, opp, score);
+        mgGoonPoints(CC.mode, score === 1 ? 'win' : score === 0 ? 'loss' : 'draw', opp);
         line = `<p class="mg-sub">Your ${isChess() ? 'chess' : 'checkers'} rating: <b>${r.elo}</b> (${r.delta >= 0 ? '+' : ''}${r.delta}) ${ccRankHtml(r.elo)}</p>`;
         try { const p = window.parent; if (p && p !== window && p.feedNow) setTimeout(() => p.feedNow(), 500); } catch (e) {}
     }

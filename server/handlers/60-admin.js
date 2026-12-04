@@ -216,6 +216,7 @@ module.exports = function (srv) {
       st.setAcct(a.user_id, { perms });
       srv.cosDirty && srv.cosDirty(a.user_id);
       srv.audit(ctx.uid, 'perms', a.name, perms.join(','));
+      srv.staffDirty && srv.staffDirty();
       await srv.pushEco(a.user_id);
     }
     const list = Array.from(st.accts.values()).filter((a) => a.owner || (a.perms && a.perms.length)).map((a) => ({ name: a.name, owner: !!a.owner || undefined, perms: a.owner ? Object.keys(srv.ALL_PERMS) : a.perms }));

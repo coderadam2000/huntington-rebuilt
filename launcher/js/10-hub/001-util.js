@@ -30,10 +30,13 @@ function hgTime(t) { try { return new Date(t).toLocaleString('en-US', { timeZone
 // ---- staff names (2026-11-20): admins' names are always blue and the owner's always yellow, wherever the launcher shows
 // a name. The list is the owner's; a server-granted admin wearing the ADMIN / OWNER tag counts too. Nobody can turn it off.
 var HG_OWNER = 'adaboy', HG_ADMINS = ['bobertodaroberto', 'alexander tomato', 'billybobjonethethirds', 'levybowls', 'clover'];
+// The server names the admins too (welcome 'staff', 2026-12-03): whoever it lists counts, on top of this list.
+function hgStaff() { var L = window.HGGrapevine, s = L && L.staff && L.staff(); return s || null; }
 function hgRole(name, cs) {
-  var n = String(name || '').trim().toLowerCase(), t = (cs && cs.tg) || [];
-  if (n === HG_OWNER || t.indexOf('owner') >= 0) return 'owner';
-  if (HG_ADMINS.indexOf(n) >= 0 || t.indexOf('admin') >= 0) return 'admin';
+  var n = String(name || '').trim().toLowerCase(), t = (cs && cs.tg) || [], s = hgStaff();
+  var inS = function (l) { return !!(l && l.some(function (x) { return String(x).toLowerCase() === n; })); };
+  if (n === HG_OWNER || t.indexOf('owner') >= 0 || (s && inS(s.owner))) return 'owner';
+  if (HG_ADMINS.indexOf(n) >= 0 || t.indexOf('admin') >= 0 || (s && inS(s.admins))) return 'admin';
   return '';
 }
 function hgEscN(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }

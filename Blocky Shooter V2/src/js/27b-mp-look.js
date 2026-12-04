@@ -3,8 +3,8 @@
 // (window.parent.HGGrapevine.eco) and draws them: on your own first-person arms, and on your third-person model for everyone else.
 // Everything works with defaults when the game runs on its own: every parent access is wrapped in try/catch.
 const SKIN_PATS = ['solid', 'camo', 'stripe', 'glow', 'metal', 'check'];
-const AVATAR_IDS = ['robot', 'knight', 'astronaut', 'ninja', 'pirate', 'zombie', 'alien', 'cowboy', 'wizard', 'samurai'];
-const AVATAR_NAMES = { robot: 'Robot', knight: 'Knight', astronaut: 'Astronaut', ninja: 'Ninja', pirate: 'Pirate', zombie: 'Zombie', alien: 'Alien', cowboy: 'Cowboy', wizard: 'Wizard', samurai: 'Samurai' };
+const AVATAR_IDS = ['robot', 'knight', 'astronaut', 'ninja', 'pirate', 'zombie', 'alien', 'cowboy', 'wizard', 'samurai', 'football'];
+const AVATAR_NAMES = { robot: 'Robot', knight: 'Knight', astronaut: 'Astronaut', ninja: 'Ninja', pirate: 'Pirate', zombie: 'Zombie', alien: 'Alien', cowboy: 'Cowboy', wizard: 'Wizard', samurai: 'Samurai', football: 'Football Player' };
 const LOOK = { stand: null, key: '' };               // stand: what the launcher says about you (rank tier, record boards, title)
 const CROWNED = new Set();                           // names of tournament winners this session (they wear a crown on their name tag)
 const tourneyWins = () => (life && life.tourneyWins) | 0;
@@ -206,7 +206,11 @@ const AV = {
     wizard: { tone: SKINTONE, glove: 0xf1f5f9, head: [...faceParts(SKINTONE), [0.2, 0.22, 0.08, 0, 0.02, -0.14, 0xf1f5f9], [0.52, 0.04, 0.52, 0, 0.36, 0, 0x4c1d95], [0.32, 0.14, 0.32, 0, 0.45, 0, 0x5b21b6], [0.24, 0.14, 0.24, 0, 0.58, 0, 0x5b21b6], [0.16, 0.14, 0.16, 0, 0.71, 0, 0x5b21b6],
         [0.09, 0.12, 0.09, 0, 0.83, 0.03, 0x5b21b6], [0.06, 0.06, 0.02, 0, 0.46, -0.17, 0xfacc15]], body: [[0.52, 0.5, 0.34, 0, 0.62, 0, -0.8]] },
     samurai: { tone: SKINTONE, glove: 0x7f1d1d, head: [[0.3, 0.3, 0.3, 0, 0.2, 0, SKINTONE], [0.05, 0.045, 0.02, -0.075, 0.24, -0.155, 0x1b1b1b], [0.05, 0.045, 0.02, 0.075, 0.24, -0.155, 0x1b1b1b], [0.36, 0.18, 0.36, 0, 0.35, 0, 0x7f1d1d], [0.44, 0.1, 0.44, 0, 0.2, 0.03, 0x5c1414],
-        [0.3, 0.14, 0.06, 0, 0.08, -0.16, 0x111827], [0.04, 0.28, 0.04, -0.1, 0.52, -0.1, 0xfacc15, -0.5], [0.04, 0.28, 0.04, 0.1, 0.52, -0.1, 0xfacc15, -0.5]], body: [[0.22, 0.08, 0.34, -0.35, 1.5, 0, 0x7f1d1d], [0.22, 0.08, 0.34, 0.35, 1.5, 0, 0x7f1d1d], [0.5, 0.1, 0.3, 0, 0.88, 0, 0xfacc15]] }
+        [0.3, 0.14, 0.06, 0, 0.08, -0.16, 0x111827], [0.04, 0.28, 0.04, -0.1, 0.52, -0.1, 0xfacc15, -0.5], [0.04, 0.28, 0.04, 0.1, 0.52, -0.1, 0xfacc15, -0.5]], body: [[0.22, 0.08, 0.34, -0.35, 1.5, 0, 0x7f1d1d], [0.22, 0.08, 0.34, 0.35, 1.5, 0, 0x7f1d1d], [0.5, 0.1, 0.3, 0, 0.88, 0, 0xfacc15]] },
+    // the Battle Pass (Season 1: Sports) avatar: helmet with a stripe and face mask, shoulder pads, a jersey number
+    football: { tone: SKINTONE, glove: 0xf8fafc, head: [...faceParts(SKINTONE), [0.38, 0.16, 0.38, 0, 0.39, 0.02, 0x1e3a8a], [0.05, 0.3, 0.36, -0.18, 0.24, 0.03, 0x1e3a8a], [0.05, 0.3, 0.36, 0.18, 0.24, 0.03, 0x1e3a8a],
+        [0.38, 0.3, 0.05, 0, 0.24, 0.19, 0x1e3a8a], [0.06, 0.04, 0.4, 0, 0.48, 0.02, 0xf8fafc], [0.34, 0.03, 0.03, 0, 0.17, -0.2, 0x9ca3af], [0.34, 0.03, 0.03, 0, 0.09, -0.2, 0x9ca3af], [0.03, 0.12, 0.03, 0, 0.13, -0.2, 0x9ca3af]],
+        body: [[0.26, 0.12, 0.4, -0.33, 1.5, 0, 0x1e3a8a], [0.26, 0.12, 0.4, 0.33, 1.5, 0, 0x1e3a8a], [0.16, 0.18, 0.02, 0, 1.24, -0.165, 0xf8fafc]] }
 };
 function avGeos(av) {
     const d = AV[av] || AV.soldier, id = AV[av] ? av : 'soldier';

@@ -962,7 +962,9 @@ const defaultSettings = {
     survival: 0,
     zen: 0,
     maniaRush: 0
-  }
+  },
+  // best score of a 3:00 run per mode (the launcher's leaderboards: a fair length for everyone)
+  rankedBest: {}
 };
 
 // Sandboxed Storage Wrapper for Iframe / JS Bin Compatibility
@@ -1016,6 +1018,9 @@ function loadSettings() {
     out.trailLength = Math.max(10, Math.min(48, Number(out.trailLength) || 26));
     out.audioOffsetMs = Math.max(-150, Math.min(150, Number(out.audioOffsetMs) || 0));
     for (const k of Object.keys(out.highScores)) out.highScores[k] = Number(out.highScores[k]) || 0;
+    const rb = parsed.rankedBest && typeof parsed.rankedBest === 'object' && !Array.isArray(parsed.rankedBest) ? parsed.rankedBest : {};
+    out.rankedBest = {};
+    for (const k of ['standard', 'survival', 'maniaRush']) if (Number(rb[k]) > 0) out.rankedBest[k] = Number(rb[k]);
     return out;
   } catch (e) {
     return structuredClone(defaultSettings);
@@ -3156,6 +3161,11 @@ function endRun(completedByTimer = false) {
     settings.highScores[settings.mode] = finalScore;
     saveSettings();
     isNewBest = true;
+  }
+  // a 3:00 run counts for the leaderboards (every run here ended by the timer or by running out of health)
+  if (!mods.has('AT') && !mods.has('NF') && settings.mode !== 'zen' && settings.timerSeconds === 180 && finalScore > (settings.rankedBest[settings.mode] || 0)) {
+    settings.rankedBest[settings.mode] = finalScore;
+    saveSettings();
   }
 
   document.getElementById('resStatusBadge').textContent = completedByTimer

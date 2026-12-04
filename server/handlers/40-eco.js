@@ -13,14 +13,21 @@ const RARW = { common: 50, uncommon: 28, rare: 14, epic: 6, legendary: 2 };
 // a day in New York (the school's day), as YYYY-MM-DD
 const dayOf = (t) => new Date(t || Date.now()).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const prevDay = (d) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+// the week a day is in, named by its Monday (YYYY-MM-DD)
+const weekOf = (d) => { const t = new Date((d || dayOf()) + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
 
 module.exports = function (srv) {
   const st = srv.st;
-  srv.ALL_PERMS = ALL_PERMS; srv.dayOf = dayOf; srv.prevDay = prevDay;
+  srv.ALL_PERMS = ALL_PERMS; srv.dayOf = dayOf; srv.prevDay = prevDay; srv.weekOf = weekOf;
+  srv.playHooks = [];   // f(uid, wallet, game, day): one active minute of play (the AFK rule already applied)
   // ---- catalog (settings 'catalog' once imported, else the seed) ----
   let cat = null, byId = new Map();
+  // An imported catalog (the old server's) replaces the seed, but boards it lacks and the items every server must have
+  // (CAT0.extra: Battle Pass rewards, admin titles, newer pictures) are added to it, so they reach the live server too.
   function setCatalog(c) {
-    cat = { items: c.items || [], boards: c.boards || {}, prices: Object.assign({}, CAT0.prices, c.prices || {}) };
+    const items = (c.items || []).slice(), have = new Set(items.map((i) => i.id));
+    for (const it of CAT0.extra) if (!have.has(it.id)) items.push(it);
+    cat = { items, boards: Object.assign({}, CAT0.boards, c.boards || {}), prices: Object.assign({}, CAT0.prices, c.prices || {}) };
     byId = new Map(cat.items.map((i) => [i.id, i]));
     srv.catalog = cat;
   }
@@ -76,7 +83,9 @@ module.exports = function (srv) {
   function view(uid, w) {
     const a = st.acct(uid), p = srv.profileOf(uid), dev = isDev(uid);
     const perms = a && a.owner ? Object.keys(ALL_PERMS) : ((a && a.perms) || []);
-    return { goons: dev ? -1 : w.goons, owned: Object.keys(w.owned), earned: Object.keys(w.earned), equip: w.equip, ctitles: w.ctitles,
+    const earned = Object.keys(w.earned);
+    if (srv.isAdmin(uid)) for (const it of cat.items) if (it.adm) earned.push(it.id);     // admin titles: worn by admins only
+    return { goons: dev ? -1 : w.goons, owned: Object.keys(w.owned), earned, equip: w.equip, ctitles: w.ctitles,
       log: w.log.slice(-20), dev, owner: !!(a && a.owner), perms, checkedIn: w.lastDay === dayOf(), streak: w.streak, playSec: w.playSec,
       achIds: Object.keys(w.ach), nick: p.nick || '', chips: w.chips || 0 };
   }
@@ -90,7 +99,8 @@ module.exports = function (srv) {
     return w;
   };
   const ecoErr = (ctx, code, text) => ctx.send({ type: 'error', code, text });
-  const owns = (uid, w, it) => isDev(uid) ? !it.ra || !!w.earned[it.id] : !!(w.owned[it.id] || w.earned[it.id] || it.free);
+  const owns = (uid, w, it) => it.adm ? srv.isAdmin(uid) : isDev(uid) ? !it.ra || !!w.earned[it.id] : !!(w.owned[it.id] || w.earned[it.id] || it.free);
+  srv.owns = owns;
 
   srv.on('eco', async (ctx, m) => {
     const f = await srv.ecoFrame(ctx.uid, m.cat ? { cat } : {});
@@ -102,6 +112,7 @@ module.exports = function (srv) {
     const it = srv.item(String(m.id || '')), w = await wallet(ctx.uid);
     if (!it) return ecoErr(ctx, 'not-for-sale', 'That is not in the shop.');
     if (it.ra) return ecoErr(ctx, 'not-for-sale', 'That title must be earned in play.');
+    if (it.adm || it.bp) return ecoErr(ctx, 'not-for-sale', it.adm ? 'Only admins can wear that.' : 'That comes from the Battle Pass.');
     if (!(it.p > 0)) return ecoErr(ctx, 'not-for-sale', 'That is not for sale.');
     if (owns(ctx.uid, w, it)) return ecoErr(ctx, 'owned', 'You already have that.');
     if (!isDev(ctx.uid)) {
@@ -228,7 +239,7 @@ module.exports = function (srv) {
     const w = await wallet(uid), p = srv.profileOf(uid), e = w.equip;
     c = {};
     if (e.pfp) c.p = e.pfp; if (e.pfpImg) c.img = e.pfpImg; if (e.frame) c.fr = e.frame; if (e.pet) c.pt = e.pet; if (e.bubble) c.bb = e.bubble;
-    if (e.banner) c.b = e.banner; if (e.title) { c.t = e.title; if (w.ctitles[e.title]) c.tn = w.ctitles[e.title]; }
+    if (e.banner) c.b = e.banner; if (e.title && !(srv.item(e.title) && srv.item(e.title).adm && !srv.isAdmin(uid))) { c.t = e.title; if (w.ctitles[e.title]) c.tn = w.ctitles[e.title]; }
     if (p.nick) c.nn = p.nick;
     const tg = srv.tagsOf(uid); if (tg.length) c.tg = tg;
     if (srv.lbBadges) { const b = srv.lbBadges(uid); if (b.ranks && Object.keys(b.ranks).length) c.ranks = b.ranks; if (b.rec && b.rec.length) c.rec = b.rec; }
@@ -256,6 +267,7 @@ module.exports = function (srv) {
     w.playToday = w.playToday && w.playToday.d === dayOf() ? w.playToday : { d: dayOf(), s: 0 };
     w.playToday.s += 60;
     if (w.playSec % 900 === 0) give(w, 1, 'Played for 15 minutes');
+    for (const f of srv.playHooks) { try { await f(ctx.uid, w, game, w.playToday.d); } catch (e) { srv.log('[playHook]', e && e.stack || e); } }
     saveWallet(ctx.uid);
     if (srv.statPlay) srv.statPlay(ctx.uid, game);
     if (w.playSec % 900 === 0) await pushEco(ctx.uid, { gained: { n: 1, why: 'Played for 15 minutes' } });

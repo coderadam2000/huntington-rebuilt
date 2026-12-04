@@ -131,6 +131,8 @@ function showEnd(o) {
     s.p[SM.id] = (s.p[SM.id] || 0) + 1; if (won) s.w[SM.id] = (s.w[SM.id] || 0) + 1;
     if (o.best) for (const k in o.best) if (o.best[k][me] != null) { const v = o.best[k][me], lowWins = k === 'mini' || k === 'golf'; if (s.best[k] == null || (lowWins ? v < s.best[k] : v > s.best[k])) s.best[k] = v; }
     smWrite(s);
+    // Goon Points: a match against at least one other side (bots count as 1000, people as 1200)
+    if (me >= 0 && SM.P.length > 1) mgGoonPoints('sports', o.win < 0 ? 'draw' : won ? 'win' : 'loss', SM.P.some((p, i) => i !== me && !p.bot) ? 1200 : 1000);
     (won ? MGS.win : o.win < 0 ? MGS.blip : MGS.lose)();
     const host = !SM.net || MG.isHost();
     const r = $('mg-res'); r.classList.remove('hidden');

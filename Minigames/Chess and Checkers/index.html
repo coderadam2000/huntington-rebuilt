@@ -114,6 +114,9 @@ function mgHG() {
     if (h) return Promise.resolve(h);
     return new Promise(res => { const s = document.createElement('script'); s.src = '../../gv/vendor/hgnet.js'; s.onload = () => res(window.HGNet || null); s.onerror = () => res(null); document.head.appendChild(s); });
 }
+// Goon Points (the launcher's one rating for all games): report a ranked result. res 'win' | 'loss' | 'draw', opp = how
+// strong the other side was (a bot's rating). Nothing happens when the game runs on its own.
+function mgGoonPoints(game, res, opp) { try { const L = window.parent && window.parent !== window && window.parent.HGGrapevine; if (L && L.gp) L.gp.result(game, res, opp); } catch (e) {} }
 function mgLauncherName() { try { const L = window.parent && window.parent.HGGrapevine, me = L && L.me(); if (me) return me.name; } catch (e) {} return ''; }
 function mgMyName() {
     const ln = mgLauncherName(); if (ln) return ln;
@@ -830,6 +833,7 @@ function ccFinish(res) {
         const oppId = Object.values(CC.sides).find(id => id !== MG.me), opp = CC.elo[oppId] || 600;
         const score = res.win === 'draw' ? 0.5 : res.win === mySide ? 1 : 0;
         const r = ccRate(CC.mode, opp, score);
+        mgGoonPoints(CC.mode, score === 1 ? 'win' : score === 0 ? 'loss' : 'draw', opp);
         line = `<p class="mg-sub">Your ${isChess() ? 'chess' : 'checkers'} rating: <b>${r.elo}</b> (${r.delta >= 0 ? '+' : ''}${r.delta}) ${ccRankHtml(r.elo)}</p>`;
         try { const p = window.parent; if (p && p !== window && p.feedNow) setTimeout(() => p.feedNow(), 500); } catch (e) {}
     }

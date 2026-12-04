@@ -15,6 +15,9 @@ function mgHG() {
     if (h) return Promise.resolve(h);
     return new Promise(res => { const s = document.createElement('script'); s.src = '../../gv/vendor/hgnet.js'; s.onload = () => res(window.HGNet || null); s.onerror = () => res(null); document.head.appendChild(s); });
 }
+// Goon Points (the launcher's one rating for all games): report a ranked result. res 'win' | 'loss' | 'draw', opp = how
+// strong the other side was (a bot's rating). Nothing happens when the game runs on its own.
+function mgGoonPoints(game, res, opp) { try { const L = window.parent && window.parent !== window && window.parent.HGGrapevine; if (L && L.gp) L.gp.result(game, res, opp); } catch (e) {} }
 function mgLauncherName() { try { const L = window.parent && window.parent.HGGrapevine, me = L && L.me(); if (me) return me.name; } catch (e) {} return ''; }
 function mgMyName() {
     const ln = mgLauncherName(); if (ln) return ln;

@@ -89,6 +89,9 @@ function mgHG() {
     if (h) return Promise.resolve(h);
     return new Promise(res => { const s = document.createElement('script'); s.src = '../../gv/vendor/hgnet.js'; s.onload = () => res(window.HGNet || null); s.onerror = () => res(null); document.head.appendChild(s); });
 }
+// Goon Points (the launcher's one rating for all games): report a ranked result. res 'win' | 'loss' | 'draw', opp = how
+// strong the other side was (a bot's rating). Nothing happens when the game runs on its own.
+function mgGoonPoints(game, res, opp) { try { const L = window.parent && window.parent !== window && window.parent.HGGrapevine; if (L && L.gp) L.gp.result(game, res, opp); } catch (e) {} }
 function mgLauncherName() { try { const L = window.parent && window.parent.HGGrapevine, me = L && L.me(); if (me) return me.name; } catch (e) {} return ''; }
 function mgMyName() {
     const ln = mgLauncherName(); if (ln) return ln;
@@ -437,6 +440,8 @@ function showEnd(o) {
     s.p[SM.id] = (s.p[SM.id] || 0) + 1; if (won) s.w[SM.id] = (s.w[SM.id] || 0) + 1;
     if (o.best) for (const k in o.best) if (o.best[k][me] != null) { const v = o.best[k][me], lowWins = k === 'mini' || k === 'golf'; if (s.best[k] == null || (lowWins ? v < s.best[k] : v > s.best[k])) s.best[k] = v; }
     smWrite(s);
+    // Goon Points: a match against at least one other side (bots count as 1000, people as 1200)
+    if (me >= 0 && SM.P.length > 1) mgGoonPoints('sports', o.win < 0 ? 'draw' : won ? 'win' : 'loss', SM.P.some((p, i) => i !== me && !p.bot) ? 1200 : 1000);
     (won ? MGS.win : o.win < 0 ? MGS.blip : MGS.lose)();
     const host = !SM.net || MG.isHost();
     const r = $('mg-res'); r.classList.remove('hidden');

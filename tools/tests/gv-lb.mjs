@@ -71,6 +71,8 @@ const plant = P => P.evaluate(() => {
   S('spikes100_progress', { unlocked: 42, bestOneLife: 9, bestEndless: 17 });
   S('blocky21_life', { xp: 1234.5, prestige: 1, kills: 800, headshots: 90, best: { classic: 22 }, waves: 30, clsTotal: 37 });
   S('neonScores', [{ name: 'x', val: 4321 }]);
+  // Pulse // Path: only 3:00 runs count (rankedBest), not the any-length highScores
+  S('taco.pulsepath.v1', { mode: 'standard', timerSeconds: 180, highScores: { standard: 999999, survival: 5, zen: 7, maniaRush: 1 }, rankedBest: { standard: 4200, survival: 3100, maniaRush: 2600 } });
   // Last Light: the 41 main-game levels at 20 s (full game 820), Frostveil's 6-3 at 44.5 (not in the full game), trial medals 3 + 4 + 1
   const lv = {}; for (let w = 1; w <= 4; w++) for (let n = 1; n <= 10; n++) lv[w + '-' + n] = { best: 20, moths: [true, true, true], sparks: 9, clears: 1 }; lv['5-1'] = { best: 20, moths: [], sparks: 0, clears: 1 };
   lv['1-1'].perfect = true; lv['6-3'] = { best: 44.5, moths: [true, false, false], sparks: 9, clears: 1, perfect: true };
@@ -102,6 +104,7 @@ try {
   check('...with how many golds', md.d && md.d.gold === 2, JSON.stringify(md.d));
   await want(A, 'lumi:flawless', 1, 'Last Light: flawless counts the main game only'); await want(A, 'lumi:onelife', 12);
   await want(A, 'spikes:level', 42); await want(A, 'blocky:wave', 22); await want(A, 'blocky:classes', 37); await want(A, 'neon:best', 4321);
+  await want(A, 'pulse:standard', 4200, 'Pulse // Path: the best 3:00 run, not the any-length best'); await want(A, 'pulse:survival', 3100); await want(A, 'pulse:mania', 2600);
   check('a fractional XP total is taken (rounded down)', (await board(A, 'blocky:xp')).me > 1000, JSON.stringify(await board(A, 'blocky:xp')));
   console.log('\n=== 2. the tab shows it, and updates by itself ===');
   await A.click('#tour .skip', { timeout: 3000 }).catch(() => {});

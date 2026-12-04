@@ -50,6 +50,7 @@ function profFmt(v, f) {
   if (f === 'time') { var m = Math.floor(v / 60), s = v - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
   if (f === 'dur') { var h = Math.floor(v / 3600), mm = Math.floor(v % 3600 / 60); return h ? h + 'h ' + mm + 'm' : mm + 'm'; }
   if (f === 'money') return '$' + Math.round(v).toLocaleString();
+  if (f === 'gp' && typeof gpFmt === 'function') return gpFmt(v);
   if (f === 'big') {      // a million and up: 12.34 M / B / T / Qa / Qi / Sx / Sp / Oc / No / Dc, then 1.23e45
     if (v < 1e6) return Math.round(v).toLocaleString();
     var names = ['M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'], i = Math.floor(Math.log10(v) / 3) - 2;
@@ -73,10 +74,12 @@ function profRender() {
     ((mine.rec || []).length ? '<span class="ptag rec">🏆 Record Holder</span>' : '') +
     ranks.slice(0, 4).map(function (g) { return '<span class="ptag rank t' + mine.ranks[g] + '">R' + mine.ranks[g] + ' · ' + profEsc(g) + '</span>'; }).join('') +
     '</div><div class="pgoons"><b>' + (e.dev ? '∞' : e.goons) + '</b><span>tacos</span><small>' + profFmt(e.playSec, 'dur') + ' played</small></div></div>';
-  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
+  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(L.has && L.has('pass') ? [['pass', 'Battle Pass']] : [], L.has && L.has('gp') ? [['gp', 'Goon Points']] : [], e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
     return '<button data-ptab="' + t[0] + '" class="' + (PROF.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (PROF.tab === 'shop' || PROF.tab === 'locker') h += profItems(e, c, PROF.tab === 'shop');
   else if (PROF.tab === 'lb') h += profBoards(c);
+  else if (PROF.tab === 'pass' && L.has && L.has('pass')) h += passHtml();
+  else if (PROF.tab === 'gp' && L.has && L.has('gp')) h += gpHtml();
   else if (PROF.tab === 'admin' && e.perms && e.perms.length) h += profAdmin(c);
   else h += profEarn(e);
   box.innerHTML = h;
@@ -129,7 +132,7 @@ function profExtras(e, c, shop) {
 }
 // 2026-11-22: only the boards of games you can play in the launcher are shown. The others stay on the server untouched
 // (scores, ranks, Rebuild): a game that comes back to the list gets its boards back. A board of a game not named here is shown.
-var LB_DIRS = { spikes: '50 Levels Of Spikes 1.2', market: 'Market Life 1.9', imposter: 'Imposter', zoom: 'Zoom', tetris: 'Tetris', clicker: 'Brown E Clicker',
+var LB_DIRS = { pulse: 'Pulse Path', spikes: '50 Levels Of Spikes 1.2', market: 'Market Life 1.9', imposter: 'Imposter', zoom: 'Zoom', tetris: 'Tetris', clicker: 'Brown E Clicker',
   coffee: 'Coffee Shop NEW', td: 'Tower Defense 2.0', mayhem: 'Mayhem Marathon', steel: 'Steel Storm', frontline: 'Frontline', sov: 'Sovereign',
   neon: 'Levi Dash By Levi 2.0', blocky: 'Blocky Shooter V2', elementlab: 'Element Lab', lumi: 'Last Light', beatlab: 'Beat Lab', wc: 'World Conflict',
   craft: 'Crochet Simulator', pancake: 'Pancake Simulator', bbb: 'Bing Bong BANG', doom: 'DoomsDay', zvy: 'Zombie vs You', slither: 'Slither',
@@ -259,6 +262,7 @@ document.addEventListener('input', function (e) { if (e.target && e.target.id ==
 function profEarn(e) {
   var rows = [['📅', 'Open the launcher every day', '1 taco a day, 3 on every 7th day in a row' + (e.streak ? ' (you: ' + e.streak + ' in a row)' : '')], ['🏆', 'Every achievement', '1 taco each (the Account tab lists them all)'], ['🌊', 'Clear 15 waves in Blocky Shooter', '1 taco'],
     ['⬆️', 'Rank up in Blocky Shooter', '1 taco per rank'], ['⏱️', '15 minutes of active play, any game', '1 taco'],
+    ['🗓️', 'Play on 3 of the 7 days in a week', '2 tacos when the week ends'], ['🎟️', 'Battle Pass levels (Profile, Battle Pass)', 'the last level gives 15 tacos'],
     ['🕯️', 'First in Last Light (full game) at the end of the day', '1 taco'], ['🥇', 'Top 3 in playtime for the day', '5 tacos each'],
     ['⌛', 'First in daily playtime every day for a week', 'the Timeless Gooner title'], ['💰', 'The top of the taco leaderboard', 'Godly / Goated / Great Gooner titles']];
   return '<div class="pearn">' + rows.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + profEsc(r[1]) + '</b><em>' + profEsc(r[2]) + '</em></div>'; }).join('') + '</div>' +

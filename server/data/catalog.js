@@ -71,7 +71,33 @@ B('slither:best', 'Slither', 'Longest snake'); B('slither:kills', 'Slither', 'Ki
 B('bbclassic:earned', 'Bean & Brew Classic', 'Money earned', 'money'); B('bbclassic:best', 'Bean & Brew Classic', 'Most money held', 'money'); B('ndr:best', 'Neon Dash Rebuilt', 'Best score');
 B('pulse:standard', 'Pulse // Path', 'Standard (3:00)'); B('pulse:survival', 'Pulse // Path', 'Survival (3:00)'); B('pulse:mania', 'Pulse // Path', 'Mania Rush (3:00)');
 B('casino:won', 'Casino', 'Chips won');
-B('hub:playtime', 'Taco Games', 'Time played', 'dur'); B('hub:tacos', 'Taco Games', 'Tacos earned');
+B('hub:playtime', 'Taco Games', 'Time played', 'dur'); B('hub:tacos', 'Taco Games', 'Tacos earned'); B('hub:gp', 'Taco Games', 'Goon Points', 'gp');
+
+// Items every server must have, also on a server whose catalog was imported from the old one (40-eco setCatalog adds
+// the ones it lacks). Ids here must never change: wallets keep them.
+const extra = [];
+const X = (k, name, r, o) => { const it = Object.assign({ id: k + ':' + name, k, n: name, r, p: PRICE[r] || 0, g: '' }, o); extra.push(it); items.push(it); };
+// more pictures (2026-12-03)
+[['x-pizza-cat', '🐈', 'common'], ['x-axolotl', '🦎', 'common'], ['x-cactus', '🌵', 'common'], ['x-donut', '🍩', 'common'], ['x-sushi', '🍣', 'common'],
+  ['x-boba', '🧋', 'common'], ['x-dino', '🦕', 'uncommon'], ['x-shark', '🦈', 'uncommon'], ['x-owl', '🦉', 'uncommon'], ['x-panda', '🐼', 'uncommon'],
+  ['x-flamingo', '🦩', 'uncommon'], ['x-sloth', '🦥', 'uncommon'], ['x-ufo', '🛸', 'rare'], ['x-volcano', '🌋', 'rare'], ['x-planet', '🪐', 'rare'],
+  ['x-gamepad', '🕹️', 'rare'], ['x-ninja', '🥷', 'rare'], ['x-robot-arm', '🦾', 'epic'], ['x-crystal', '🔮', 'epic'], ['x-phoenix', '🐦‍🔥', 'epic'],
+  ['x-trophy', '🏆', 'epic'], ['x-galaxy', '🌌', 'legendary'], ['x-dragon-face', '🐉', 'legendary'], ['x-golden-taco', '🌮', 'legendary']]
+  .forEach(([n, e, r], i) => X('pfp', n, r, { e, c: pal[(i + 3) % pal.length], n: 'Picture ' + e }));
+// titles only admins can wear (worn while they are admins; 'adm')
+[['adm-admin', 'Admin'], ['adm-moderator', 'Moderator'], ['adm-staff', 'Taco Staff'], ['adm-guardian', 'Guardian']]
+  .forEach(([n, label]) => X('title', n, 'secret', { n: label, p: 0, adm: 1, x: 'Admins only' }));
+// Battle Pass rewards ('bp' = the season), never sold: see data/pass.js
+const BP = (k, name, label, o) => X(k, name, 'epic', Object.assign({ n: label, p: 0, bp: 's1', x: 'Battle Pass: Sports' }, o));
+BP('title', 'bp-baller', 'Baller');
+BP('frame', 'bp-baseball', 'Baseball', { c: ['#ffffff', '#d62828'], st: 'double' });
+BP('banner', 'bp-bowling-lane', 'Bowling Lane', { c: ['#c8893e', '#f4d28a', '#7a4a1c'] });
+BP('pet', 'bp-helmet', 'Helmet', { e: '🪖' });
+BP('music', 'batterup', 'Batter Up');
+BP('bubble', 'bp-hockey-arena', 'Hockey Arena', { c: ['#e8f4ff', '#1d4ed8'] });
+BP('skin', 'bp-usa', 'USA Colors', { c: ['#b22234', '#3c3b6e'], pat: 'stripe', g: 'Games: Blocky Shooter' });
+BP('avatar', 'football', 'Football Player', { e: '🏈', g: 'Games: Blocky Shooter' });
+BP('pfp', 'bp-basketball', 'Basketball', { e: '🏀', c: ['#ff8c1a', '#7a3300'] });
 
 const prices = { crate: 6, giftMax: 20, chipsPerGoon: 100 };
-module.exports = { items, boards, prices };
+module.exports = { items, boards, prices, extra };

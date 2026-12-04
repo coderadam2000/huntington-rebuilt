@@ -687,6 +687,31 @@ body.hubbonked{animation:hbonkshake .5s}
 /* staff names: always blue (admins) / yellow (owner) */
 .un-admin, #chip .nm.un-admin { color: #60a5fa !important; font-weight: 700; } .un-owner, #chip .nm.un-owner { color: #fbbf24 !important; font-weight: 800; }
 
+/* likes and dislikes on game cards (103-votes.js) */
+.gvote { display: flex; gap: 6px; margin-top: 6px; font-size: 12px; }
+.gvote span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--dimmer); cursor: pointer; user-select: none; }
+.gvote span:hover { background: rgba(255,255,255,.12); color: #fff; }
+.gvote span.on { background: rgba(88,166,255,.22); color: #fff; } .gvote .gv-down.on { background: rgba(248,81,73,.22); }
+.gvote b { font-weight: 600; }
+/* Battle Pass and Goon Points (104-pass.js) */
+.bphead { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; margin-bottom: 8px; }
+.bphead h3 { margin: 0; } .bphead small { color: var(--dim); }
+.bplv b { font-size: 20px; } .bplv small { display: block; color: var(--dim); font-size: 12px; }
+.bpown { color: #4ade80; font-weight: 600; }
+.bpbar { height: 8px; border-radius: 99px; background: var(--raise); overflow: hidden; margin: 6px 0 12px; } .bpbar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #facc15); }
+.bprow { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.bpcell { position: relative; background: var(--raise); border-radius: 10px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: .65; }
+.bpcell.reached, .bpcell.can, .bpcell.got { opacity: 1; } .bpcell.can { outline: 2px solid #facc15; } .bpcell.got { outline: 1px solid #4ade80; }
+.bpcell em { position: absolute; top: 4px; left: 8px; font-style: normal; font-size: 11px; color: var(--dim); }
+.bpic { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: rgba(255,255,255,.06); }
+.bpcell b { font-size: 13px; } .bpcell small { color: var(--dim); font-size: 11px; } .bpok { color: #4ade80; font-size: 12px; } .bplock { color: var(--dim); font-size: 12px; }
+.gpbox { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.gpbig { border: 3px solid; border-radius: 16px; padding: 14px 22px; text-align: center; min-width: 160px; }
+.gpbig b { display: block; font-size: 34px; } .gpbig span { font-weight: 700; } .gpbig small { display: block; color: var(--dim); }
+.gpinfo { flex: 1; min-width: 240px; } .gpboost { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.gpranks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; } .gpranks span { background: var(--raise); border-radius: 8px; padding: 4px 10px; font-weight: 600; font-size: 13px; }
+.gpranks span.on { outline: 2px solid currentColor; } .gpranks small { color: var(--dim); font-weight: 400; margin-left: 4px; }
+.gprank { font-weight: 600; font-size: 12px; margin-left: 4px; }
 </style>
 <style>/* The loading screen (2026-11-16). The SAME rules and markup live in loader.html (the code people paste into jsfiddle),
    so the screen is up from the first moment and carries on unchanged into the launcher's own boot screen.
@@ -1031,10 +1056,13 @@ function hgTime(t) { try { return new Date(t).toLocaleString('en-US', { timeZone
 // ---- staff names (2026-11-20): admins' names are always blue and the owner's always yellow, wherever the launcher shows
 // a name. The list is the owner's; a server-granted admin wearing the ADMIN / OWNER tag counts too. Nobody can turn it off.
 var HG_OWNER = 'adaboy', HG_ADMINS = ['bobertodaroberto', 'alexander tomato', 'billybobjonethethirds', 'levybowls', 'clover'];
+// The server names the admins too (welcome 'staff', 2026-12-03): whoever it lists counts, on top of this list.
+function hgStaff() { var L = window.HGGrapevine, s = L && L.staff && L.staff(); return s || null; }
 function hgRole(name, cs) {
-  var n = String(name || '').trim().toLowerCase(), t = (cs && cs.tg) || [];
-  if (n === HG_OWNER || t.indexOf('owner') >= 0) return 'owner';
-  if (HG_ADMINS.indexOf(n) >= 0 || t.indexOf('admin') >= 0) return 'admin';
+  var n = String(name || '').trim().toLowerCase(), t = (cs && cs.tg) || [], s = hgStaff();
+  var inS = function (l) { return !!(l && l.some(function (x) { return String(x).toLowerCase() === n; })); };
+  if (n === HG_OWNER || t.indexOf('owner') >= 0 || (s && inS(s.owner))) return 'owner';
+  if (HG_ADMINS.indexOf(n) >= 0 || t.indexOf('admin') >= 0 || (s && inS(s.admins))) return 'admin';
   return '';
 }
 function hgEscN(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -1098,7 +1126,7 @@ function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + RE
 // If GitHub cannot be reached (blocked, or its 60-an-hour limit for one school network), it falls back to '@main'.
 // (A hub cannot swap itself for a newer one in the same page: its scripts have already declared their names. Players get a
 // newer launcher itself through the loader, which pins it; HG_HUB_ID tells which build is running.)
-var HG_HUB_ID = 'a3d745d2959f';      // the build fills in a fingerprint of this file
+var HG_HUB_ID = '003cd97edcc2';      // the build fills in a fingerprint of this file
 var HG_SHA_RE = /^[0-9a-f]{40}$/;
 function latestSha() {
   try { var c = JSON.parse(localStorage.getItem('hgv:sha') || 'null'); if (c && HG_SHA_RE.test(c.s) && Date.now() - c.t < 120000) return Promise.resolve(c.s); } catch (e) {}
@@ -2680,6 +2708,7 @@ function profFmt(v, f) {
   if (f === 'time') { var m = Math.floor(v / 60), s = v - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
   if (f === 'dur') { var h = Math.floor(v / 3600), mm = Math.floor(v % 3600 / 60); return h ? h + 'h ' + mm + 'm' : mm + 'm'; }
   if (f === 'money') return '$' + Math.round(v).toLocaleString();
+  if (f === 'gp' && typeof gpFmt === 'function') return gpFmt(v);
   if (f === 'big') {      // a million and up: 12.34 M / B / T / Qa / Qi / Sx / Sp / Oc / No / Dc, then 1.23e45
     if (v < 1e6) return Math.round(v).toLocaleString();
     var names = ['M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'], i = Math.floor(Math.log10(v) / 3) - 2;
@@ -2703,10 +2732,12 @@ function profRender() {
     ((mine.rec || []).length ? '<span class="ptag rec">🏆 Record Holder</span>' : '') +
     ranks.slice(0, 4).map(function (g) { return '<span class="ptag rank t' + mine.ranks[g] + '">R' + mine.ranks[g] + ' · ' + profEsc(g) + '</span>'; }).join('') +
     '</div><div class="pgoons"><b>' + (e.dev ? '∞' : e.goons) + '</b><span>tacos</span><small>' + profFmt(e.playSec, 'dur') + ' played</small></div></div>';
-  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
+  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(L.has && L.has('pass') ? [['pass', 'Battle Pass']] : [], L.has && L.has('gp') ? [['gp', 'Goon Points']] : [], e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
     return '<button data-ptab="' + t[0] + '" class="' + (PROF.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (PROF.tab === 'shop' || PROF.tab === 'locker') h += profItems(e, c, PROF.tab === 'shop');
   else if (PROF.tab === 'lb') h += profBoards(c);
+  else if (PROF.tab === 'pass' && L.has && L.has('pass')) h += passHtml();
+  else if (PROF.tab === 'gp' && L.has && L.has('gp')) h += gpHtml();
   else if (PROF.tab === 'admin' && e.perms && e.perms.length) h += profAdmin(c);
   else h += profEarn(e);
   box.innerHTML = h;
@@ -2759,7 +2790,7 @@ function profExtras(e, c, shop) {
 }
 // 2026-11-22: only the boards of games you can play in the launcher are shown. The others stay on the server untouched
 // (scores, ranks, Rebuild): a game that comes back to the list gets its boards back. A board of a game not named here is shown.
-var LB_DIRS = { spikes: '50 Levels Of Spikes 1.2', market: 'Market Life 1.9', imposter: 'Imposter', zoom: 'Zoom', tetris: 'Tetris', clicker: 'Brown E Clicker',
+var LB_DIRS = { pulse: 'Pulse Path', spikes: '50 Levels Of Spikes 1.2', market: 'Market Life 1.9', imposter: 'Imposter', zoom: 'Zoom', tetris: 'Tetris', clicker: 'Brown E Clicker',
   coffee: 'Coffee Shop NEW', td: 'Tower Defense 2.0', mayhem: 'Mayhem Marathon', steel: 'Steel Storm', frontline: 'Frontline', sov: 'Sovereign',
   neon: 'Levi Dash By Levi 2.0', blocky: 'Blocky Shooter V2', elementlab: 'Element Lab', lumi: 'Last Light', beatlab: 'Beat Lab', wc: 'World Conflict',
   craft: 'Crochet Simulator', pancake: 'Pancake Simulator', bbb: 'Bing Bong BANG', doom: 'DoomsDay', zvy: 'Zombie vs You', slither: 'Slither',
@@ -2889,6 +2920,7 @@ document.addEventListener('input', function (e) { if (e.target && e.target.id ==
 function profEarn(e) {
   var rows = [['📅', 'Open the launcher every day', '1 taco a day, 3 on every 7th day in a row' + (e.streak ? ' (you: ' + e.streak + ' in a row)' : '')], ['🏆', 'Every achievement', '1 taco each (the Account tab lists them all)'], ['🌊', 'Clear 15 waves in Blocky Shooter', '1 taco'],
     ['⬆️', 'Rank up in Blocky Shooter', '1 taco per rank'], ['⏱️', '15 minutes of active play, any game', '1 taco'],
+    ['🗓️', 'Play on 3 of the 7 days in a week', '2 tacos when the week ends'], ['🎟️', 'Battle Pass levels (Profile, Battle Pass)', 'the last level gives 15 tacos'],
     ['🕯️', 'First in Last Light (full game) at the end of the day', '1 taco'], ['🥇', 'Top 3 in playtime for the day', '5 tacos each'],
     ['⌛', 'First in daily playtime every day for a week', 'the Timeless Gooner title'], ['💰', 'The top of the taco leaderboard', 'Godly / Goated / Great Gooner titles']];
   return '<div class="pearn">' + rows.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + profEsc(r[1]) + '</b><em>' + profEsc(r[2]) + '</em></div>'; }).join('') + '</div>' +
@@ -3115,6 +3147,8 @@ var LB_FEED = [
     var sl = feedRd('taco.slither.v1') || {}; add('slither:best', sl.best, { games: feedNum(sl.games) }); add('slither:kills', sl.kills);
     var lb = feedRd('taco.bulb.v1') || {}; add('bulb:total', Math.floor(feedNum(lb.allTime)), { rewires: feedNum(lb.rewires) });
     var bc = feedRd('taco.bbclassic.v1') || {}; add('bbclassic:earned', Math.floor(feedNum(bc.earned)), { sold: feedNum(bc.sold) }); add('bbclassic:best', bc.best);
+    var pp = (feedRd('taco.pulsepath.v1') || {}).rankedBest || {};
+    add('pulse:standard', Math.floor(feedNum(pp.standard))); add('pulse:survival', Math.floor(feedNum(pp.survival))); add('pulse:mania', Math.floor(feedNum(pp.maniaRush)));
     var sk = feedRd('taco.sketch.v1') || {}; add('sketch:best', Math.floor(feedNum(sk.best)), { runs: feedNum(sk.runs) });
     var bs = feedRd('hgmini_bs') || {}; add('mini:battleship-wins', bs.w, { lost: feedNum(bs.l), fewest: feedNum(bs.best) });
     var sp = feedRd('hgmini_sports') || {}; add('mini:sports-wins', sum(sp.w), { played: sum(sp.p) });
@@ -3399,7 +3433,10 @@ var TRACKS = {
   tidal: { bpm: 140, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]],   // E minor: i VI III VII
     lead: [12, -1, 15, -1, 19, 17, 15, -1, 12, -1, 10, 12, -1, 15, 14, -1] },
   nightdrive: { bpm: 100, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 7]],   // A minor: i VI III VII
-    lead: [7, -1, -1, 10, -1, 12, -1, -1, 15, -1, 14, -1, 12, -1, 10, -1] }
+    lead: [7, -1, -1, 10, -1, 12, -1, -1, 15, -1, 14, -1, 12, -1, 10, -1] },
+  // 'batterup' (Battle Pass, Season 1: Sports): a ballpark organ, 126 bpm, C major, claps on 2 and 4 (an original tune)
+  batterup: { bpm: 126, root: 60, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]],   // C: I IV V I
+    lead: [0, -1, 4, -1, 7, -1, 12, -1, 11, 9, 7, -1, 9, -1, 7, -1] }
 };
 function musFreq(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 function musTone(t, f, dur, type, vol, cut) {
@@ -3423,6 +3460,11 @@ function musBeat(tr, s, t) {
     if (i % 2 === 0) musTone(t, musFreq(r - 24 + ch[0]), sd * 1.8, 'sawtooth', 0.22, 600);
     musTone(t, musFreq(r + 12 + ch[i % 3] + (i % 6 > 2 ? 12 : 0)), sd * 0.9, 'square', 0.05, 2600);
     var l = T.lead[i]; if (l >= 0 && bar % 2 === 1) musTone(t, musFreq(r + l), sd * 1.8, 'triangle', 0.12, 5000);
+  } else if (tr === 'batterup') {
+    if (i % 8 === 0) musKick(t); if (i === 4 || i === 12) { musNoise(t, 0.09, 0.32, 1800); musNoise(t + 0.012, 0.07, 0.22, 2600); }
+    if (i % 4 === 0) ch.forEach(function (n) { musTone(t, musFreq(r + n), sd * 3.4, 'square', 0.03, 1800); musTone(t, musFreq(r + 12 + n), sd * 3.4, 'triangle', 0.035, 3000); });
+    if (i % 4 === 2) musTone(t, musFreq(r - 12 + ch[0]), sd * 1.5, 'triangle', 0.14, 700);
+    var lb = T.lead[i]; if (lb >= 0) musTone(t, musFreq(r + 12 + lb + (bar === 2 ? 2 : 0)), sd * 1.7, bar % 2 ? 'square' : 'triangle', bar % 2 ? 0.05 : 0.11, 4200);
   } else {
     if (i === 0 || i === 10) musKick(t); if (i === 4 || i === 12) musNoise(t, 0.22, 0.3, 1200); if (i % 2 === 1) musNoise(t, 0.04, 0.1, 8000);
     if (i % 8 === 0) ch.forEach(function (n) { musTone(t, musFreq(r + n), sd * 7.5, 'sawtooth', 0.045, 1400); });
@@ -4965,6 +5007,131 @@ function clkTick() {
   window.hgMoveNagCheck = check;
   loadGV().then(function (L) { if (L && L.on) { L.on('change', check); L.on('moved', check); } check(); }, function () {});
   setInterval(check, 3000);
+})();
+// ===== Likes and dislikes on games (2026-12-03): one vote per player per game, totals on every card =====
+// The server keeps the votes (handlers/45-perks.js: gameVote, votesGet). Shown only when it says it has them ('votes'
+// in the welcome feats). A game's key is its name without a version number, so a new version keeps its votes.
+var VOTES = { at: 0, busy: false };
+function voteKey(g) { return String(g.name || '').replace(/<[^>]+>/g, '').replace(/\s+v?\d+(\.\d+)*\s*(beta|alpha)?$/i, '').replace(/[^A-Za-z0-9 .,&'!:()\/+-]/g, '').trim().slice(0, 48); }
+function voteFmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n); }
+function votesOn() { var L = window.HGGrapevine; return !!(L && L.has && L.has('votes')); }
+function votesDecorate() {
+  var L = window.HGGrapevine, on = votesOn(), v = on && L.votes.state();
+  [].forEach.call(document.querySelectorAll('#grid .game, #grid-mini .game, #grid-ext .game'), function (b) {
+    var g = GAMES.filter(function (x) { return x.dir === b.dataset.dir; })[0], info = b.querySelector('.info'); if (!g || !info) return;
+    var box = b.querySelector('.gvote');
+    if (!on) { if (box) box.remove(); return; }
+    var k = voteKey(g); if (!k) return;
+    if (!box) {
+      box = document.createElement('div'); box.className = 'gvote';
+      box.innerHTML = '<span role="button" class="gv-up" title="I like this game">&#128077; <b></b></span><span role="button" class="gv-down" title="Not for me">&#128078; <b></b></span>';
+      box.onclick = function (e) {
+        e.stopPropagation(); e.preventDefault();
+        var t = e.target.closest('.gv-up, .gv-down'); if (!t || VOTES.busy) return;
+        var cur = (L.votes.state() && L.votes.state().mine[k]) || 0, want = t.classList.contains('gv-up') ? 1 : -1;
+        VOTES.busy = true;
+        L.votes.vote(k, cur === want ? 0 : want).then(function (m) { if (m && m.err && typeof hubToast === 'function') hubToast(m.err); })
+          .catch(function () {}).then(function () { VOTES.busy = false; votesDecorate(); });
+      };
+      info.appendChild(box);
+    }
+    var t = (v && v.totals && v.totals[k]) || [0, 0], mine = (v && v.mine && v.mine[k]) || 0;
+    box.querySelector('.gv-up b').textContent = voteFmt(t[0]); box.querySelector('.gv-down b').textContent = voteFmt(t[1]);
+    box.querySelector('.gv-up').classList.toggle('on', mine > 0); box.querySelector('.gv-down').classList.toggle('on', mine < 0);
+  });
+}
+function votesLoad(force) {
+  if (!votesOn() || document.hidden) return;
+  if (!force && Date.now() - VOTES.at < 300000) return;
+  VOTES.at = Date.now();
+  window.HGGrapevine.votes.get().catch(function () {});
+}
+function votesMount() {
+  var L = window.HGGrapevine; if (!L || !L.on || votesMount.done) return; votesMount.done = true;
+  L.on('votes', function () { try { votesDecorate(); } catch (e) {} });
+  L.on('change', function () { votesLoad(false); try { votesDecorate(); } catch (e) {} });
+  setInterval(function () { votesLoad(false); }, 60000);
+  votesLoad(true);
+}
+// cards are drawn by render(), Grapevine arrives through profMount() (020 piece): hook both (by name, never a kept reference)
+(function () {
+  var r0 = render;
+  render = function () { var r = r0.apply(this, arguments); try { votesDecorate(); } catch (e) {} return r; };
+  var m0 = profMount;
+  profMount = function () { var r = m0.apply(this, arguments); try { votesMount(); } catch (e) {} return r; };
+})();
+// ===== Battle Pass and Goon Points (2026-12-03): two more pages in the Profile tab =====
+// The server runs both (handlers/48-pass.js, 55-gp.js); the pages appear only when it says it has them (feats).
+// Battle Pass: a new pass every 2 weeks, 10 rewards, 10 tacos; one level for every 10 minutes of play.
+// Goon Points: one rating for the whole platform, raised by ranked wins (Chess, Checkers, Zoom, Sports Mix, Steel Storm Duel).
+var GP_RANKS = [[0, 'Rookie', '#a3a3a3'], [800, 'Contender', '#4ade80'], [1000, 'Veteran', '#38bdf8'], [1200, 'Elite', '#a78bfa'], [1400, 'Master', '#f472b6'],
+  [1700, 'Grandmaster', '#fb923c'], [2000, 'Legendary', '#facc15'], [2300, 'Unreal', '#f43f5e']];
+function gpRank(r) { var o = GP_RANKS[0]; GP_RANKS.forEach(function (x) { if (r >= x[0]) o = x; }); return o; }
+function gpFmt(r) { var k = gpRank(r); return Math.round(r).toLocaleString() + ' <span class="gprank" style="color:' + k[2] + '">' + k[1] + '</span>'; }
+var PASS_SLOT = { title: 'Title', frame: 'Frame', banner: 'Banner', pet: 'Sidekick', music: 'Music', bubble: 'Chat banner', skin: 'Blocky skin', avatar: 'Blocky avatar', pfp: 'Picture' };
+var PASSV = { asked: 0, gpAsked: 0, busy: false };
+function passDate(d) { try { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return d; } }
+function passReward(r) {
+  if (r && typeof r === 'object') return { icon: '🌮', name: r.goons + ' tacos', kind: 'Tacos' };
+  var it = profItem(r) || {}, icon = it.e || (it.k === 'title' ? '🏷️' : it.k === 'music' ? '🎵' : it.k === 'frame' ? '🖼️' : it.k === 'banner' ? '🎏' : it.k === 'bubble' ? '💬' : it.k === 'skin' ? '🎨' : '🎁');
+  var sw = it.c && it.c.length > 1 ? 'background:linear-gradient(135deg,' + it.c.join(',') + ')' : '';
+  return { icon: icon, name: it.n || r, kind: PASS_SLOT[it.k] || '', sw: sw };
+}
+function passHtml() {
+  var L = window.HGGrapevine, b = L.pass.state();
+  if (!b) { if (Date.now() - PASSV.asked > 5000) { PASSV.asked = Date.now(); L.pass.get().then(profRender, function () {}); } return '<div class="pempty">Loading the Battle Pass...</div>'; }
+  if (!b.on) return '<div class="pempty">No Battle Pass right now.' + (b.next ? ' Season ' + b.next.n + ': <b>' + profEsc(b.next.name) + '</b> starts ' + passDate(b.next.start) + '.' : ' The next one is coming soon.') + '</div>';
+  var left = Math.max(0, Math.ceil((new Date(b.end + 'T00:00:00') - Date.now()) / 86400000)), toNext = b.lv >= b.levels ? 0 : b.perLevel - b.min % b.perLevel;
+  var h = '<div class="bpass"><div class="bphead"><div><h3>Season ' + b.n + ': ' + profEsc(b.name) + '</h3><small>' + passDate(b.start) + ' to ' + passDate(b.end) + ' · ' + left + ' day' + (left === 1 ? '' : 's') + ' left</small></div>' +
+    '<div class="bplv"><b>Level ' + b.lv + '</b>/' + b.levels + '<small>' + (toNext ? toNext + ' min of play to the next level' : 'every level reached') + '</small></div>' +
+    (b.own ? '<span class="bpown">✔ You have this pass</span>' : '<button class="pb on" data-bp="buy">Buy the pass · ' + b.price + ' tacos</button>') + '</div>' +
+    '<div class="bpbar"><i style="width:' + Math.min(100, b.min / (b.perLevel * b.levels) * 100) + '%"></i></div><div class="bprow">';
+  b.rewards.forEach(function (r, i) {
+    var lv = i + 1, x = passReward(r), got = b.got.indexOf(lv) >= 0, can = b.own && !got && b.lv >= lv;
+    h += '<div class="bpcell' + (got ? ' got' : can ? ' can' : b.lv >= lv ? ' reached' : '') + '"><em>' + lv + '</em><span class="bpic" style="' + (x.sw || '') + '">' + x.icon + '</span><b>' + profEsc(x.name) + '</b><small>' + profEsc(x.kind) + '</small>' +
+      (got ? '<span class="bpok">Claimed</span>' : can ? '<button class="pb" data-bp="claim" data-lv="' + lv + '">Claim</button>' : '<span class="bplock">' + (b.lv >= lv ? 'Buy the pass' : 'Level ' + lv) + '</span>') + '</div>';
+  });
+  return h + '</div><p class="pnote">One level for every 10 minutes you play (away from the keyboard does not count). Levels count from the start of the season, so buying later still gets them all. Rewards stay yours after the season ends.</p></div>';
+}
+function gpHtml() {
+  var L = window.HGGrapevine, g = L.gp.state();
+  if (!g) { if (Date.now() - PASSV.gpAsked > 5000) { PASSV.gpAsked = Date.now(); L.gp.get().then(profRender, function () {}); } return '<div class="pempty">Loading your Goon Points...</div>'; }
+  var k = gpRank(g.r), nx = GP_RANKS.filter(function (x) { return x[0] > g.r; })[0], left = g.boost.max - g.boost.used;
+  var h = '<div class="gpbox"><div class="gpbig" style="border-color:' + k[2] + '"><b>' + Math.round(g.r).toLocaleString() + '</b><span style="color:' + k[2] + '">' + k[1] + '</span>' +
+    (g.pos ? '<small>#' + g.pos + ' of ' + g.of + '</small>' : '<small>Play a ranked game to get on the board</small>') + '</div>' +
+    '<div class="gpinfo"><p>' + g.w + ' won · ' + g.l + ' lost' + (g.d ? ' · ' + g.d + ' drawn' : '') + (nx ? ' · ' + (nx[0] - Math.round(g.r)) + ' to ' + nx[1] : '') + '</p>' +
+    '<p class="pnote">Goon Points are one rating for all of Taco Games. Win ranked games to raise it: beating someone stronger is worth more, and a loss takes some away. Counts in: ' + Object.keys(g.games || {}).map(function (x) { return profEsc(g.games[x]); }).join(', ') + '.</p>' +
+    '<div class="gpboost">Boost: ' + g.boost.per + ' points a taco, ' + left + ' taco' + (left === 1 ? '' : 's') + ' left this week ' +
+    [1, 5, 10].filter(function (n) { return n <= left; }).map(function (n) { return '<button class="pb" data-gpb="' + n + '">+' + n * g.boost.per + ' (' + n + ' 🌮)</button>'; }).join('') + '</div></div></div>';
+  h += '<div class="gpranks">' + GP_RANKS.map(function (x) { return '<span style="color:' + x[2] + '"' + (x === k ? ' class="on"' : '') + '>' + x[1] + '<small>' + x[0] + '+</small></span>'; }).join('') + '</div>';
+  return h;
+}
+document.addEventListener('click', function (e) {
+  var t = e.target.closest && e.target.closest('#view-prof [data-bp], #view-prof [data-gpb]'); if (!t || PASSV.busy) return;
+  var L = window.HGGrapevine, p;
+  if (t.dataset.bp === 'buy') p = L.pass.buy();
+  else if (t.dataset.bp === 'claim') p = L.pass.claim(Number(t.dataset.lv));
+  else if (t.dataset.gpb) p = L.gp.boost(Number(t.dataset.gpb));
+  if (!p) return;
+  PASSV.busy = true; t.disabled = true;
+  p.then(function (m) {
+    if (m && m.err) hubToast(m.err);
+    else if (m && m.bought) hubToast('You have the Season ' + m.n + ' Battle Pass!');
+    else if (m && m.claimed) { var x = passReward(m.rewards[m.claimed - 1]); hubToast('Claimed: ' + x.name + (x.kind && x.kind !== 'Tacos' ? '. It is in your Locker.' : '!')); }
+    else if (m && m.boosted) hubToast('+' + m.delta + ' Goon Points');
+  }, function () { hubToast('That did not work. Try again.'); }).then(function () { PASSV.busy = false; profRender(); });
+});
+(function () {
+  var m0 = profMount;
+  profMount = function () {
+    var r = m0.apply(this, arguments), L = window.HGGrapevine;
+    if (L && L.on && !profMount.passOn) {
+      profMount.passOn = true;
+      L.on('bp', function (m) { if (m && m.up && m.lv) hubToast('Battle Pass level ' + m.lv + '!' + (m.own ? ' Claim your reward in Profile.' : '')); if (PROF.tab === 'pass') profRender(); });
+      L.on('gp', function (m) { if (m && m.delta && m.game) hubToast((m.delta > 0 ? '+' : '') + m.delta + ' Goon Points (' + gpRank(m.r)[1] + ')'); if (PROF.tab === 'gp') profRender(); });
+    }
+    return r;
+  };
 })();
 </script>
 <script>// ===== iCalendar (.ics) reading and writing for the Calendar tab (2026-11-28).
