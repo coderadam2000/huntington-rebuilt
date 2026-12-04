@@ -1,0 +1,12 @@
+{
+  "name": "taco-grapevine-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Our own Grapevine server: speaks the protocol the launcher and the Grapevine tab already use.",
+  "type": "commonjs",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node index.js", "test": "node test/run.js" },
+  "dependencies": { "mqtt": "5.10.1", "pg": "^8.13.0", "ws": "^8.18.0" },
+  "devDependencies": { "aedes": "^0.51.3" }
+}
