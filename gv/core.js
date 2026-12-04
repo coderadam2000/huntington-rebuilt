@@ -25,8 +25,11 @@
     clientVersion: 'v12',
     // Our own server (server/ in this repo). Set once it runs; until then nobody is offered the move. Players who have
     // moved (or signed up after it went live) use it; everyone else stays on the old server above, which keeps working.
-    next: null                  // { archive: 'grapevine-t-...', pub: '<ed25519 hex>', shards: 4 }
+    // our server on Vultr (207-148-11-88.sslip.io), from its GV_INFO line, 2026-12-04
+    next: { archive: 'grapevine-t-1ba18725a8f5', pub: '2c4a27e8c7d3edaa58baa0b335154a87072d879bfb1578f0f3dfdff06a2dc4ee', shards: 4 }
   }, window.HG_GV_CONFIG || {});
+  // a config naming other servers (the test rig) does not get our real new server unless it names one too
+  if (window.HG_GV_CONFIG && window.HG_GV_CONFIG.archives && !('next' in window.HG_GV_CONFIG)) CFG.next = null;
 
   // ---- storage that never throws ----
   var mem = {};

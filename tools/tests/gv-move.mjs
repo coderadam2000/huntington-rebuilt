@@ -107,7 +107,7 @@ try {
   check('a save reached the old server', !!await until(() => A.evaluate(() => HGGrapevine.sync.status().state === 'ok'), 20000));
   const g0 = await until(() => A.evaluate(() => { const e = HGGrapevine.eco.state(); return e ? String(e.goons) : null; }), 15000);
   await O.evaluate(() => HGGrapevine.eco.admin('goons', 'Mover', null, 25));
-  const goons = +g0 + 25;
+  let goons = +g0 + 25;
   check('the owner gave the player 25 tacos', !!await until(() => A.evaluate(g => (HGGrapevine.eco.state() || {}).goons === g, goons), 15000));
   await A.evaluate(() => HGGrapevine.addFriend('MoveBoss')); await sleep(800);
   await O.evaluate(() => HGGrapevine.acceptFriend('Mover'));
@@ -130,6 +130,7 @@ try {
   await A.click('#mv-close').catch(() => {});
 
   // ---- the real move ----
+  goons = await A.evaluate(() => HGGrapevine.eco.state().goons);   // what it is now (a daily bonus may have come in)
   await stopNew(); await startNew();
   await openAcct(A);
   await A.waitForSelector('#gl-move', { timeout: 15000 });
@@ -169,6 +170,13 @@ try {
   const ctxC = await browser.newContext(); const C = await device(ctxC);
   await signInWith(C, key);
   check('a fresh device with the key ends up on the new server', !!await until(async () => await server(C) === 'new' && await status(C) === 'online', 45000));
+  // ---- a brand-new player starts on the new server ----
+  const ctxN = await browser.newContext(); const N = await device(ctxN);
+  await createAccount(N, 'FreshFace');
+  check('a new player is made on the new server, and stays there', !!await until(async () => await server(N) === 'new' && await status(N) === 'online', 45000));
+  check('...the account is in the new server\'s database, not the old one\'s',
+    execSync(`psql "${PG}/grapevine_move" -tA -c "SELECT count(*) FROM grapevine.accounts WHERE name = 'FreshFace'"`).toString().trim() === '1' &&
+    execSync(`psql "${PG}/grapevine_test" -tA -c "SELECT count(*) FROM grapevine.accounts WHERE name = 'FreshFace'"`).toString().trim() === '0');
 } catch (e) { console.log('ERROR', e && e.stack || e); failures++; }
 await browser.close(); await stopNew();
 console.log(failures ? `${failures} FAILED` : 'all passed');
