@@ -11,4 +11,11 @@ export NODE_PATH="/opt/node22/lib/node_modules:$RIG_HOME/node_modules:$GV/node_m
 export RIG_DB_URL="postgres://grapevine_archive:rigpass123@127.0.0.1:55432/grapevine_test"
 export ADMIN_URL="postgres://postgres@127.0.0.1:55432/grapevine_test"
 RIG_ARCHIVE_ENV="POW_BITS=8 NEW_ACCOUNT_MS=0 GV_DIRECT_PORT=8787 GV_DIRECT_URL=ws://127.0.0.1:8787/gv"
+# No upstream Grapevine checkout: use our own server (server/ in this repo, driven by taco.sh).
+if [ -n "$RIG_TACO" ] || [ ! -d "$GV" ]; then
+  export RIG_TACO=1
+  export GV_SERVER_LOG=/tmp/rig-taco.log
+  export MQTT_JS="${MQTT_JS:-$HG/server/node_modules/mqtt/dist/mqtt.min.js}" PEERJS_JS="${PEERJS_JS:-$HG/server/node_modules/peerjs/dist/peerjs.min.js}"
+  export NODE_PATH="$NODE_PATH:$HG/server/node_modules"
+fi
 rig_up() { curl -s -m 2 -o /dev/null "$1"; }

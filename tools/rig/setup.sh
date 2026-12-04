@@ -9,8 +9,8 @@ say() { echo "[rig] $*"; }
 if [ ! -d "$RIG_HOME/node_modules/aedes" ] || [ ! -d "$RIG_HOME/node_modules/peer" ] || [ ! -d "$RIG_HOME/node_modules/pg" ]; then
   say "installing broker packages in $RIG_HOME"; (cd "$RIG_HOME" && { [ -f package.json ] || npm init -y >/dev/null; } && npm install --no-audit --no-fund aedes@0.51 mqtt@5 peer@1 pg@8 ws@8 >/dev/null 2>&1) || say "npm install failed"
 fi
-[ -d "$GV" ] || { say "no Grapevine checkout at $GV (set GV=...): the rig needs it"; exit 1; }
-[ -d "$GV/node_modules/pg" ] || { say "installing Grapevine's packages"; (cd "$GV" && npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1) || say "npm install in grapevine failed"; }
+[ -n "$RIG_TACO" ] || [ -d "$GV" ] || { say "no Grapevine checkout at $GV (set GV=...): the rig needs it"; exit 1; }
+[ -n "$RIG_TACO" ] && { [ -d "$HG/server/node_modules/pg" ] || (cd "$HG/server" && npm install --no-audit --no-fund >/dev/null 2>&1); } || [ -d "$GV/node_modules/pg" ] || { say "installing Grapevine's packages"; (cd "$GV" && npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1) || say "npm install in grapevine failed"; }
 mkdir -p "$RIG_HOME/node_modules"; ln -sfn /opt/node22/lib/node_modules/playwright "$RIG_HOME/node_modules/playwright" 2>/dev/null
 # Postgres
 if ! command -v pg_lsclusters >/dev/null; then say "installing Postgres"; DEBIAN_FRONTEND=noninteractive apt-get install -y -q postgresql >/dev/null 2>&1 || { say "could not install Postgres"; exit 1; }; fi
@@ -37,4 +37,5 @@ if ! su postgres -c "psql -p 55432 -tAc \"SELECT 1 FROM pg_database WHERE datnam
   for f in migrate-v14.sql migrate-v15.sql; do [ -f "$GV/$f" ] && psql -U postgres -d "$DB" -q -f "$GV/$f" >/dev/null 2>&1; done
   psql -U postgres -d "$DB" -q -c "ALTER ROLE grapevine_archive PASSWORD 'rigpass123'" >/dev/null 2>&1
 fi
+[ -n "$RIG_TACO" ] && { su postgres -c "psql -p 55432 -tAc \"SELECT 1 FROM pg_roles WHERE rolname='grapevine_archive'\"" | grep -q 1 || PSQL "-c \"CREATE ROLE grapevine_archive LOGIN PASSWORD 'rigpass123'\""; PSQL "-c \"ALTER DATABASE $DB OWNER TO grapevine_archive\"" >/dev/null 2>&1; }
 say "ready: tools in $HG_TOOLS, Postgres $V/$C on 55432, database $DB ($(psql -U postgres -d "$DB" -tAc "SELECT count(*) FROM pg_tables WHERE schemaname='grapevine'" 2>/dev/null) tables)"

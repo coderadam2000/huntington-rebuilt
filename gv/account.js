@@ -334,8 +334,14 @@ const GVLink = (() => {
     pinned: { 'grapevine-a-f9c20eec06f3': '114bee3b10b7d63870478007f5008b1dc5230389e4f5ad0786ef68b86a408ba0' },
     shards: 2,
     relays: undefined,          // tests point this at a local broker
-    clientVersion: 'v12'
+    clientVersion: 'v12',
+    // Our own server (server/ in this repo). Set once it runs; until then nobody is offered the move. Players who have
+    // moved (or signed up after it went live) use it; everyone else stays on the old server above, which keeps working.
+    // our server on Vultr (207-148-11-88.sslip.io), from its GV_INFO line, 2026-12-04
+    next: { archive: 'grapevine-t-1ba18725a8f5', pub: '2c4a27e8c7d3edaa58baa0b335154a87072d879bfb1578f0f3dfdff06a2dc4ee', shards: 4 }
   }, window.HG_GV_CONFIG || {});
+  // a config naming other servers (the test rig) does not get our real new server unless it names one too
+  if (window.HG_GV_CONFIG && window.HG_GV_CONFIG.archives && !('next' in window.HG_GV_CONFIG)) CFG.next = null;
 
   // ---- storage that never throws ----
   var mem = {};
@@ -344,6 +350,17 @@ const GVLink = (() => {
     set: function (k, v) { mem[k] = String(v); try { localStorage.setItem('hgv:' + k, String(v)); } catch (e) {} },
     del: function (k) { delete mem[k]; try { localStorage.removeItem('hgv:' + k); } catch (e) {} }
   };
+  // ---- which server: the old one, or ours ('hgv:endpoint' = 'next', per device; see move below) ----
+  var OLD = { archives: CFG.archives, pinned: CFG.pinned, shards: CFG.shards, relays: CFG.relays };
+  function hasNext() { return !!(CFG.next && CFG.next.archive && /^[0-9a-f]{64}$/.test(CFG.next.pub || '')); }
+  function onNext() { return hasNext() && store.get('endpoint') === 'next'; }
+  function applyEndpoint() {
+    var n = CFG.next;
+    if (onNext()) { CFG.archives = [n.archive]; CFG.pinned = {}; CFG.pinned[n.archive] = n.pub; CFG.shards = n.shards || 4; CFG.relays = n.relays || OLD.relays; }
+    else { CFG.archives = OLD.archives; CFG.pinned = OLD.pinned; CFG.shards = OLD.shards; CFG.relays = OLD.relays; }
+  }
+  function setEndpoint(which) { if (which === 'next') store.set('endpoint', 'next'); else store.del('endpoint'); applyEndpoint(); }
+  applyEndpoint();
   var te = new TextEncoder();
   var randHex = function (n) { return ED.hex(crypto.getRandomValues(new Uint8Array(n))); };
   var sha256hex = function (s) { return crypto.subtle.digest('SHA-256', te.encode(s)).then(function (d) { return ED.hex(new Uint8Array(d)); }); };
@@ -615,8 +632,16 @@ const GVLink = (() => {
       throw e;
     }
   }
-  function signIn(key) { return begin(key, false); }
-  function signUp(key, name, invite) { return begin(key, true, name, invite); }
+  // A recovery key lives on one of the two servers: try this device's one first, then the other.
+  function beginEither(key, signup, name, invite, soft) {
+    return begin(key, signup, name, invite, soft).catch(function (e) {
+      if (!(e && e.code === 'no-account' && hasNext()) || st.flipped) throw e;
+      st.flipped = true; setEndpoint(onNext() ? 'old' : 'next');
+      return begin(key, signup, name, invite, soft);
+    }).then(function (r) { st.flipped = false; return r; }, function (e) { st.flipped = false; throw e; });
+  }
+  function signIn(key) { return beginEither(key, false); }
+  function signUp(key, name, invite) { if (hasNext()) setEndpoint('next'); return begin(key, true, name, invite); }   // new accounts start on our server
   // Signing out saves everything to the account first, then clears this device, so the next person at a shared
   // Chromebook starts clean and nobody's progress leaks into somebody else's account. Returns { saved: bool }.
   async function signOut(opts) {
@@ -643,7 +668,7 @@ const GVLink = (() => {
     if (!k || st.key) return Promise.resolve(null);
     st.name = store.get('name') || '';
     try { var f = JSON.parse(store.get('friends') || 'null'); if (f) { st.friends = (f.f || []).map(function (x) { x.online = false; return x; }); st.incoming = f.i || []; st.outgoing = f.o || []; } } catch (e) {}
-    return begin(k, false, '', '', true).catch(function (e) { if (e && e.code === 'no-account') { signOut(); } return null; });
+    return beginEither(k, false, '', '', true).catch(function (e) { if (e && e.code === 'no-account') { signOut(); } return null; });
   }
 
   // ---- a compact SHA-256 for the sign-up proof (WebCrypto is too slow per call for ~65k digests) ----
@@ -879,6 +904,7 @@ const GVLink = (() => {
       // let the cloud win next time, or the game's own fresh save would be pushed over the account's real progress.
       sy.at = Date.now(); sy.n = Object.keys(local).length + pulled;
       if (!deferred) { store.set('syncat', String(sy.at)); sy.synced = true; }
+      movedCheck();
       setSync('ok', deferred ? 'Saved. Newer saves from another device load when you close the game.' : 'All saves are in your account.');
       return { pulled: pulled, pushed: pushed, deferred: deferred };
     })();
@@ -990,6 +1016,64 @@ const GVLink = (() => {
     });
   }
 
+  // ---- the move to our own server (Account tab button; gv/ui.js shows the screen) ----
+  // Our server signs in to the old one as you: it sends us the old server's sign-in text, we check that is all it is
+  // and sign it (the recovery key never leaves this page), and it copies everything over itself.
+  function moveAvailable() { return hasNext() && !onNext() && st.ready && !!st.kp; }
+  function movedCheck() {
+    // another device already moved this account: the old server's sync brought the note down
+    if (!hasNext() || onNext()) return;
+    var n = null; try { n = JSON.parse(localStorage.getItem('hgq:gvMoved') || 'null'); } catch (e) {}
+    if (!n || n.to !== CFG.next.archive) return;
+    setEndpoint('next'); drop(); setStatus('connecting', 'Moving to the new server...'); connect();
+    emit('moved', { auto: true }); emit('change');
+  }
+  function moveRun(onStep) {
+    if (!moveAvailable()) return Promise.reject(new Error(onNext() ? 'You are already on the new server.' : 'Sign in first.'));
+    var step = function (m) { try { onStep && onStep(m); } catch (e) {} };
+    return (async function () {
+      step({ step: 'sync' });
+      try { if (!sy.running) await syncRun(); } catch (e) {}            // every last save onto the old server first
+      await st.kpP;
+      var n = CFG.next, oldIds = OLD.archives;
+      // the new server signs in to the old one as this player: free this device's place there (the old server allows
+      // only a few at once, and would close one of this player's other ones instead). Back on it if the move fails.
+      drop(); setStatus('connecting', 'Moving to the new server...');
+      return await new Promise(function (resolve, reject) {
+        var c, done = false, t = setTimeout(function () { fin(new Error('The new server did not answer. Try again in a minute.')); }, 240000);
+        function fin(err, val) { if (done) return; done = true; clearTimeout(t); try { c.close(); } catch (e) {} if (err) { if (!st.conn && !onNext()) connect(); reject(err); } else resolve(val); }
+        try { c = GVLink.connect(n.archive, { shards: n.shards || 4, relays: n.relays || OLD.relays, pinned: n.pub, verify: function (p, m, g) { return ED.verify(p, m, g); } }); }
+        catch (e) { return fin(e); }
+        c.on('close', function (why) { setTimeout(function () { fin(new Error('Lost the new server (' + why + '). Nothing changed: try again.')); }, 2500); });
+        c.on('data', async function (m) {
+          if (!m || done) return;
+          try {
+            if (m.type === 'challenge') {
+              var ok = m.serverPub === n.pub && await ED.verify(m.serverPub, 'gv-challenge|' + m.nonce + '|' + c.pid, m.sig);
+              if (!ok) return fin(new Error('The new server could not prove who it is.'));
+              var cn = randHex(16);
+              var sig = ED.hex(await ED.sign(st.kp, 'gv-login|' + n.archive + '|' + m.nonce + '|' + c.pid + '|' + cn));
+              step({ step: 'connect' });
+              c.send({ type: 'moveStart', userId: st.userId, pub: st.pub, sig: sig, cnonce: cn });
+            } else if (m.type === 'moveSign') {
+              // sign only a sign-in to the old server, nothing else
+              var txt = String(m.text || ''), good = oldIds.some(function (id) { return txt.indexOf('gv-login|' + id + '|') === 0 && txt.split('|').length === 5; });
+              if (!good) return fin(new Error('The new server asked for something it should not. Nothing was signed.'));
+              c.send({ type: 'moveSig', sig: ED.hex(await ED.sign(st.kp, txt)) });
+            } else if (m.type === 'moveStep') step(m);
+            else if (m.type === 'moveDone') {
+              if (!m.ok) return fin(new Error(m.err || 'The move did not work. Nothing changed.'));
+              try { localStorage.setItem('hgq:gvMoved', JSON.stringify({ to: n.archive, at: Date.now() })); } catch (e) {}
+              setEndpoint('next'); drop(); connect();
+              emit('moved', { auto: false, summary: m.summary }); emit('change');
+              fin(null, m.summary || {});
+            }
+          } catch (e) { fin(e); }
+        });
+      });
+    })();
+  }
+
   window.HGGrapevine = {
     probe: probe,
     banCheck: banCheck,
@@ -1008,6 +1092,10 @@ const GVLink = (() => {
     removeFriend: function (n) { return friendOp('friendRemove', n); },
     newKey: newKey,
     signIn: signIn, signUp: signUp, signOut: signOut, resume: resume,
+    // the move to our own server: available() -> bool, run(onStep) -> Promise<summary>, server() -> 'old' | 'new' | ''
+    move: { available: moveAvailable, run: moveRun, server: function () { return hasNext() ? (onNext() ? 'new' : 'old') : ''; },
+      // the Grapevine tab follows: {archive, pub, shards} of the new server once this device moved, else null
+      tab: function () { return onNext() ? { archive: CFG.next.archive, pub: CFG.next.pub, shards: CFG.next.shards || 4 } : null; } },
     key: function () { return st.key; },
     newChallenge: function () { return randHex(12); },
     prove: prove, check: check,
@@ -1354,6 +1442,32 @@ const GVLink = (() => {
   var L = window.HGGrapevine;
 
   var css = [
+    '.mv-screen{position:fixed;inset:0;z-index:99998;background:rgba(6,6,10,.92);display:flex;align-items:center;justify-content:center;font-family:var(--sans,system-ui);color:var(--text,#eee)}',
+    '.mv-box{width:min(560px,92vw);background:var(--panel,#16161c);border:1px solid var(--line,#333);border-radius:8px;padding:26px 26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}',
+    '.mv-box h2{margin:0 0 18px;font-family:var(--mono,monospace);font-size:14px;letter-spacing:.24em;text-transform:uppercase;color:var(--signal,#f5a623)}',
+    '.mv-road{display:flex;align-items:center;gap:10px;margin-bottom:16px}',
+    '.mv-srv{flex:none;width:58px;height:58px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;border:1px solid var(--line2,#444);background:var(--raise,#202028)}',
+    '.mv-srv.new{border-color:var(--signal,#f5a623);color:var(--signal,#f5a623)}',
+    '.mv-lane{position:relative;flex:1;height:40px;border-bottom:2px dashed var(--line2,#444)}',
+    '.mv-truck{position:absolute;left:0;bottom:2px;font-size:28px;transform:scaleX(-1);transition:left .6s ease;animation:mvBob .5s ease-in-out infinite alternate}',
+    '.mv-cargo{position:absolute;left:3%;bottom:20px;font-size:16px;transition:left .6s ease}',
+    '.mv-screen.ok .mv-truck,.mv-screen.bad .mv-truck{animation:none}',
+    '@keyframes mvBob{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-2px)}}',
+    '.mv-bar{height:8px;border-radius:4px;background:var(--raise,#202028);overflow:hidden}',
+    '.mv-fill{height:100%;width:0;background:linear-gradient(90deg,var(--signal,#f5a623),var(--signal2,#ff7a3d));transition:width .5s ease}',
+    '.mv-screen.bad .mv-fill{background:var(--danger,#e5484d)}',
+    '.mv-pct{font-family:var(--mono,monospace);font-size:11px;color:var(--dim,#999);text-align:right;margin:4px 0 10px}',
+    '.mv-steps{list-style:none;margin:0 0 12px;padding:0;font-size:13.5px}',
+    '.mv-steps li{display:flex;gap:10px;align-items:center;padding:4px 0;color:var(--dimmer,#666)}',
+    '.mv-steps li.now{color:var(--text,#eee)}.mv-steps li.done{color:var(--dim,#aaa)}',
+    '.mv-tick{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;flex:none}',
+    '.mv-steps li.now .mv-tick{border-color:var(--signal,#f5a623);border-top-color:transparent;animation:mvSpin .8s linear infinite}',
+    '.mv-steps li.done .mv-tick{background:var(--signal,#f5a623);border-color:var(--signal,#f5a623)}',
+    '@keyframes mvSpin{to{transform:rotate(360deg)}}',
+    '.mv-n{margin-left:auto;font-family:var(--mono,monospace);font-size:11px;color:var(--dim,#999)}',
+    '.mv-msg{font-size:13px;line-height:1.55;color:var(--dim,#aaa);margin:6px 0 14px}',
+    '.mv-screen.bad .mv-msg{color:var(--danger,#e5484d)}',
+    '.mv-btns{display:flex;gap:8px}.mv-btns .go{width:auto;flex:1}',
     '.gl{max-width:640px;margin:0 auto;font-family:var(--sans)}',
     '.gl *{box-sizing:border-box}',
     '.gl .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}',
@@ -1565,6 +1679,7 @@ const GVLink = (() => {
           else b.disabled = false;
         });
       } })));
+    var mc = moveCard(); if (mc) wrap.appendChild(mc);
     var nIn = f.incoming.length;
     wrap.appendChild(h('div', { class: 'card', style: 'margin-bottom:16px' },
       h('div', { class: 'k', text: 'chat, friends, rooms and messages' }),
@@ -1717,6 +1832,69 @@ const GVLink = (() => {
     return box;
   }
 
+  // ---------------- the move to the new server ----------------
+  // One button while this account is still on the old server; it opens a full-screen moving screen that cannot be
+  // closed until the move has finished or failed. After it worked the button is gone (the account is on the new server).
+  function moveCard() {
+    if (!(L.move && L.move.available())) return null;
+    return h('div', { class: 'card mv-card', id: 'gl-move-card', style: 'margin-bottom:16px' },
+      h('div', { class: 'k', text: 'new server' }),
+      h('p', { class: 'sub', style: 'margin:6px 0 12px', text: 'Taco Games has its own Grapevine server now. Move your account there: your saves, tacos, shop items, titles, friends, chats and achievements all come with you, and nothing is lost. It takes about a minute, and you only do it once.' }),
+      h('button', { class: 'go', id: 'gl-move', text: 'Move to the new server', onclick: function () { moveScreen(); } }));
+  }
+  var MV_STEPS = [['sync', 'Packing your saves'], ['saves', 'Moving your saves'], ['tacos', 'Moving your tacos and shop items'], ['friends', 'Bringing your friends'],
+    ['chats', 'Copying your chats'], ['write', 'Checking everything arrived'], ['mark', 'Telling your other devices']];
+  var MV_AT = { sync: 4, queue: 7, connect: 10, saves: 14, tacos: 50, friends: 58, profile: 64, chats: 68, write: 88, mark: 95 };
+  function moveScreen() {
+    if (document.getElementById('mv-screen')) return;
+    var running = true;
+    var bar = h('div', { class: 'mv-fill' }), pct = h('div', { class: 'mv-pct', text: '0%' });
+    var truck = h('div', { class: 'mv-truck', text: '🚚' }), cargo = h('div', { class: 'mv-cargo', text: '🌮' });
+    var list = h('ul', { class: 'mv-steps' }, MV_STEPS.map(function (s) { return h('li', { 'data-s': s[0] }, h('span', { class: 'mv-tick' }), h('span', { text: s[1] }), h('span', { class: 'mv-n' })); }));
+    var msg = h('p', { class: 'mv-msg', text: 'Please keep this tab open.' });
+    var btns = h('div', { class: 'mv-btns' });
+    var scr = h('div', { class: 'mv-screen', id: 'mv-screen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Moving to the new server' },
+      h('div', { class: 'mv-box' },
+        h('h2', { text: 'Moving to the new server' }),
+        h('div', { class: 'mv-road' }, h('div', { class: 'mv-srv old', text: 'OLD' }), h('div', { class: 'mv-lane' }, truck, cargo), h('div', { class: 'mv-srv new', text: 'NEW' })),
+        h('div', { class: 'mv-bar' }, bar), pct, list, msg, btns));
+    document.body.appendChild(scr);
+    var cur = 0, order = MV_STEPS.map(function (s) { return s[0]; });
+    function at(p) { cur = Math.max(cur, Math.min(100, p)); bar.style.width = cur + '%'; pct.textContent = Math.round(cur) + '%'; truck.style.left = (cur * 0.86) + '%'; cargo.style.left = (cur * 0.86 + 3) + '%'; }
+    function mark(stepName, n, of) {
+      var i = order.indexOf(stepName === 'profile' ? 'friends' : stepName === 'queue' || stepName === 'connect' ? 'sync' : stepName);
+      Array.prototype.forEach.call(list.children, function (li, j) { li.className = j < i ? 'done' : j === i ? 'now' : ''; });
+      if (i >= 0 && of) list.children[i].querySelector('.mv-n').textContent = n + ' / ' + of;
+      var p = MV_AT[stepName] || cur;
+      if (stepName === 'saves' && of) p = 14 + 34 * n / of;
+      if (stepName === 'chats' && of) p = 68 + 18 * n / of;
+      at(p);
+    }
+    function close() { if (running) return; scr.remove(); render(); }
+    window.addEventListener('beforeunload', guard);
+    function guard(e) { if (running) { e.preventDefault(); e.returnValue = ''; } }
+    at(2);
+    L.move.run(function (m) { mark(m.step, m.n, m.of); }).then(function (sum) {
+      running = false; window.removeEventListener('beforeunload', guard);
+      Array.prototype.forEach.call(list.children, function (li) { li.className = 'done'; });
+      at(100); scr.classList.add('ok');
+      var s = sum || {}, bits = [];
+      if (s.saves != null) bits.push(s.saves + ' save' + (s.saves === 1 ? '' : 's'));
+      if (s.goons != null) bits.push(s.goons + ' taco' + (s.goons === 1 ? '' : 's'));
+      if (s.owned != null) bits.push(s.owned + ' shop item' + (s.owned === 1 ? '' : 's'));
+      if (s.friends != null) bits.push(s.friends + ' friend' + (s.friends === 1 ? '' : 's'));
+      if (s.chats != null) bits.push(s.chats + ' chat' + (s.chats === 1 ? '' : 's'));
+      msg.textContent = s.already ? 'Your account was already on the new server. You are on it now.' : 'All moved: ' + bits.join(', ') + '. You are on the new server now, for good. Friends who have not moved yet show up as soon as they do.';
+      btns.appendChild(h('button', { class: 'go', id: 'mv-done', text: 'Done', onclick: close }));
+    }).catch(function (e) {
+      running = false; window.removeEventListener('beforeunload', guard);
+      scr.classList.add('bad');
+      msg.textContent = (e && e.message || 'The move did not work.') + ' Nothing changed: you are still on the old server, with everything.';
+      btns.appendChild(h('button', { class: 'go', id: 'mv-retry', text: 'Try again', onclick: function () { running = true; scr.remove(); moveScreen(); } }));
+      btns.appendChild(h('button', { class: 'mbtn', id: 'mv-close', text: 'Close', onclick: close }));
+    });
+  }
+
   function render() {
     var saved = root;
     mounts.forEach(function (m) { root = m.el; gate = m.gate; renderOne(); });
@@ -1734,10 +1912,11 @@ const GVLink = (() => {
     root.scrollTop = scroll;
   }
 
-  var style;
+  var style, hooked = false;
   function mount(el, opts) {
-    if (!style) {
-      style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
+    if (!style) { style = document.createElement('style'); style.textContent = css; document.head.appendChild(style); }
+    if (!hooked) {
+      hooked = true;
       ['change', 'friends', 'met', 'sync'].forEach(function (ev) { L.on(ev, function () { if (!busy) render(); }); });
     }
     var r = h('div', { class: 'gl' });
@@ -1747,6 +1926,12 @@ const GVLink = (() => {
     return r;
   }
 
-  window.HGGrapevineUI = { mount: mount, render: render };
+  // the launcher's front page forces the move (launcher 102-move-nag.js): opens the same moving screen as the Account tab
+  function move() {
+    if (!style) { style = document.createElement('style'); style.textContent = css; document.head.appendChild(style); }
+    if (L.move && L.move.available()) moveScreen();
+  }
+
+  window.HGGrapevineUI = { mount: mount, render: render, move: move };
 })();
 })();

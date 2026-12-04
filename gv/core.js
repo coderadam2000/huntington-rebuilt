@@ -22,8 +22,14 @@
     pinned: { 'grapevine-a-f9c20eec06f3': '114bee3b10b7d63870478007f5008b1dc5230389e4f5ad0786ef68b86a408ba0' },
     shards: 2,
     relays: undefined,          // tests point this at a local broker
-    clientVersion: 'v12'
+    clientVersion: 'v12',
+    // Our own server (server/ in this repo). Set once it runs; until then nobody is offered the move. Players who have
+    // moved (or signed up after it went live) use it; everyone else stays on the old server above, which keeps working.
+    // our server on Vultr (207-148-11-88.sslip.io), from its GV_INFO line, 2026-12-04
+    next: { archive: 'grapevine-t-1ba18725a8f5', pub: '2c4a27e8c7d3edaa58baa0b335154a87072d879bfb1578f0f3dfdff06a2dc4ee', shards: 4 }
   }, window.HG_GV_CONFIG || {});
+  // a config naming other servers (the test rig) does not get our real new server unless it names one too
+  if (window.HG_GV_CONFIG && window.HG_GV_CONFIG.archives && !('next' in window.HG_GV_CONFIG)) CFG.next = null;
 
   // ---- storage that never throws ----
   var mem = {};
@@ -32,6 +38,17 @@
     set: function (k, v) { mem[k] = String(v); try { localStorage.setItem('hgv:' + k, String(v)); } catch (e) {} },
     del: function (k) { delete mem[k]; try { localStorage.removeItem('hgv:' + k); } catch (e) {} }
   };
+  // ---- which server: the old one, or ours ('hgv:endpoint' = 'next', per device; see move below) ----
+  var OLD = { archives: CFG.archives, pinned: CFG.pinned, shards: CFG.shards, relays: CFG.relays };
+  function hasNext() { return !!(CFG.next && CFG.next.archive && /^[0-9a-f]{64}$/.test(CFG.next.pub || '')); }
+  function onNext() { return hasNext() && store.get('endpoint') === 'next'; }
+  function applyEndpoint() {
+    var n = CFG.next;
+    if (onNext()) { CFG.archives = [n.archive]; CFG.pinned = {}; CFG.pinned[n.archive] = n.pub; CFG.shards = n.shards || 4; CFG.relays = n.relays || OLD.relays; }
+    else { CFG.archives = OLD.archives; CFG.pinned = OLD.pinned; CFG.shards = OLD.shards; CFG.relays = OLD.relays; }
+  }
+  function setEndpoint(which) { if (which === 'next') store.set('endpoint', 'next'); else store.del('endpoint'); applyEndpoint(); }
+  applyEndpoint();
   var te = new TextEncoder();
   var randHex = function (n) { return ED.hex(crypto.getRandomValues(new Uint8Array(n))); };
   var sha256hex = function (s) { return crypto.subtle.digest('SHA-256', te.encode(s)).then(function (d) { return ED.hex(new Uint8Array(d)); }); };
@@ -303,8 +320,16 @@
       throw e;
     }
   }
-  function signIn(key) { return begin(key, false); }
-  function signUp(key, name, invite) { return begin(key, true, name, invite); }
+  // A recovery key lives on one of the two servers: try this device's one first, then the other.
+  function beginEither(key, signup, name, invite, soft) {
+    return begin(key, signup, name, invite, soft).catch(function (e) {
+      if (!(e && e.code === 'no-account' && hasNext()) || st.flipped) throw e;
+      st.flipped = true; setEndpoint(onNext() ? 'old' : 'next');
+      return begin(key, signup, name, invite, soft);
+    }).then(function (r) { st.flipped = false; return r; }, function (e) { st.flipped = false; throw e; });
+  }
+  function signIn(key) { return beginEither(key, false); }
+  function signUp(key, name, invite) { if (hasNext()) setEndpoint('next'); return begin(key, true, name, invite); }   // new accounts start on our server
   // Signing out saves everything to the account first, then clears this device, so the next person at a shared
   // Chromebook starts clean and nobody's progress leaks into somebody else's account. Returns { saved: bool }.
   async function signOut(opts) {
@@ -331,7 +356,7 @@
     if (!k || st.key) return Promise.resolve(null);
     st.name = store.get('name') || '';
     try { var f = JSON.parse(store.get('friends') || 'null'); if (f) { st.friends = (f.f || []).map(function (x) { x.online = false; return x; }); st.incoming = f.i || []; st.outgoing = f.o || []; } } catch (e) {}
-    return begin(k, false, '', '', true).catch(function (e) { if (e && e.code === 'no-account') { signOut(); } return null; });
+    return beginEither(k, false, '', '', true).catch(function (e) { if (e && e.code === 'no-account') { signOut(); } return null; });
   }
 
   // ---- a compact SHA-256 for the sign-up proof (WebCrypto is too slow per call for ~65k digests) ----
@@ -567,6 +592,7 @@
       // let the cloud win next time, or the game's own fresh save would be pushed over the account's real progress.
       sy.at = Date.now(); sy.n = Object.keys(local).length + pulled;
       if (!deferred) { store.set('syncat', String(sy.at)); sy.synced = true; }
+      movedCheck();
       setSync('ok', deferred ? 'Saved. Newer saves from another device load when you close the game.' : 'All saves are in your account.');
       return { pulled: pulled, pushed: pushed, deferred: deferred };
     })();
@@ -678,6 +704,64 @@
     });
   }
 
+  // ---- the move to our own server (Account tab button; gv/ui.js shows the screen) ----
+  // Our server signs in to the old one as you: it sends us the old server's sign-in text, we check that is all it is
+  // and sign it (the recovery key never leaves this page), and it copies everything over itself.
+  function moveAvailable() { return hasNext() && !onNext() && st.ready && !!st.kp; }
+  function movedCheck() {
+    // another device already moved this account: the old server's sync brought the note down
+    if (!hasNext() || onNext()) return;
+    var n = null; try { n = JSON.parse(localStorage.getItem('hgq:gvMoved') || 'null'); } catch (e) {}
+    if (!n || n.to !== CFG.next.archive) return;
+    setEndpoint('next'); drop(); setStatus('connecting', 'Moving to the new server...'); connect();
+    emit('moved', { auto: true }); emit('change');
+  }
+  function moveRun(onStep) {
+    if (!moveAvailable()) return Promise.reject(new Error(onNext() ? 'You are already on the new server.' : 'Sign in first.'));
+    var step = function (m) { try { onStep && onStep(m); } catch (e) {} };
+    return (async function () {
+      step({ step: 'sync' });
+      try { if (!sy.running) await syncRun(); } catch (e) {}            // every last save onto the old server first
+      await st.kpP;
+      var n = CFG.next, oldIds = OLD.archives;
+      // the new server signs in to the old one as this player: free this device's place there (the old server allows
+      // only a few at once, and would close one of this player's other ones instead). Back on it if the move fails.
+      drop(); setStatus('connecting', 'Moving to the new server...');
+      return await new Promise(function (resolve, reject) {
+        var c, done = false, t = setTimeout(function () { fin(new Error('The new server did not answer. Try again in a minute.')); }, 240000);
+        function fin(err, val) { if (done) return; done = true; clearTimeout(t); try { c.close(); } catch (e) {} if (err) { if (!st.conn && !onNext()) connect(); reject(err); } else resolve(val); }
+        try { c = GVLink.connect(n.archive, { shards: n.shards || 4, relays: n.relays || OLD.relays, pinned: n.pub, verify: function (p, m, g) { return ED.verify(p, m, g); } }); }
+        catch (e) { return fin(e); }
+        c.on('close', function (why) { setTimeout(function () { fin(new Error('Lost the new server (' + why + '). Nothing changed: try again.')); }, 2500); });
+        c.on('data', async function (m) {
+          if (!m || done) return;
+          try {
+            if (m.type === 'challenge') {
+              var ok = m.serverPub === n.pub && await ED.verify(m.serverPub, 'gv-challenge|' + m.nonce + '|' + c.pid, m.sig);
+              if (!ok) return fin(new Error('The new server could not prove who it is.'));
+              var cn = randHex(16);
+              var sig = ED.hex(await ED.sign(st.kp, 'gv-login|' + n.archive + '|' + m.nonce + '|' + c.pid + '|' + cn));
+              step({ step: 'connect' });
+              c.send({ type: 'moveStart', userId: st.userId, pub: st.pub, sig: sig, cnonce: cn });
+            } else if (m.type === 'moveSign') {
+              // sign only a sign-in to the old server, nothing else
+              var txt = String(m.text || ''), good = oldIds.some(function (id) { return txt.indexOf('gv-login|' + id + '|') === 0 && txt.split('|').length === 5; });
+              if (!good) return fin(new Error('The new server asked for something it should not. Nothing was signed.'));
+              c.send({ type: 'moveSig', sig: ED.hex(await ED.sign(st.kp, txt)) });
+            } else if (m.type === 'moveStep') step(m);
+            else if (m.type === 'moveDone') {
+              if (!m.ok) return fin(new Error(m.err || 'The move did not work. Nothing changed.'));
+              try { localStorage.setItem('hgq:gvMoved', JSON.stringify({ to: n.archive, at: Date.now() })); } catch (e) {}
+              setEndpoint('next'); drop(); connect();
+              emit('moved', { auto: false, summary: m.summary }); emit('change');
+              fin(null, m.summary || {});
+            }
+          } catch (e) { fin(e); }
+        });
+      });
+    })();
+  }
+
   window.HGGrapevine = {
     probe: probe,
     banCheck: banCheck,
@@ -696,6 +780,10 @@
     removeFriend: function (n) { return friendOp('friendRemove', n); },
     newKey: newKey,
     signIn: signIn, signUp: signUp, signOut: signOut, resume: resume,
+    // the move to our own server: available() -> bool, run(onStep) -> Promise<summary>, server() -> 'old' | 'new' | ''
+    move: { available: moveAvailable, run: moveRun, server: function () { return hasNext() ? (onNext() ? 'new' : 'old') : ''; },
+      // the Grapevine tab follows: {archive, pub, shards} of the new server once this device moved, else null
+      tab: function () { return onNext() ? { archive: CFG.next.archive, pub: CFG.next.pub, shards: CFG.next.shards || 4 } : null; } },
     key: function () { return st.key; },
     newChallenge: function () { return randHex(12); },
     prove: prove, check: check,

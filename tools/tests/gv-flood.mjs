@@ -76,7 +76,7 @@ try {
   for (let i = 0; i < 3; i++) { await A.evaluate(() => { try { localStorage.removeItem('hgv:lbsent'); FEED.sent = {}; } catch (e) {} try { feedNow(); } catch (e) {} }); await A.evaluate(() => HGGrapevine.sync.run().catch(e => e.message)); await A.waitForTimeout(1500); }
   await A.waitForTimeout(3000);
   const st = await A.evaluate(() => ({ s: HGGrapevine.status().status, text: HGGrapevine.status().text, sync: HGGrapevine.sync.status().state, goons: (HGGrapevine.eco.state() || {}).goons }));
-  const log = fs.readFileSync('/home/user/grapevine/.archive-a.log', 'utf8').split('\n').filter(l => /flood:|silenced|auto-banned|cold/i.test(l));
+  const log = fs.readFileSync(process.env.GV_SERVER_LOG || '/home/user/grapevine/.archive-a.log', 'utf8').split('\n').filter(l => /flood:|silenced|auto-banned|cold/i.test(l));
   check('still online after a full first sync and feed', st.s === 'online', JSON.stringify(st));
   check('saves synced', st.sync === 'ok', st.sync);
   check('no flood warnings on the server', log.length === 0, log.slice(0, 2).join(' | '));

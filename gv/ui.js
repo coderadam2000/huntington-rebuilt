@@ -7,6 +7,32 @@
   var L = window.HGGrapevine;
 
   var css = [
+    '.mv-screen{position:fixed;inset:0;z-index:99998;background:rgba(6,6,10,.92);display:flex;align-items:center;justify-content:center;font-family:var(--sans,system-ui);color:var(--text,#eee)}',
+    '.mv-box{width:min(560px,92vw);background:var(--panel,#16161c);border:1px solid var(--line,#333);border-radius:8px;padding:26px 26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}',
+    '.mv-box h2{margin:0 0 18px;font-family:var(--mono,monospace);font-size:14px;letter-spacing:.24em;text-transform:uppercase;color:var(--signal,#f5a623)}',
+    '.mv-road{display:flex;align-items:center;gap:10px;margin-bottom:16px}',
+    '.mv-srv{flex:none;width:58px;height:58px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;border:1px solid var(--line2,#444);background:var(--raise,#202028)}',
+    '.mv-srv.new{border-color:var(--signal,#f5a623);color:var(--signal,#f5a623)}',
+    '.mv-lane{position:relative;flex:1;height:40px;border-bottom:2px dashed var(--line2,#444)}',
+    '.mv-truck{position:absolute;left:0;bottom:2px;font-size:28px;transform:scaleX(-1);transition:left .6s ease;animation:mvBob .5s ease-in-out infinite alternate}',
+    '.mv-cargo{position:absolute;left:3%;bottom:20px;font-size:16px;transition:left .6s ease}',
+    '.mv-screen.ok .mv-truck,.mv-screen.bad .mv-truck{animation:none}',
+    '@keyframes mvBob{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-2px)}}',
+    '.mv-bar{height:8px;border-radius:4px;background:var(--raise,#202028);overflow:hidden}',
+    '.mv-fill{height:100%;width:0;background:linear-gradient(90deg,var(--signal,#f5a623),var(--signal2,#ff7a3d));transition:width .5s ease}',
+    '.mv-screen.bad .mv-fill{background:var(--danger,#e5484d)}',
+    '.mv-pct{font-family:var(--mono,monospace);font-size:11px;color:var(--dim,#999);text-align:right;margin:4px 0 10px}',
+    '.mv-steps{list-style:none;margin:0 0 12px;padding:0;font-size:13.5px}',
+    '.mv-steps li{display:flex;gap:10px;align-items:center;padding:4px 0;color:var(--dimmer,#666)}',
+    '.mv-steps li.now{color:var(--text,#eee)}.mv-steps li.done{color:var(--dim,#aaa)}',
+    '.mv-tick{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;flex:none}',
+    '.mv-steps li.now .mv-tick{border-color:var(--signal,#f5a623);border-top-color:transparent;animation:mvSpin .8s linear infinite}',
+    '.mv-steps li.done .mv-tick{background:var(--signal,#f5a623);border-color:var(--signal,#f5a623)}',
+    '@keyframes mvSpin{to{transform:rotate(360deg)}}',
+    '.mv-n{margin-left:auto;font-family:var(--mono,monospace);font-size:11px;color:var(--dim,#999)}',
+    '.mv-msg{font-size:13px;line-height:1.55;color:var(--dim,#aaa);margin:6px 0 14px}',
+    '.mv-screen.bad .mv-msg{color:var(--danger,#e5484d)}',
+    '.mv-btns{display:flex;gap:8px}.mv-btns .go{width:auto;flex:1}',
     '.gl{max-width:640px;margin:0 auto;font-family:var(--sans)}',
     '.gl *{box-sizing:border-box}',
     '.gl .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}',
@@ -218,6 +244,7 @@
           else b.disabled = false;
         });
       } })));
+    var mc = moveCard(); if (mc) wrap.appendChild(mc);
     var nIn = f.incoming.length;
     wrap.appendChild(h('div', { class: 'card', style: 'margin-bottom:16px' },
       h('div', { class: 'k', text: 'chat, friends, rooms and messages' }),
@@ -370,6 +397,69 @@
     return box;
   }
 
+  // ---------------- the move to the new server ----------------
+  // One button while this account is still on the old server; it opens a full-screen moving screen that cannot be
+  // closed until the move has finished or failed. After it worked the button is gone (the account is on the new server).
+  function moveCard() {
+    if (!(L.move && L.move.available())) return null;
+    return h('div', { class: 'card mv-card', id: 'gl-move-card', style: 'margin-bottom:16px' },
+      h('div', { class: 'k', text: 'new server' }),
+      h('p', { class: 'sub', style: 'margin:6px 0 12px', text: 'Taco Games has its own Grapevine server now. Move your account there: your saves, tacos, shop items, titles, friends, chats and achievements all come with you, and nothing is lost. It takes about a minute, and you only do it once.' }),
+      h('button', { class: 'go', id: 'gl-move', text: 'Move to the new server', onclick: function () { moveScreen(); } }));
+  }
+  var MV_STEPS = [['sync', 'Packing your saves'], ['saves', 'Moving your saves'], ['tacos', 'Moving your tacos and shop items'], ['friends', 'Bringing your friends'],
+    ['chats', 'Copying your chats'], ['write', 'Checking everything arrived'], ['mark', 'Telling your other devices']];
+  var MV_AT = { sync: 4, queue: 7, connect: 10, saves: 14, tacos: 50, friends: 58, profile: 64, chats: 68, write: 88, mark: 95 };
+  function moveScreen() {
+    if (document.getElementById('mv-screen')) return;
+    var running = true;
+    var bar = h('div', { class: 'mv-fill' }), pct = h('div', { class: 'mv-pct', text: '0%' });
+    var truck = h('div', { class: 'mv-truck', text: '🚚' }), cargo = h('div', { class: 'mv-cargo', text: '🌮' });
+    var list = h('ul', { class: 'mv-steps' }, MV_STEPS.map(function (s) { return h('li', { 'data-s': s[0] }, h('span', { class: 'mv-tick' }), h('span', { text: s[1] }), h('span', { class: 'mv-n' })); }));
+    var msg = h('p', { class: 'mv-msg', text: 'Please keep this tab open.' });
+    var btns = h('div', { class: 'mv-btns' });
+    var scr = h('div', { class: 'mv-screen', id: 'mv-screen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Moving to the new server' },
+      h('div', { class: 'mv-box' },
+        h('h2', { text: 'Moving to the new server' }),
+        h('div', { class: 'mv-road' }, h('div', { class: 'mv-srv old', text: 'OLD' }), h('div', { class: 'mv-lane' }, truck, cargo), h('div', { class: 'mv-srv new', text: 'NEW' })),
+        h('div', { class: 'mv-bar' }, bar), pct, list, msg, btns));
+    document.body.appendChild(scr);
+    var cur = 0, order = MV_STEPS.map(function (s) { return s[0]; });
+    function at(p) { cur = Math.max(cur, Math.min(100, p)); bar.style.width = cur + '%'; pct.textContent = Math.round(cur) + '%'; truck.style.left = (cur * 0.86) + '%'; cargo.style.left = (cur * 0.86 + 3) + '%'; }
+    function mark(stepName, n, of) {
+      var i = order.indexOf(stepName === 'profile' ? 'friends' : stepName === 'queue' || stepName === 'connect' ? 'sync' : stepName);
+      Array.prototype.forEach.call(list.children, function (li, j) { li.className = j < i ? 'done' : j === i ? 'now' : ''; });
+      if (i >= 0 && of) list.children[i].querySelector('.mv-n').textContent = n + ' / ' + of;
+      var p = MV_AT[stepName] || cur;
+      if (stepName === 'saves' && of) p = 14 + 34 * n / of;
+      if (stepName === 'chats' && of) p = 68 + 18 * n / of;
+      at(p);
+    }
+    function close() { if (running) return; scr.remove(); render(); }
+    window.addEventListener('beforeunload', guard);
+    function guard(e) { if (running) { e.preventDefault(); e.returnValue = ''; } }
+    at(2);
+    L.move.run(function (m) { mark(m.step, m.n, m.of); }).then(function (sum) {
+      running = false; window.removeEventListener('beforeunload', guard);
+      Array.prototype.forEach.call(list.children, function (li) { li.className = 'done'; });
+      at(100); scr.classList.add('ok');
+      var s = sum || {}, bits = [];
+      if (s.saves != null) bits.push(s.saves + ' save' + (s.saves === 1 ? '' : 's'));
+      if (s.goons != null) bits.push(s.goons + ' taco' + (s.goons === 1 ? '' : 's'));
+      if (s.owned != null) bits.push(s.owned + ' shop item' + (s.owned === 1 ? '' : 's'));
+      if (s.friends != null) bits.push(s.friends + ' friend' + (s.friends === 1 ? '' : 's'));
+      if (s.chats != null) bits.push(s.chats + ' chat' + (s.chats === 1 ? '' : 's'));
+      msg.textContent = s.already ? 'Your account was already on the new server. You are on it now.' : 'All moved: ' + bits.join(', ') + '. You are on the new server now, for good. Friends who have not moved yet show up as soon as they do.';
+      btns.appendChild(h('button', { class: 'go', id: 'mv-done', text: 'Done', onclick: close }));
+    }).catch(function (e) {
+      running = false; window.removeEventListener('beforeunload', guard);
+      scr.classList.add('bad');
+      msg.textContent = (e && e.message || 'The move did not work.') + ' Nothing changed: you are still on the old server, with everything.';
+      btns.appendChild(h('button', { class: 'go', id: 'mv-retry', text: 'Try again', onclick: function () { running = true; scr.remove(); moveScreen(); } }));
+      btns.appendChild(h('button', { class: 'mbtn', id: 'mv-close', text: 'Close', onclick: close }));
+    });
+  }
+
   function render() {
     var saved = root;
     mounts.forEach(function (m) { root = m.el; gate = m.gate; renderOne(); });
@@ -387,10 +477,11 @@
     root.scrollTop = scroll;
   }
 
-  var style;
+  var style, hooked = false;
   function mount(el, opts) {
-    if (!style) {
-      style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
+    if (!style) { style = document.createElement('style'); style.textContent = css; document.head.appendChild(style); }
+    if (!hooked) {
+      hooked = true;
       ['change', 'friends', 'met', 'sync'].forEach(function (ev) { L.on(ev, function () { if (!busy) render(); }); });
     }
     var r = h('div', { class: 'gl' });
@@ -400,5 +491,11 @@
     return r;
   }
 
-  window.HGGrapevineUI = { mount: mount, render: render };
+  // the launcher's front page forces the move (launcher 102-move-nag.js): opens the same moving screen as the Account tab
+  function move() {
+    if (!style) { style = document.createElement('style'); style.textContent = css; document.head.appendChild(style); }
+    if (L.move && L.move.available()) moveScreen();
+  }
+
+  window.HGGrapevineUI = { mount: mount, render: render, move: move };
 })();
