@@ -477,10 +477,11 @@
     root.scrollTop = scroll;
   }
 
-  var style;
+  var style, hooked = false;
   function mount(el, opts) {
-    if (!style) {
-      style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
+    if (!style) { style = document.createElement('style'); style.textContent = css; document.head.appendChild(style); }
+    if (!hooked) {
+      hooked = true;
       ['change', 'friends', 'met', 'sync'].forEach(function (ev) { L.on(ev, function () { if (!busy) render(); }); });
     }
     var r = h('div', { class: 'gl' });
@@ -490,5 +491,11 @@
     return r;
   }
 
-  window.HGGrapevineUI = { mount: mount, render: render };
+  // the launcher's front page forces the move (launcher 102-move-nag.js): opens the same moving screen as the Account tab
+  function move() {
+    if (!style) { style = document.createElement('style'); style.textContent = css; document.head.appendChild(style); }
+    if (L.move && L.move.available()) moveScreen();
+  }
+
+  window.HGGrapevineUI = { mount: mount, render: render, move: move };
 })();
