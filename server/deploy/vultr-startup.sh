@@ -14,7 +14,7 @@ OWNER="${GV_OWNER:-YOUR LAUNCHER NAME}"   # <- put your launcher name here: that
 [ "$OWNER" = "YOUR LAUNCHER NAME" ] && OWNER=""
 
 REPO="https://github.com/coderadam2000/huntington-rebuilt.git"
-REF="${GV_REF:-server-transfer}"      # the branch the server is built on until it ships; later a release tag (e.g. r90) or main
+main="${GV_REF:-server-transfer}"      # the branch the server is built on until it ships; later a release tag (e.g. r90) or main
 APP=/opt/taco
 ETC=/etc/grapevine
 export DEBIAN_FRONTEND=noninteractive
