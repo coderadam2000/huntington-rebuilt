@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Super Star Party</title>
+<style>
+/* Taco Minigames: shared look (copied into every minigame by Minigames/build.sh) */
+:root { --mg: #38bdf8; --bg: #0b0f1a; --panel: rgba(17, 24, 39, .92); --line: rgba(255,255,255,.12); --text: #e5e7eb; --dim: #94a3b8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg) 60%); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; user-select: none; }
+.hidden { display: none !important; }
+#mg-lobby, #mg-res { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 8, 16, .72); backdrop-filter: blur(4px); }
+.mg-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px 28px; max-width: 640px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.mg-kicker { font: 700 11px ui-monospace, monospace; letter-spacing: .3em; text-transform: uppercase; color: var(--mg); }
+.mg-card h1 { margin: 6px 0 4px; font-size: 40px; font-weight: 900; letter-spacing: .01em; text-shadow: 0 0 24px color-mix(in srgb, var(--mg) 50%, transparent); }
+.mg-sub { color: var(--dim); margin: 4px 0 10px; } .mg-how { font-size: 14px; color: #cbd5e1; margin: 8px 0 14px; line-height: 1.5; }
+.mg-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 10px 0; }
+.mg-btn { background: rgba(255,255,255,.08); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; font: 800 15px system-ui, sans-serif; cursor: pointer; }
+.mg-btn:hover { border-color: var(--mg); } .mg-btn.big { background: var(--mg); color: #06101f; border-color: var(--mg); }
+.mg-btn:disabled { opacity: .45; cursor: default; }
+#mg-code { width: 140px; text-align: center; font: 800 18px system-ui; letter-spacing: .15em; padding: 9px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: #fff; }
+#mg-st { min-height: 20px; color: #bae6fd; font-size: 14px; } #mg-st.bad { color: #fda4af; }
+.mg-code { font-size: 16px; margin: 8px 0; } .mg-code b { color: var(--mg); font-size: 26px; letter-spacing: .2em; }
+#mg-people { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+.mg-chip { background: rgba(255,255,255,.07); border-radius: 999px; padding: 4px 10px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; } .mg-chip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; } .mg-chip small { color: var(--dim); }
+select { background: rgba(0,0,0,.4); color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 700 14px system-ui; }
+label { color: var(--dim); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.mg-res-row { display: flex; justify-content: space-between; padding: 8px 6px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 17px; } .mg-res-row b { color: var(--mg); }
+.mg-hud { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font: 800 14px system-ui; pointer-events: none; }
+.mg-hud span { background: rgba(0,0,0,.45); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+canvas { display: block; }
+.mg-btn.sm { padding: 4px 10px; font-size: 13px; border-radius: 9px; vertical-align: middle; }
+#mg-snd { position: fixed; top: 10px; right: 10px; z-index: 70; min-width: 40px; min-height: 36px; font-size: 16px; }
+#mg-name { width: 170px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: #fff; font: 700 15px system-ui; user-select: text; }
+#mg-ready { color: #bbf7d0; margin: 2px 0 6px; }
+#mg-confirm { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 8, 16, .72); }
+#mg-confirm .mg-card { max-width: 420px; } #mg-confirm h2 { margin: 4px 0; }
+
+/* Super Star Party */
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 8px 56px 8px 8px; gap: 8px; }
+#ssp-top { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ssp-card { position: relative; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 2px solid var(--line); border-left: 6px solid var(--pc); border-radius: 12px; padding: 6px 12px 6px 8px; min-width: 170px; }
+.ssp-card.on { border-color: #facc15; box-shadow: 0 0 18px rgba(250,204,21,.35); }
+.ssp-card.me b { color: #fde68a; }
+.ssp-card small { color: var(--dim); font-weight: 600; font-size: 11px; }
+.ssp-tok { font-size: 28px; } .ssp-rank { position: absolute; top: -8px; left: -8px; background: #111827; border: 1px solid var(--line); border-radius: 999px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font: 800 12px system-ui; }
+.ssp-num { font: 800 14px system-ui; color: #fde68a; } .ssp-num span { color: #fcd34d; margin-left: 6px; }
+#ssp-boardwrap { position: relative; flex: 1; min-height: 200px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+#ssp-round { position: absolute; top: 8px; left: 10px; background: rgba(0,0,0,.5); border-radius: 999px; padding: 4px 12px; font: 800 14px system-ui; }
+#ssp-dice { position: absolute; top: 8px; right: 10px; font: 800 26px system-ui; text-shadow: 0 2px 6px #000; }
+#ssp-bar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; text-align: center; min-height: 64px; }
+#ssp-msg { font: 700 15px system-ui; } #ssp-act { margin: 6px 0 0; } #ssp-act:empty { display: none; }
+#ssp-toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.ssp-t { background: rgba(17,24,39,.95); border: 1px solid #facc15; border-radius: 12px; padding: 8px 16px; font: 800 15px system-ui; transition: opacity .4s, transform .4s; }
+.ssp-t.out { opacity: 0; transform: translateY(-8px); }
+#ssp-mg { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(5,8,16,.8); }
+.ssp-mgcard { max-width: 560px; } .ssp-mgcard h2 { margin: 4px 0; font-size: 28px; }
+.ssp-mgwrap { position: relative; } #ssp-mgc { width: 100%; max-width: 480px; aspect-ratio: 8 / 5; margin: 0 auto; border-radius: 12px; touch-action: none; }
+#ssp-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 72px system-ui; color: #facc15; text-shadow: 0 4px 16px #000; pointer-events: none; }
+#ssp-mgui:empty { display: none; }
+.mg-res-row.me { color: #fde68a; } .mg-res-row small { color: var(--dim); font-weight: 600; margin-left: 6px; }
+.ssp-bon { color: #fde68a; font-weight: 800; margin: 4px 0; }
+@media (max-width: 640px) { .ssp-card { min-width: 0; padding: 4px 8px; } .ssp-tok { font-size: 20px; } #app { padding-right: 8px; padding-top: 52px; } }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+// ---- 00-mg.js ----
+// ==========================================
+// TACO MINIGAMES: the shared lobby (copied into every minigame by Minigames/build.sh; edit it here).
+// Play vs bots right away, or open a room (6-digit code, HGNet = the launcher's multiplayer network) and friends
+// join; the host adds bots to fill seats and starts. The host runs the game (and the bots) and tells everyone.
+// A game calls MG.init({...}) and gets onStart(roster, seed), onMsg(peerId, msg), onLeave(id) back.
+// ==========================================
+const MG = { cfg: null, net: null, host: false, solo: false, code: '', me: 0, name: '', roster: [], started: false, bots: 1, adT: 0 };
+const MG_BOTS = ['Byte', 'Pixel', 'Turbo', 'Glitch', 'Echo', 'Nova', 'Bolt', 'Rusty', 'Sprocket', 'Zippy'];
+const MG_COLS = ['#38bdf8', '#f472b6', '#facc15', '#4ade80', '#a78bfa', '#fb923c', '#f87171', '#2dd4bf', '#e879f9', '#fde68a'];
+function mgEl(id) { return document.getElementById(id); }
+function mgEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function mgCol(i) { return MG_COLS[i % MG_COLS.length]; }
+function mgHG() {
+    const h = window.HGNet || (() => { try { return window.parent && window.parent.HGNet; } catch (e) { return null; } })();
+    if (h) return Promise.resolve(h);
+    return new Promise(res => { const s = document.createElement('script'); s.src = '../../gv/vendor/hgnet.js'; s.onload = () => res(window.HGNet || null); s.onerror = () => res(null); document.head.appendChild(s); });
+}
+// Goon Points (the launcher's one rating for all games): report a ranked result. res 'win' | 'loss' | 'draw', opp = how
+// strong the other side was (a bot's rating). Nothing happens when the game runs on its own.
+function mgGoonPoints(game, res, opp) { try { const L = window.parent && window.parent !== window && window.parent.HGGrapevine; if (L && L.gp) L.gp.result(game, res, opp); } catch (e) {} }
+function mgLauncherName() { try { const L = window.parent && window.parent.HGGrapevine, me = L && L.me(); if (me) return me.name; } catch (e) {} return ''; }
+function mgMyName() {
+    const ln = mgLauncherName(); if (ln) return ln;
+    try { let n = localStorage.getItem('hgmini_name'); if (!n) { n = 'Player ' + (100 + Math.floor(Math.random() * 900)); localStorage.setItem('hgmini_name', n); } return n; } catch (e) { return 'Player'; }
+}
+function mgLs(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function mgSay(t, bad) { const e = mgEl('mg-st'); if (e) { e.textContent = t; e.className = bad ? 'bad' : ''; } }
+// ---- the lobby screen
+MG.init = function (cfg) {
+    MG.cfg = Object.assign({ min: 2, max: 8, bots: 7, defBots: 1, color: '#38bdf8', solo: true }, cfg);
+    document.documentElement.style.setProperty('--mg', MG.cfg.color);
+    const d = document.createElement('div'); d.id = 'mg-lobby';
+    d.innerHTML = `<div class="mg-card"><div class="mg-kicker">Taco Minigames</div><h1>${mgEsc(cfg.title)}</h1><p class="mg-sub">${cfg.sub || ''}</p>
+      <div class="mg-how">${cfg.howto || ''}</div>
+      <div class="mg-row">${MG.cfg.solo ? '<button class="mg-btn big" id="mg-solo">Play vs bots</button>' : ''}<button class="mg-btn" id="mg-host">Open a room</button>
+        <input id="mg-code" maxlength="7" inputmode="numeric" placeholder="6-digit code" autocomplete="off"><button class="mg-btn" id="mg-join">Join</button></div>
+      <div class="mg-row hidden" id="mg-namerow"><label>Your name <input id="mg-name" maxlength="16" autocomplete="off"></label></div>
+      <div id="mg-st"></div>
+      <div id="mg-room" class="hidden"><div class="mg-code">Room code <b id="mg-codev"></b> <button class="mg-btn sm" id="mg-copy" title="Copy the room code">Copy</button></div><div id="mg-people"></div>
+        <div class="mg-row" id="mg-hostrow"><label>Bots <select id="mg-bots"></select></label><button class="mg-btn big" id="mg-start" title="Start (Enter)">Start</button></div>
+        <div id="mg-ready" class="mg-sub hidden"></div>
+        <div id="mg-wait" class="mg-sub hidden">Waiting for the host to start...</div></div></div>`;
+    document.body.appendChild(d);
+    const r = document.createElement('div'); r.id = 'mg-res'; r.className = 'hidden'; document.body.appendChild(r);
+    const sel = mgEl('mg-bots'); for (let i = 0; i <= MG.cfg.bots; i++) sel.add(new Option(String(i), i)); sel.value = MG.cfg.defBots;
+    const bk = 'hgmini_bots_' + MG.cfg.id, sb = parseInt(mgLs(bk), 10);     // the bot count you picked last time
+    sel.onchange = () => { MG.bots = +sel.value; mgLs(bk, String(MG.bots)); mgLobbySend(); };
+    MG.bots = sb >= 0 && sb <= MG.cfg.bots ? sb : MG.cfg.defBots; sel.value = MG.bots;
+    if (!mgLauncherName()) {     // not signed in to the launcher: the name can be changed here and is remembered
+        const ni = mgEl('mg-name'); mgEl('mg-namerow').classList.remove('hidden'); ni.value = mgMyName();
+        ni.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ni.blur(); };
+        ni.onchange = () => { const v = ni.value.replace(/\s+/g, ' ').trim().slice(0, 16); if (v) mgLs('hgmini_name', v); ni.value = mgMyName(); };
+    }
+    mgEl('mg-copy').onclick = () => mgCopyCode();
+    mgQolInit();
+    if (mgEl('mg-solo')) mgEl('mg-solo').onclick = () => mgSolo();
+    mgEl('mg-host').onclick = () => mgHost();
+    mgEl('mg-join').onclick = () => mgJoin(mgEl('mg-code').value);
+    mgEl('mg-code').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') mgJoin(mgEl('mg-code').value); };
+    mgEl('mg-start').onclick = () => mgStart();
+    // the launcher: invites, open parties, Quick Match
+    window.__hgJoin = c => { mgShowLobby(); mgEl('mg-code').value = c; mgJoin(c); return true; };
+    window.__hgHost = convId => { mgShowLobby(); mgHost(); const iv = setInterval(() => { if (MG.code) { clearInterval(iv); try { window.parent.HG_sendInvite(convId, { game: MG.cfg.id, code: MG.code, max: MG.cfg.max }); } catch (e) {} } }, 300); setTimeout(() => clearInterval(iv), 25000); };
+    setTimeout(() => { try { const p = window.parent; if (!p || p === window) return; const c = p.HG_takeJoin && p.HG_takeJoin(MG.cfg.id); if (c) return window.__hgJoin(c); const h = p.HG_takeHost && p.HG_takeHost(MG.cfg.id); if (h && h.convId) window.__hgHost(h.convId); } catch (e) {} }, 400);
+    window.__mg = MG;
+};
+function mgShowLobby() { mgEl('mg-lobby').classList.remove('hidden'); mgEl('mg-res').classList.add('hidden'); }
+function mgHideLobby() { mgEl('mg-lobby').classList.add('hidden'); mgEl('mg-res').classList.add('hidden'); }
+function mgBotsFor(nHumans, n) { const out = []; for (let i = 0; i < Math.min(n, MG.cfg.max - nHumans); i++) out.push({ id: 100 + i, name: MG_BOTS[i % MG_BOTS.length] + ' (bot)', bot: true }); return out; }
+function mgHumans() {
+    const out = [{ id: 0, name: MG.host ? MG.name : ((MG.roster.find(r => r.id === 0) || {}).name || 'Host') }];
+    if (MG.net && MG.host) for (const p of MG.net.peers()) if (!p.isHost && p.state !== 'left') out.push({ id: p.id, name: String(p.name || 'Player').slice(0, 16) });
+    return out;
+}
+function mgRosterNow() { const h = mgHumans().slice(0, MG.cfg.max); return h.concat(mgBotsFor(h.length, MG.bots)).map((r, i) => Object.assign(r, { col: mgCol(i) })); }
+function mgSolo() {
+    MG.solo = true; MG.host = true; MG.me = 0; MG.name = mgMyName();
+    const bots = Math.max(MG.cfg.min - 1, MG.bots || 1);
+    MG.roster = [{ id: 0, name: MG.name }].concat(mgBotsFor(1, bots)).map((r, i) => Object.assign(r, { col: mgCol(i) }));
+    mgBegin({ roster: MG.roster, seed: (Math.random() * 1e9) | 0 });
+}
+function mgWire(net) {
+    net.on('message', (peer, m) => {
+        if (!m || typeof m !== 'object') return;
+        if (m.t === '_lobby' && !MG.host) { MG.roster = m.roster; MG.bots = m.bots; if (m.room && !MG.started) mgShowLobby(); mgPaint(); return; }
+        if (m.t === '_start' && !MG.host) return mgBegin(m);
+        if (m.t === '_end' && !MG.host) return mgShowEnd(m.html, m.win);
+        if (m.t === 'g' && MG.cfg.onMsg) MG.cfg.onMsg(peer.id, m.d);
+    });
+    net.on('join', () => { if (MG.host) mgLobbySend(); });
+    net.on('leave', peer => { if (MG.host) { if (!MG.started) mgLobbySend(); else if (MG.cfg.onLeave) MG.cfg.onLeave(peer.id); } mgPaint(); });
+    net.on('closed', (r, t) => { if (MG.net !== net) return; MG.net = null; MG.code = ''; MG.started = false; mgShowLobby(); mgEl('mg-room').classList.add('hidden'); mgConfirmClose(); mgSay(r === 'host-left' ? 'The host left, so the room closed. Open your own room or play vs bots.' : 'Disconnected' + (t ? ': ' + t : '.'), true); if (MG.cfg.onQuit) MG.cfg.onQuit(); });
+}
+function mgHost() {
+    if (MG.net) return; mgSay('Opening a room...');
+    mgHG().then(HG => {
+        if (!HG) return mgSay('Playing with friends needs the Taco Games launcher. "Play vs bots" works anywhere.', true);
+        MG.name = mgMyName(); const net = MG.net = HG.create({ game: MG.cfg.id }); mgWire(net);
+        net.host({ name: MG.name, maxPlayers: MG.cfg.max, accept: () => MG.started ? 'That game has already started.' : true }).then(r => {
+            MG.host = true; MG.solo = false; MG.code = r.code; MG.me = 0; mgSay('Room open: share the code, add bots if you like, then Start.'); mgLobbySend(); mgAdvertise();
+        }, e => { MG.net = null; mgSay(e.message || 'Could not open a room.', true); });
+    });
+}
+function mgJoin(code) {
+    code = String(code || '').replace(/\D/g, ''); if (code.length !== 6) return mgSay('Type the 6-digit code.', true);
+    if (MG.net) return; mgSay('Joining...');
+    mgHG().then(HG => {
+        if (!HG) return mgSay('Playing with friends needs the Taco Games launcher.', true);
+        MG.name = mgMyName(); const net = MG.net = HG.create({ game: MG.cfg.id }); mgWire(net);
+        net.join(code, { name: MG.name }).then(r => { MG.host = false; MG.solo = false; MG.code = r.code || code; MG.me = r.id; mgSay('In the room. The host starts the game.'); mgPaint(); },
+            e => { MG.net = null; mgSay(e.message || 'Could not join.', true); });
+    });
+}
+function mgAdvertise() {
+    clearInterval(MG.adT);
+    const ad = () => { try { const p = window.parent; if (p && p !== window && p.HG_partyOpen && MG.host && MG.net && !MG.started) p.HG_partyOpen({ game: MG.cfg.id, code: MG.code, n: mgHumans().length, max: MG.cfg.max, mode: MG.cfg.title }); } catch (e) {} };
+    ad(); MG.adT = setInterval(ad, 30000);
+}
+function mgLobbySend(room) { if (!MG.host || !MG.net) return; MG.roster = mgRosterNow(); MG.net.send('all', room ? { t: '_lobby', roster: MG.roster, bots: MG.bots, room: 1 } : { t: '_lobby', roster: MG.roster, bots: MG.bots }); mgPaint(); }
+function mgPaint() {
+    const room = mgEl('mg-room'); room.classList.toggle('hidden', !MG.code);
+    if (!MG.code) return;
+    mgEl('mg-codev').textContent = MG.code;
+    const roster = MG.host ? mgRosterNow() : MG.roster;
+    mgEl('mg-people').innerHTML = roster.map(r => `<span class="mg-chip"><i style="background:${r.col}"></i>${mgEsc(r.name)}${r.id === 0 ? ' <small>host</small>' : ''}${r.id === MG.me ? ' <small>you</small>' : ''}</span>`).join('');
+    mgEl('mg-hostrow').classList.toggle('hidden', !MG.host); mgEl('mg-wait').classList.toggle('hidden', MG.host);
+    mgEl('mg-bots').value = MG.bots;
+    const need = MG.cfg.min - roster.length; mgEl('mg-start').disabled = need > 0; mgEl('mg-start').textContent = need > 0 ? 'Need ' + need + ' more (add bots)' : 'Start';
+    const humans = roster.filter(r => !r.bot).length, rd = mgEl('mg-ready');
+    rd.classList.toggle('hidden', !MG.host);
+    rd.textContent = need > 0 ? 'Waiting for players: share the code, or add bots.' : 'Ready! ' + humans + (humans === 1 ? ' player' : ' players') + ' here. Press Start or Enter when everyone has joined.';
+}
+function mgStart() {
+    if (!MG.host) return;
+    MG.roster = mgRosterNow(); if (MG.roster.length < MG.cfg.min) return;
+    const m = { t: '_start', roster: MG.roster, seed: (Math.random() * 1e9) | 0 };
+    if (MG.net) MG.net.send('all', m);
+    mgBegin(m);
+}
+function mgBegin(m) {
+    MG.started = true; MG.roster = m.roster; clearInterval(MG.adT);
+    try { const p = window.parent; if (p && p !== window && p.HG_partyClose && MG.host && MG.code) p.HG_partyClose(MG.code); } catch (e) {}
+    mgHideLobby();
+    MG.cfg.onStart(MG.roster, m.seed);
+}
+// ---- during a game
+MG.isHost = () => MG.host || MG.solo;
+MG.send = (to, d, fast) => { if (MG.net) try { MG.net.send(to === 'host' ? 'host' : to, { t: 'g', d }, fast ? { fast: true } : undefined); } catch (e) {} };
+MG.toAll = (d, fast) => MG.send('all', d, fast);
+MG.toHost = (d, fast) => { if (MG.isHost()) { if (MG.cfg.onMsg) MG.cfg.onMsg(MG.me, d); } else MG.send('host', d, fast); };
+MG.player = id => MG.roster.find(r => r.id === id);
+// the host ends the game for everyone with a results card (html)
+// win (2026-11-22): the winner's player id, or null for a draw; left out when there is no result (someone left).
+// Every player counts their own matches and wins per game in 'hgmini_wins' (the launcher reads it for the leaderboards).
+MG.end = (html, win) => { if (!MG.isHost()) return; if (MG.net) MG.net.send('all', { t: '_end', html, win }); mgShowEnd(html, win); };
+function mgTally(win) {
+    if (win === undefined || !MG.cfg.id) return;
+    let s = null; try { s = JSON.parse(mgLs('hgmini_wins') || 'null'); } catch (e) {} s = s && typeof s === 'object' ? s : {};
+    const g = s[MG.cfg.id] = Object.assign({ p: 0, w: 0 }, s[MG.cfg.id]); g.p++; if (win !== null && win === MG.me) g.w++;
+    mgLs('hgmini_wins', JSON.stringify(s));
+}
+function mgShowEnd(html, win) {
+    MG.started = false; if (MG.cfg.onEnd) MG.cfg.onEnd(); mgTally(win);
+    const r = mgEl('mg-res'); r.classList.remove('hidden');
+    const room = !MG.solo && MG.isHost();
+    r.innerHTML = `<div class="mg-card">${html}<div class="mg-row">${MG.isHost() ? '<button class="mg-btn big" id="mg-again" title="Enter or R">Play again</button>' : '<span class="mg-sub">Waiting for the host to start another round...</span>'}${room ? '<button class="mg-btn" id="mg-room-back" title="Change bots or wait for more people">Back to room</button>' : ''}<button class="mg-btn" id="mg-leave">${MG.solo ? 'Menu' : 'Leave'}</button></div>${room ? '<div class="mg-sub">Play again starts a new round for everyone in the room.</div>' : ''}</div>`;
+    const toRoom = () => { r.classList.add('hidden'); mgShowLobby(); mgLobbySend(true); mgAdvertise(); };
+    if (mgEl('mg-again')) mgEl('mg-again').onclick = () => {     // a rematch with the same people in one click
+        if (MG.solo) { r.classList.add('hidden'); mgSolo(); return; }
+        if (mgRosterNow().length >= MG.cfg.min) { r.classList.add('hidden'); mgStart(); } else toRoom();
+    };
+    if (mgEl('mg-room-back')) mgEl('mg-room-back').onclick = toRoom;
+    mgEl('mg-leave').onclick = () => { r.classList.add('hidden'); mgLeave(); };
+}
+function mgLeave() {
+    const net = MG.net; MG.net = null; try { net && net.close(); } catch (e) {}
+    Object.assign(MG, { host: false, solo: false, code: '', started: false, roster: [] }); clearInterval(MG.adT);
+    mgEl('mg-room').classList.add('hidden'); mgSay(''); mgConfirmClose(); mgShowLobby(); if (MG.cfg.onQuit) MG.cfg.onQuit();
+}
+// ---- quality of life: sound toggle (M), copy code, keyboard, leave confirm (Esc)
+function mgCopyCode() {
+    const b = mgEl('mg-copy'), done = ok => { b.textContent = ok ? 'Copied!' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
+    const fallback = () => { try { const t = document.createElement('textarea'); t.value = MG.code; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); done(ok); } catch (e) { done(false); } };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(MG.code).then(() => done(true), fallback); else fallback(); } catch (e) { fallback(); }
+}
+function mgPaintSnd() { const b = mgEl('mg-snd'); if (b) { b.textContent = MGS.muted ? '🔇' : '🔊'; b.title = MGS.muted ? 'Sound off (M)' : 'Sound on (M)'; } }
+function mgToggleSnd() { MGS.muted = !MGS.muted; mgLs('hgmini_mute', MGS.muted ? '1' : '0'); mgPaintSnd(); if (!MGS.muted) MGS.blip(); }
+function mgVisible(id) { const e = mgEl(id); return !!e && !e.classList.contains('hidden'); }
+function mgConfirmClose() { const c = mgEl('mg-confirm'); if (c) c.classList.add('hidden'); }
+function mgConfirmLeave() {
+    let c = mgEl('mg-confirm');
+    if (!c) {
+        c = document.createElement('div'); c.id = 'mg-confirm'; c.className = 'hidden';
+        c.innerHTML = '<div class="mg-card"><h2>Leave this match?</h2><p class="mg-sub" id="mg-confirm-t"></p><div class="mg-row"><button class="mg-btn big" id="mg-confirm-stay" title="Esc">Keep playing</button><button class="mg-btn" id="mg-confirm-go" title="Enter">Leave</button></div></div>';
+        document.body.appendChild(c);
+        mgEl('mg-confirm-stay').onclick = mgConfirmClose;
+        mgEl('mg-confirm-go').onclick = () => { mgConfirmClose(); mgLeave(); };
+    }
+    mgEl('mg-confirm-t').textContent = MG.solo ? 'This round ends and you go back to the menu.' : MG.host ? 'You are the host: leaving ends the game for everyone.' : 'You leave the room; the others keep playing.';
+    c.classList.remove('hidden');
+}
+function mgQolInit() {
+    MGS.muted = mgLs('hgmini_mute') === '1';
+    const b = document.createElement('button'); b.id = 'mg-snd'; b.className = 'mg-btn sm'; b.onclick = e => { e.stopPropagation(); mgToggleSnd(); b.blur(); };
+    document.body.appendChild(b); mgPaintSnd();
+    addEventListener('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+        if (mgVisible('mg-confirm')) {     // the leave question takes every key while it is up
+            if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); mgConfirmClose(); }
+            else if (e.code === 'Enter' && !(t && t.tagName === 'BUTTON')) { e.preventDefault(); e.stopImmediatePropagation(); mgConfirmClose(); mgLeave(); }
+            return;
+        }
+        if (typing) return;
+        if (e.code === 'KeyM' && !e.repeat) { mgToggleSnd(); return; }
+        if (mgVisible('mg-res')) {
+            if ((e.code === 'Enter' || e.code === 'KeyR') && !e.repeat && !(t && t.tagName === 'BUTTON' && e.code === 'Enter') && mgEl('mg-again')) { e.preventDefault(); e.stopImmediatePropagation(); mgEl('mg-again').click(); }
+            return;
+        }
+        if (mgVisible('mg-lobby')) {
+            if (e.code === 'Enter' && !e.repeat && MG.host && MG.code && !(t && t.tagName === 'BUTTON') && !mgEl('mg-start').disabled) { e.preventDefault(); e.stopImmediatePropagation(); mgStart(); }
+            return;
+        }
+        if (e.code === 'Escape' && MG.started && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); mgConfirmLeave(); }
+    }, true);
+}
+MG.leave = mgLeave;
+// a seeded random (the same on every screen when the host sends the seed)
+function mgRng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// tiny sounds
+const MGS = (() => { let ac = null; const c = () => { if (MGS.muted) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} return ac; };
+    const tone = (f, len, type = 'square', vol = 0.06, f2) => { const a = c(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + len); g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + len); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + len + 0.02); };
+    return { blip: () => tone(660, 0.08), hit: () => tone(220, 0.12, 'square', 0.08, 110), win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.08), i * 110)), lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.07), i * 140)), go: () => tone(880, 0.25, 'sawtooth', 0.07, 1320) }; })();
+
+// ---- 10-board.js ----
+// ==========================================
+// SUPER STAR PARTY: a board-game party for 2-4 (bots fill the seats). Roll, walk around the island, collect coins and
+// buy stars (20 coins) where the star sits. After every round everyone plays a short minigame for coins. Most stars
+// after 10 rounds wins (coins break ties); two bonus stars go to the minigame champion and the best coin collector.
+// The host runs the board and the bots and sends the state to everyone; each player plays the minigames on their own
+// screen and sends a score (20-minigames.js). Save: hgmini_ssp (games, wins, stars, best), plus the lobby's hgmini_wins.
+// Debug: window.__ssp (S state, fast = short waits, auto = the local player plays like a bot).
+// ==========================================
+const TOK = ['🦊', '🐸', '🐙', '🐧'];
+const TURNS = 10, STAR_COST = 20, START_COINS = 10;
+const ITEMS = {
+    dice: { n: 'Double Dice', e: '🎲', cost: 6, d: 'Roll two dice this turn (2 to 12).' },
+    warp: { n: 'Star Warp', e: '🌀', cost: 12, d: 'Jump to just before the star, then roll.' },
+    magnet: { n: 'Coin Magnet', e: '🧲', cost: 10, d: 'Pull up to 8 coins from the richest rival.' }
+};
+const SPACE = { start: { c: '#10b981', l: 'GO' }, blue: { c: '#3b82f6', l: '' }, red: { c: '#ef4444', l: '' }, event: { c: '#a855f7', l: '?' }, shop: { c: '#f59e0b', l: '🛒' } };
+
+// ---- the board: a loop of 28 spaces round the island, and two shortcuts across it (shorter, but riskier) ----
+const SP = [];
+(function buildBoard() {
+    const N = 28, pat = ['blue', 'blue', 'event', 'blue', 'red', 'blue', 'shop'];
+    for (let i = 0; i < N; i++) {
+        const a = Math.PI / 2 + i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = 0.6;
+        SP.push({ id: i, x: 0.5 + 0.42 * Math.sign(c) * Math.pow(Math.abs(c), k), y: 0.49 + 0.36 * Math.sign(s) * Math.pow(Math.abs(s), k), t: i === 0 ? 'start' : pat[(i + 6) % 7], next: [(i + 1) % N], main: true });
+    }
+    const cut = (from, to, types, name) => {
+        const a = SP[from], b = SP[to]; let prev = from;
+        types.forEach((t, j) => {
+            const f = (j + 1) / (types.length + 1), x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f, bend = Math.sin(f * Math.PI) * 0.5, id = SP.length;
+            SP.push({ id, x: x + (0.5 - x) * bend, y: y + (0.5 - y) * bend, t, next: [] });
+            if (prev === from) SP[from].next.push(id); else SP[prev].next = [id];
+            prev = id;
+        });
+        SP[prev].next = [to];
+        SP[from].names = { [SP[from].next[0]]: 'The long way', [SP[from].next[1]]: name };
+    };
+    cut(4, 12, ['event', 'red', 'blue'], 'Jungle shortcut');
+    cut(17, 25, ['red', 'event', 'blue'], 'Volcano shortcut');
+})();
+const STAR_SPOTS = SP.filter(s => s.main && s.t === 'blue' && s.id > 2 && s.id < 26).map(s => s.id);
+const PREV = {}; SP.forEach(s => s.next.forEach(n => { (PREV[n] = PREV[n] || []).push(s.id); }));
+function dist(from, to) {      // spaces to walk from one space to another (always the shortest way)
+    const seen = { [from]: 0 }, q = [from];
+    while (q.length) { const v = q.shift(); if (v === to) return seen[v]; for (const n of SP[v].next) if (seen[n] === undefined) { seen[n] = seen[v] + 1; q.push(n); } }
+    return 99;
+}
+
+// ---- state: the host's S is the truth; everyone else gets copies ----
+let S = null;
+const H = { gen: 0, botMg: {}, mgDone: 0 };              // host only
+const C = { mgN: 0, toastN: 0, disp: {}, endDone: '', mgRun: null };   // this screen
+const SSP = window.__ssp = { get S() { return S; }, fast: false, auto: false, SP, dist };
+const spd = () => (SSP.fast ? 0.04 : 1);
+const nm = pid => (S && S.P[pid] ? S.P[pid].n : '?');
+const isBot = pid => !!(S.P[pid].bot || (pid === MG.me && SSP.auto));
+function later(ms, f) { const g = H.gen; setTimeout(() => { if (g === H.gen) f(); }, ms * spd()); }
+function rnd(n) { return Math.floor(Math.random() * n); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---- host: the game ----
+function push() { MG.toAll({ k: 'st', s: S }); onState(S); }
+function toast(text) { S.toast = { n: (S.toast ? S.toast.n : 0) + 1, text }; }
+function gain(pid, n) { const p = S.P[pid], before = p.coins; p.coins = Math.max(0, p.coins + n); if (n > 0) p.earned += n; return p.coins - before; }
+function newGame(roster) {
+    const ids = shuffle(roster.map(r => r.id)), P = {};
+    roster.forEach((r, i) => { P[r.id] = { n: String(r.name).replace(/ \(bot\)$/, ''), bot: !!r.bot, col: r.col || mgCol(i), tok: TOK[i % TOK.length], coins: START_COINS, stars: 0, items: [], pos: 0, mgw: 0, earned: 0 }; });
+    return { id: Date.now().toString(36), ids, P, turn: 1, max: TURNS, cur: 0, star: STAR_SPOTS[rnd(STAR_SPOTS.length)], phase: 'intro', prompt: null, dice: null, left: 0, used: false, dbl: false,
+        mgOrder: shuffle(Object.keys(MINI)), mgi: 0, mg: null, scores: {}, mgRes: null, toast: null, bonus: null };
+}
+function moveStar() {
+    const opts = STAR_SPOTS.filter(id => id !== S.star && !S.ids.some(p => S.P[p].pos === id));
+    S.star = opts[rnd(opts.length)];
+}
+function beginTurn() {
+    const pid = S.ids[S.cur];
+    S.phase = 'roll'; S.used = false; S.dbl = false; S.dice = null; S.prompt = { pid, kind: 'roll' };
+    if (S.cur === 0 && S.turn === S.max) toast('🔔 Last round!');
+    push(); botMaybe();
+}
+function botMaybe() { const pr = S.prompt; if (pr && isBot(pr.pid)) later(750, () => { if (S.prompt === pr) botAct(pr); }); }
+function useItem(pid, it) {
+    const p = S.P[pid], i = p.items.indexOf(it); if (i < 0 || S.used) return;
+    p.items.splice(i, 1); S.used = true;
+    if (it === 'dice') { S.dbl = true; toast(`${p.tok} ${p.n} uses Double Dice!`); }
+    else if (it === 'warp') { const pr = PREV[S.star].filter(x => SP[x].main)[0]; p.pos = pr; toast(`${p.tok} ${p.n} warps next to the star! 🌀`); }
+    else if (it === 'magnet') {
+        const rich = S.ids.filter(x => x !== pid).sort((a, b) => S.P[b].coins - S.P[a].coins)[0], got = -gain(rich, -8);
+        gain(pid, got); toast(`${p.tok} ${p.n} pulls ${got} coins from ${S.P[rich].n}! 🧲`);
+    }
+}
+function doRoll() {
+    const d = [1 + rnd(6)]; if (S.dbl) d.push(1 + rnd(6));
+    S.dice = d; S.left = d[0] + (d[1] || 0); S.phase = 'move'; S.prompt = null;
+    push(); later(1000, step);
+}
+function step() {
+    const pid = S.ids[S.cur], p = S.P[pid];
+    if (S.left <= 0) return land();
+    const sp = SP[p.pos];
+    if (sp.next.length > 1) { S.prompt = { pid, kind: 'branch', opts: sp.next.map(id => ({ id, n: sp.names[id] })) }; push(); botMaybe(); return; }
+    moveTo(sp.next[0]);
+}
+function moveTo(id) {
+    const pid = S.ids[S.cur], p = S.P[pid];
+    p.pos = id; S.left--; S.prompt = null;
+    if (id === S.star) {
+        if (p.coins >= STAR_COST) { S.prompt = { pid, kind: 'star' }; push(); botMaybe(); return; }
+        toast(`${p.tok} ${p.n} reaches the star, but a star costs ${STAR_COST} coins.`);
+    }
+    push(); later(340, step);
+}
+function land() {
+    const pid = S.ids[S.cur], p = S.P[pid], t = SP[p.pos].t;
+    S.phase = 'land';
+    if (t === 'blue' || t === 'start') { gain(pid, 3); toast(`${p.tok} ${p.n}: +3 coins`); }
+    else if (t === 'red') { const n = -gain(pid, -3); toast(`${p.tok} ${p.n}: -${n} coins`); }
+    else if (t === 'event') doEvent(pid);
+    else if (t === 'shop') {
+        const cheap = Math.min(...Object.values(ITEMS).map(i => i.cost));
+        if (p.items.length < 2 && p.coins >= cheap) { S.prompt = { pid, kind: 'shop' }; push(); botMaybe(); return; }
+        toast(`${p.tok} ${p.n} visits the shop${p.items.length >= 2 ? ' (bag full: 2 items)' : ', but has too few coins'}.`);
+    }
+    push(); later(1300, endTurn);
+}
+function doEvent(pid) {
+    const p = S.P[pid], rivals = S.ids.filter(x => x !== pid), r = rnd(7);
+    if (r === 0) { gain(pid, 6); toast(`🍀 Lucky breeze! ${p.n} finds 6 coins.`); }
+    else if (r === 1) { const n = -gain(pid, -5); toast(`🕳️ Pothole! ${p.n} drops ${n} coins.`); }
+    else if (r === 2) { const o = rivals[rnd(rivals.length)], a = p.coins; p.coins = S.P[o].coins; S.P[o].coins = a; toast(`🔄 Coin swap! ${p.n} and ${S.P[o].n} trade wallets.`); }
+    else if (r === 3) { let t = 0; rivals.forEach(o => { gain(o, -gain(pid, -2)); }); toast(`🎁 So generous! ${p.n} gives 2 coins to everyone.`); }
+    else if (r === 4) { const ks = Object.keys(ITEMS), it = ks[rnd(ks.length)]; if (p.items.length < 2) { p.items.push(it); toast(`📦 A gift! ${p.n} gets a ${ITEMS[it].n}.`); } else { gain(pid, 4); toast(`📦 A gift box with 4 coins for ${p.n}.`); } }
+    else if (r === 5) { moveStar(); toast('🌠 Star shower! The star flies somewhere new.'); }
+    else { const b = STAR_SPOTS[rnd(STAR_SPOTS.length)]; p.pos = b; toast(`🎈 A balloon carries ${p.n} across the island!`); }
+}
+function endTurn() {
+    S.prompt = null; S.cur++;
+    if (S.cur >= S.ids.length) { S.cur = 0; startMg(); } else beginTurn();
+}
+function hostInput(from, m) {
+    if (m.k === 'mgs') return mgScore(from, m.v);
+    const pr = S && S.prompt; if (!pr || pr.pid !== from) return;
+    if (pr.kind === 'roll') { if (m.k === 'use') { useItem(from, m.it); push(); } else if (m.k === 'roll') doRoll(); }
+    else if (pr.kind === 'branch' && m.k === 'branch' && pr.opts.some(o => o.id === m.to)) moveTo(m.to);
+    else if (pr.kind === 'star' && m.k === 'star') {
+        const p = S.P[from]; S.prompt = null;
+        if (m.yes && p.coins >= STAR_COST) { p.coins -= STAR_COST; p.stars++; toast(`⭐ ${p.n} gets a star!`); moveStar(); push(); later(1500, step); }
+        else { push(); later(300, step); }
+    } else if (pr.kind === 'shop' && m.k === 'buy') {
+        const p = S.P[from], it = ITEMS[m.it]; S.prompt = null;
+        if (it && p.coins >= it.cost && p.items.length < 2) { p.coins -= it.cost; p.items.push(m.it); toast(`${p.tok} ${p.n} buys a ${it.n} ${it.e}`); }
+        push(); later(1100, endTurn);
+    }
+}
+// the bots: head for the star, use items when they help, shop for what they can afford
+function botAct(pr) {
+    const pid = pr.pid, p = S.P[pid], far = dist(p.pos, S.star);
+    if (pr.kind === 'roll') {
+        let it = null;
+        if (!S.used) {
+            const richest = Math.max(...S.ids.filter(x => x !== pid).map(x => S.P[x].coins));
+            if (p.items.includes('warp') && far > 7 && p.coins >= STAR_COST) it = 'warp';
+            else if (p.items.includes('magnet') && richest >= 6) it = 'magnet';
+            else if (p.items.includes('dice') && far >= 6 && far <= 12) it = 'dice';
+        }
+        if (it) { useItem(pid, it); push(); later(800, () => { if (S.prompt === pr) doRoll(); }); } else doRoll();
+    } else if (pr.kind === 'branch') {
+        const o = pr.opts.slice().sort((a, b) => dist(a.id, S.star) - dist(b.id, S.star));
+        moveTo((Math.random() < 0.15 ? o[o.length - 1] : o[0]).id);
+    } else if (pr.kind === 'star') hostInput(pid, { k: 'star', yes: true });
+    else if (pr.kind === 'shop') {
+        const can = Object.keys(ITEMS).filter(k => ITEMS[k].cost <= p.coins && !p.items.includes(k));
+        let want = null;
+        if (can.includes('warp') && p.coins >= STAR_COST + ITEMS.warp.cost) want = 'warp';
+        else if (can.length && Math.random() < 0.6 && p.coins - 6 >= 8) want = can[rnd(can.length)];
+        hostInput(pid, { k: 'buy', it: want });
+    }
+}
+// ---- minigames (the host's side): everyone plays at once and sends a score; bots get one by their skill ----
+function startMg() {
+    const id = S.mgOrder[S.mgi++ % S.mgOrder.length], seed = 1 + rnd(1e9);
+    S.phase = 'mg'; S.prompt = null; S.mg = { n: (S.mg ? S.mg.n : 0) + 1, id, seed }; S.scores = {}; S.mgRes = null;
+    H.botMg = {};
+    S.ids.forEach(pid => { if (isBot(pid)) H.botMg[pid] = MINI[id].bot(mgRng(seed), botSkill(pid)); });
+    push();
+    const n = S.mg.n; later((3.5 + MINI[id].dur + 8) * 1000, () => finishMg(n));
+    if (S.ids.every(pid => isBot(pid))) later((3.5 + 2) * 1000, () => finishMg(n));
+}
+function botSkill(pid) { let h = 0; for (const ch of String(S.P[pid].n) + S.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.5 + (h % 1000) / 1000 * 0.3 + (Math.random() - 0.5) * 0.4; }
+function mgScore(from, v) {
+    if (!S || S.phase !== 'mg' || !S.P[from] || S.scores[from] != null) return;
+    S.scores[from] = Math.max(0, Math.min(100000, Math.round(Number(v) || 0)));
+    if (S.ids.every(pid => isBot(pid) || S.scores[pid] != null)) finishMg(S.mg.n);
+}
+function finishMg(n) {
+    if (!S || S.phase !== 'mg' || S.mg.n !== n) return;
+    const sc = {}; S.ids.forEach(pid => { sc[pid] = S.scores[pid] != null ? S.scores[pid] : (H.botMg[pid] != null ? H.botMg[pid] : 0); });
+    const pay = S.ids.length === 2 ? [10, 3] : S.ids.length === 3 ? [10, 5, 2] : [10, 5, 2, 0];
+    const rows = S.ids.map(pid => ({ pid, v: sc[pid], place: 1 + S.ids.filter(o => sc[o] > sc[pid]).length })).sort((a, b) => a.place - b.place);
+    rows.forEach(r => { r.pay = pay[r.place - 1] || 0; gain(r.pid, r.pay); if (r.place === 1) S.P[r.pid].mgw++; });
+    S.phase = 'mgres'; S.mgRes = { n, id: S.mg.id, rows };
+    push(); later(5000, nextRound);
+}
+function nextRound() {
+    S.mgRes = null; S.turn++;
+    if (S.turn > S.max) return finish();
+    beginTurn();
+}
+function finish() {
+    const bonus = [], best = (f) => { const m = Math.max(...S.ids.map(f)); return m > 0 ? S.ids.filter(p => f(p) === m) : []; };
+    best(p => S.P[p].mgw).forEach(p => { S.P[p].stars++; bonus.push({ pid: p, t: '🎮 Minigame Star', why: S.P[p].mgw + ' minigames won' }); });
+    best(p => S.P[p].earned).forEach(p => { S.P[p].stars++; bonus.push({ pid: p, t: '🪙 Coin Star', why: S.P[p].earned + ' coins collected' }); });
+    const order = S.ids.slice().sort((a, b) => S.P[b].stars - S.P[a].stars || S.P[b].coins - S.P[a].coins);
+    S.phase = 'end'; S.prompt = null; S.bonus = bonus; S.order = order;
+    push();
+    const w = order[0], tie = order[1] && S.P[order[1]].stars === S.P[w].stars && S.P[order[1]].coins === S.P[w].coins;
+    later(3200, () => {
+        const rows = order.map((p, i) => `<div class="mg-res-row"><span>${i + 1}. ${S.P[p].tok} ${mgEsc(S.P[p].n)}</span><b>⭐ ${S.P[p].stars} · 🪙 ${S.P[p].coins}</b></div>`).join('');
+        const bon = bonus.map(b => `<div class="ssp-bon">${b.t}: ${mgEsc(S.P[b.pid].n)} (${b.why})</div>`).join('');
+        MG.end(`<div class="mg-kicker">Super Star Party</div><h1>${tie ? 'A tie!' : mgEsc(S.P[w].n) + ' is the Superstar!'}</h1>${bon}${rows}`, tie ? null : w);
+    });
+}
+
+// ---- 20-minigames.js ----
+// ---- the minigames: each one runs on every player's own screen from the same seed, then sends one score ----
+// def: { t: title, d: how to play, dur: longest it can last (s), bot(rng, skill) -> score, init(api) -> { frame(dt, t), score() } }
+// api: { x (2D context), W, H, rng, key(k) held?, px (pointer x 0..1 or -1), ui (a div for buttons), finish() ends early,
+//        onTap(f), onKey(f) }. A bot's score is drawn from the range a good player gets, scaled by its skill.
+const lerpS = (lo, hi, k) => Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, k)));
+const MINI = {
+    coins: { t: 'Coin Rain', e: '🪙', d: 'Move with <b>← →</b> (or the mouse). Catch coins, dodge the bombs (-2).', dur: 15,
+        bot: (r, k) => lerpS(5, 20, k + (r() - 0.5) * 0.2),
+        init(a) {
+            const drops = []; for (let t = 0.4; t < 14.3; t += 0.42) drops.push({ t, x: 30 + a.rng() * (a.W - 60), bomb: a.rng() < 0.28, v: 150 + a.rng() * 110, y: -20, done: false });
+            let bx = a.W / 2, sc = 0, flash = 0;
+            return { score: () => sc, frame(dt, t) {
+                if (a.px >= 0) bx += (a.px * a.W - bx) * Math.min(1, dt * 12);
+                bx += ((a.key('ArrowRight') || a.key('d') ? 1 : 0) - (a.key('ArrowLeft') || a.key('a') ? 1 : 0)) * 430 * dt;
+                bx = Math.max(36, Math.min(a.W - 36, bx)); flash = Math.max(0, flash - dt);
+                const x = a.x; x.fillStyle = flash ? '#7f1d1d' : '#0c1a3a'; x.fillRect(0, 0, a.W, a.H);
+                x.font = '26px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+                for (const d of drops) {
+                    if (d.done || t < d.t) continue; d.y = (t - d.t) * d.v - 20;
+                    if (d.y > a.H - 46 && d.y < a.H - 14 && Math.abs(d.x - bx) < 42) { d.done = true; if (d.bomb) { sc = Math.max(0, sc - 2); flash = 0.25; MGS.lose(); } else { sc++; MGS.blip(); } continue; }
+                    if (d.y > a.H + 20) { d.done = true; continue; }
+                    x.fillText(d.bomb ? '💣' : '🪙', d.x, d.y);
+                }
+                x.fillStyle = '#f59e0b'; x.fillRect(bx - 38, a.H - 26, 76, 14); x.fillText('🧺', bx, a.H - 36);
+            } };
+        } },
+    pump: { t: 'Pump It Up', e: '🎈', d: 'Press <b>Space</b> (or tap the pump) as fast as you can for 8 seconds.', dur: 8,
+        bot: (r, k) => lerpS(30, 80, k + (r() - 0.5) * 0.2),
+        init(a) {
+            let n = 0, last = 0;
+            const press = () => { const now = performance.now(); if (now - last < 60) return; last = now; n++; MGS.blip(); };
+            a.ui.innerHTML = '<button class="mg-btn big" id="pm-b">PUMP!</button>'; a.ui.querySelector('#pm-b').onpointerdown = (e) => { e.preventDefault(); press(); };
+            a.onKey(k => { if (k === ' ' || k === 'Enter') press(); });
+            return { score: () => n, frame() {
+                const x = a.x; x.fillStyle = '#0c1a3a'; x.fillRect(0, 0, a.W, a.H);
+                const r = 18 + Math.min(n, 110) * 1.05; x.fillStyle = '#f43f5e'; x.beginPath(); x.ellipse(a.W / 2, a.H * 0.48, r * 0.86, r, 0, 0, 7); x.fill();
+                x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(a.W / 2 - r * 0.3, a.H * 0.48 - r * 0.4, r * 0.15, r * 0.25, -0.5, 0, 7); x.fill();
+                x.strokeStyle = '#e5e7eb'; x.beginPath(); x.moveTo(a.W / 2, a.H * 0.48 + r); x.lineTo(a.W / 2, a.H); x.stroke();
+                x.fillStyle = '#fff'; x.font = '900 28px system-ui'; x.textAlign = 'center'; x.fillText(n, a.W / 2, a.H * 0.48 + 10);
+            } };
+        } },
+    memory: { t: 'Memory Lights', e: '💡', d: 'Watch the lights, then repeat them (click, or keys <b>1-4</b>). One more light each round.', dur: 45,
+        bot: (r, k) => lerpS(2, 9, k + (r() - 0.5) * 0.3),
+        init(a) {
+            const seq = []; for (let i = 0; i < 14; i++) seq.push(Math.floor(a.rng() * 4));
+            const COL = ['#ef4444', '#3b82f6', '#22c55e', '#facc15'];
+            let len = 3, show = 0, inp = 0, lit = -1, litT = 0, done = 0, mode = 'show', wait = 0.8;
+            const pad = (i) => ({ x: (i % 2) * a.W / 2 + 10, y: Math.floor(i / 2) * a.H / 2 + 8, w: a.W / 2 - 20, h: a.H / 2 - 16 });
+            const hit = (i) => {
+                if (mode !== 'input') return; lit = i; litT = 0.2;
+                if (seq[inp] !== i) { mode = 'over'; MGS.lose(); setTimeout(a.finish, 700); return; }
+                MGS.blip(); inp++;
+                if (inp >= len) { done++; len++; inp = 0; show = 0; mode = len > seq.length ? 'over' : 'show'; wait = 0.9; if (mode === 'over') setTimeout(a.finish, 500); }
+            };
+            a.onTap((px, py) => hit((px > 0.5 ? 1 : 0) + (py > 0.5 ? 2 : 0)));
+            a.onKey(k => { const n = +k; if (n >= 1 && n <= 4) hit(n - 1); });
+            return { score: () => done, frame(dt) {
+                litT -= dt; if (litT <= 0 && mode === 'input') lit = -1;
+                if (mode === 'show') { wait -= dt; if (wait <= 0) { if (show < len) { lit = seq[show]; litT = 0.42; show++; wait = 0.6; MGS.blip(); } else { mode = 'input'; lit = -1; } } else if (wait < 0.18) lit = -1; }
+                const x = a.x; x.fillStyle = '#0c1a3a'; x.fillRect(0, 0, a.W, a.H);
+                for (let i = 0; i < 4; i++) { const p = pad(i); x.globalAlpha = lit === i ? 1 : 0.3; x.fillStyle = COL[i]; x.fillRect(p.x, p.y, p.w, p.h); x.globalAlpha = 1; x.fillStyle = '#fff'; x.font = '800 16px system-ui'; x.fillText(i + 1, p.x + 14, p.y + 22); }
+                x.fillStyle = '#fff'; x.font = '800 15px system-ui'; x.textAlign = 'center'; x.fillText(mode === 'show' ? 'Watch...' : mode === 'input' ? 'Your turn: ' + (len - inp) + ' left' : 'Done', a.W / 2, a.H / 2 + 5); x.textAlign = 'left';
+            } };
+        } },
+    bullseye: { t: 'Bullseye', e: '🎯', d: 'Stop the needle on the gold center: <b>Space</b> or tap. 5 rounds, each one faster.', dur: 25,
+        bot: (r, k) => lerpS(180, 460, k + (r() - 0.5) * 0.15),
+        init(a) {
+            const sp = []; for (let i = 0; i < 5; i++) sp.push(2.1 + i * 0.55 + a.rng() * 0.5);
+            let rd = 0, ph = a.rng() * 6, sc = 0, stop = -1, pause = 0, last = '';
+            const press = () => { if (stop >= 0 || rd >= 5) return; const p = Math.sin(ph); stop = p; const pts = Math.max(0, Math.round(100 - Math.abs(p) * 170)); sc += pts; last = '+' + pts; pause = 0.9; pts > 60 ? MGS.win() : MGS.blip(); };
+            a.onKey(k => { if (k === ' ' || k === 'Enter') press(); }); a.onTap(press);
+            return { score: () => sc, frame(dt) {
+                if (stop < 0) ph += dt * sp[Math.min(rd, 4)]; else { pause -= dt; if (pause <= 0) { stop = -1; rd++; if (rd >= 5) a.finish(); } }
+                const x = a.x, cx = a.W / 2, y = a.H / 2; x.fillStyle = '#0c1a3a'; x.fillRect(0, 0, a.W, a.H);
+                const g = x.createLinearGradient(30, 0, a.W - 30, 0); g.addColorStop(0, '#ef4444'); g.addColorStop(0.42, '#22c55e'); g.addColorStop(0.5, '#facc15'); g.addColorStop(0.58, '#22c55e'); g.addColorStop(1, '#ef4444');
+                x.fillStyle = g; x.fillRect(30, y - 22, a.W - 60, 44);
+                const p = stop >= 0 ? stop : Math.sin(ph), nx = cx + p * (a.W / 2 - 30);
+                x.fillStyle = '#fff'; x.fillRect(nx - 3, y - 36, 6, 72);
+                x.font = '800 16px system-ui'; x.textAlign = 'center'; x.fillText('Round ' + Math.min(rd + 1, 5) + ' / 5   ·   ' + sc + ' points', cx, 34);
+                if (stop >= 0) { x.font = '900 26px system-ui'; x.fillText(last, cx, a.H - 40); } x.textAlign = 'left';
+            } };
+        } },
+    dodge: { t: 'Meteor Dodge', e: '☄️', d: 'Move with <b>← →</b> (or the mouse). Grab the stars, dodge the meteors (a hit drops 2).', dur: 15,
+        bot: (r, k) => lerpS(3, 13, k + (r() - 0.5) * 0.25),
+        init(a) {
+            const obj = []; for (let t = 0.3; t < 14.5; t += 0.3) obj.push({ t, x: 20 + a.rng() * (a.W - 40), star: a.rng() < 0.3, v: 170 + a.rng() * 140, done: false });
+            let px = a.W / 2, sc = 0, inv = 0;
+            return { score: () => sc, frame(dt, t) {
+                if (a.px >= 0) px += (a.px * a.W - px) * Math.min(1, dt * 10);
+                px += ((a.key('ArrowRight') || a.key('d') ? 1 : 0) - (a.key('ArrowLeft') || a.key('a') ? 1 : 0)) * 380 * dt;
+                px = Math.max(20, Math.min(a.W - 20, px)); inv = Math.max(0, inv - dt);
+                const x = a.x; x.fillStyle = '#070b1f'; x.fillRect(0, 0, a.W, a.H);
+                x.font = '24px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+                for (const o of obj) {
+                    if (o.done || t < o.t) continue; const y = (t - o.t) * o.v - 20;
+                    if (y > a.H - 44 && y < a.H - 12 && Math.abs(o.x - px) < 24) {
+                        if (o.star) { o.done = true; sc++; MGS.blip(); continue; }
+                        if (!inv) { o.done = true; sc = Math.max(0, sc - 2); inv = 1; MGS.lose(); continue; }
+                    }
+                    if (y > a.H + 20) { o.done = true; continue; }
+                    x.fillText(o.star ? '⭐' : '☄️', o.x, y);
+                }
+                x.globalAlpha = inv && Math.floor(t * 12) % 2 ? 0.3 : 1; x.font = '30px serif'; x.fillText('🚀', px, a.H - 28); x.globalAlpha = 1;
+                x.fillStyle = '#fff'; x.font = '800 16px system-ui'; x.fillText('⭐ ' + sc, 40, 20); x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+            } };
+        } },
+    math: { t: 'Quick Math', e: '➗', d: 'Pick the right answer (click, or keys <b>1-4</b>). 8 sums; a wrong answer locks you for a second.', dur: 22,
+        bot: (r, k) => lerpS(25, 85, k + (r() - 0.5) * 0.2),
+        init(a) {
+            const qs = []; for (let i = 0; i < 8; i++) {
+                const op = Math.floor(a.rng() * 3), A = 2 + Math.floor(a.rng() * (op === 2 ? 10 : 40)), B = 2 + Math.floor(a.rng() * (op === 2 ? 10 : 30));
+                const ans = op === 0 ? A + B : op === 1 ? A - B : A * B, ch = new Set([ans]);
+                while (ch.size < 4) ch.add(ans + (Math.floor(a.rng() * 11) - 5 || 7));
+                const opts = Array.from(ch).sort(() => a.rng() - 0.5); qs.push({ q: `${A} ${'+−×'[op]} ${B}`, ans, opts });
+            }
+            let i = 0, sc = 0, lock = 0, t0 = 0, tNow = 0;
+            const paint = () => { a.ui.innerHTML = i < 8 ? qs[i].opts.map((o, j) => `<button class="mg-btn" data-j="${j}">${j + 1}: ${o}</button>`).join('') : ''; a.ui.querySelectorAll('button').forEach(b => { b.onclick = () => pick(+b.dataset.j); }); };
+            const pick = (j) => {
+                if (i >= 8 || lock > 0 || qs[i].opts[j] === undefined) return;
+                if (qs[i].opts[j] === qs[i].ans) { sc += 10; i++; MGS.blip(); paint(); if (i >= 8) { sc += Math.max(0, Math.floor(a.dur - tNow)); a.finish(); } }
+                else { lock = 1; MGS.lose(); }
+            };
+            a.onKey(k => { const n = +k; if (n >= 1 && n <= 4) pick(n - 1); }); paint();
+            return { score: () => sc, frame(dt, t) {
+                tNow = t; lock = Math.max(0, lock - dt);
+                const x = a.x; x.fillStyle = lock ? '#3b0d0d' : '#0c1a3a'; x.fillRect(0, 0, a.W, a.H);
+                x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 48px system-ui'; x.fillText(i < 8 ? qs[i].q + ' = ?' : 'All done!', a.W / 2, a.H / 2 + 10);
+                x.font = '800 15px system-ui'; x.fillText('Question ' + Math.min(i + 1, 8) + ' / 8   ·   ' + sc + ' points', a.W / 2, 34); x.textAlign = 'left';
+            } };
+        } },
+    chests: { t: 'Lucky Chests', e: '🧰', d: 'Pick a chest (click, or keys <b>1-4</b>). Three rounds; some hold more coins than others... and one is empty.', dur: 20,
+        contents: (r) => { const out = []; for (let k = 0; k < 3; k++) out.push([10, 5, 2, 0].sort(() => r() - 0.5)); return out; },
+        bot(r) { const c = MINI.chests.contents(r); return c.reduce((s, row) => s + row[Math.floor(Math.random() * 4)], 0); },
+        init(a) {
+            const c = MINI.chests.contents(a.rng); let rd = 0, sc = 0, open = -1, wait = 0;
+            const pick = (j) => { if (open >= 0 || rd >= 3) return; open = j; sc += c[rd][j]; wait = 1.3; c[rd][j] >= 5 ? MGS.win() : MGS.blip(); };
+            a.onTap((px) => pick(Math.max(0, Math.min(3, Math.floor(px * 4))))); a.onKey(k => { const n = +k; if (n >= 1 && n <= 4) pick(n - 1); });
+            return { score: () => sc, frame(dt) {
+                if (open >= 0) { wait -= dt; if (wait <= 0) { open = -1; rd++; if (rd >= 3) a.finish(); } }
+                const x = a.x; x.fillStyle = '#0c1a3a'; x.fillRect(0, 0, a.W, a.H); x.textAlign = 'center'; x.textBaseline = 'middle';
+                for (let j = 0; j < 4; j++) {
+                    const cx = a.W / 8 + j * a.W / 4; x.font = '54px serif'; x.fillText(open >= 0 ? (c[Math.min(rd, 2)][j] ? '💰' : '🕸️') : '🧰', cx, a.H / 2);
+                    x.font = '800 16px system-ui'; x.fillStyle = '#fff'; x.fillText(open >= 0 ? (c[Math.min(rd, 2)][j] + ' 🪙') : String(j + 1), cx, a.H / 2 + 52);
+                    if (open === j) { x.strokeStyle = '#facc15'; x.lineWidth = 3; x.strokeRect(cx - 44, a.H / 2 - 44, 88, 110); }
+                }
+                x.fillText('Round ' + Math.min(rd + 1, 3) + ' / 3   ·   ' + sc + ' coins', a.W / 2, 26); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+            } };
+        } }
+};
+
+// ---- the runner: an intro with a countdown, the game, then the score goes to the host ----
+function runMg(mg) {
+    const def = MINI[mg.id], box = mgEl('ssp-mg');
+    stopMg(); box.classList.remove('hidden');
+    box.innerHTML = `<div class="mg-card ssp-mgcard"><div class="mg-kicker">Minigame</div><h2>${def.e} ${def.t}</h2><p class="mg-how">${def.d}</p>
+      <div class="ssp-mgwrap"><canvas id="ssp-mgc" width="480" height="300"></canvas><div id="ssp-cd"></div></div><div class="mg-row" id="ssp-mgui"></div><div id="ssp-mgst" class="mg-sub"></div></div>`;
+    const cv = mgEl('ssp-mgc'), x = cv.getContext('2d'), ui = mgEl('ssp-mgui'), keys = {}, taps = [], keyFs = [];
+    const R = C.mgRun = { on: true, raf: 0, ended: false };
+    const api = { x, W: 480, H: 300, rng: mgRng(mg.seed), dur: def.dur, px: -1, ui, key: k => !!keys[k], onTap: f => taps.push(f), onKey: f => keyFs.push(f), finish: () => end() };
+    R.kd = e => { if (!R.on) return; if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); keys[e.key] = true; if (!e.repeat && R.playing) keyFs.forEach(f => f(e.key)); };
+    R.ku = e => { keys[e.key] = false; };
+    addEventListener('keydown', R.kd); addEventListener('keyup', R.ku);
+    cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); api.px = (e.clientX - r.left) / r.width; });
+    cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); api.px = (e.clientX - r.left) / r.width; if (R.playing) taps.forEach(f => f(api.px, (e.clientY - r.top) / r.height)); });
+    const game = def.init(api);
+    let t0 = 0, last = 0, cd = 3;
+    const cdEl = mgEl('ssp-cd'), st = mgEl('ssp-mgst');
+    function end() {
+        if (R.ended) return; R.ended = true; R.playing = false; cancelAnimationFrame(R.raf);
+        const v = game.score(); ui.innerHTML = ''; cdEl.textContent = '';
+        st.innerHTML = `Your score: <b>${v}</b>. Waiting for the others...`;
+        MG.toHost({ k: 'mgs', v });
+    }
+    if (SSP.auto) { setTimeout(() => { if (!R.ended) { R.ended = true; MG.toHost({ k: 'mgs', v: def.bot(mgRng(mg.seed + 1), 0.6) }); } }, 200 * spd()); return; }
+    game.frame(0, 0);
+    const tick = (now) => {
+        if (!R.on) return; R.raf = requestAnimationFrame(tick);
+        if (!R.playing) { if (!t0) t0 = now; const left = 3 - Math.floor((now - t0) / 1000 / spd()); if (left !== cd) { cd = left; if (cd > 0) MGS.blip(); } cdEl.textContent = cd > 0 ? cd : 'GO!';
+            if (cd <= 0) { R.playing = true; t0 = now; last = now; setTimeout(() => { if (R.playing) cdEl.textContent = ''; }, 500); } return; }
+        const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+        game.frame(dt, t);
+        if (t >= def.dur) end();
+    };
+    R.raf = requestAnimationFrame(tick);
+}
+function stopMg() { const R = C.mgRun; if (!R) return; R.on = false; R.playing = false; cancelAnimationFrame(R.raf); removeEventListener('keydown', R.kd); removeEventListener('keyup', R.ku); C.mgRun = null; }
+
+// ---- 30-ui.js ----
+// ---- the screen: player cards, the island board, the action bar, toasts, minigame results ----
+document.getElementById('app').innerHTML = `<div id="ssp-top"></div><div id="ssp-boardwrap"><canvas id="ssp-board"></canvas><div id="ssp-round"></div><div id="ssp-dice"></div></div>
+  <div id="ssp-bar"><div id="ssp-msg"></div><div id="ssp-act" class="mg-row"></div></div><div id="ssp-toast"></div><div id="ssp-mg" class="hidden"></div>`;
+const bcv = mgEl('ssp-board'), bx = bcv.getContext('2d');
+let BW = 0, BH = 0;
+function fitBoard() {
+    const w = mgEl('ssp-boardwrap'), r = w.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    BW = r.width; BH = r.height; bcv.width = BW * dpr; bcv.height = BH * dpr; bcv.style.width = BW + 'px'; bcv.style.height = BH + 'px'; bx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', fitBoard); setTimeout(fitBoard, 0);
+const myTurn = (kind) => S && S.prompt && S.prompt.pid === MG.me && (!kind || S.prompt.kind === kind) && !SSP.auto;
+function act(m) { MG.toHost(m); }
+
+// everyone: a new state from the host
+function onState(s) {
+    S = s;
+    if (s.toast && s.toast.n !== C.toastN) { C.toastN = s.toast.n; showToast(s.toast.text); }
+    if (s.phase === 'mg' && s.mg && s.mg.n !== C.mgN) { C.mgN = s.mg.n; runMg(s.mg); }
+    if (s.phase === 'mgres' && s.mgRes) showMgRes(s.mgRes);
+    if (s.phase !== 'mg' && s.phase !== 'mgres') { stopMg(); mgEl('ssp-mg').classList.add('hidden'); }
+    if (s.phase === 'end' && C.endDone !== s.id) { C.endDone = s.id; saveRecord(s); }
+    if (s.phase === 'move' && s.dice) MGS.blip();
+    render();
+}
+function showToast(text) {
+    const t = mgEl('ssp-toast'), d = document.createElement('div'); d.className = 'ssp-t'; d.textContent = text; t.appendChild(d);
+    setTimeout(() => d.classList.add('out'), 2600 * Math.max(spd(), 0.3)); setTimeout(() => d.remove(), 3100 * Math.max(spd(), 0.3));
+    while (t.children.length > 3) t.firstChild.remove();
+}
+function showMgRes(r) {
+    stopMg(); const box = mgEl('ssp-mg'); box.classList.remove('hidden');
+    const def = MINI[r.id];
+    box.innerHTML = `<div class="mg-card ssp-mgcard"><div class="mg-kicker">Minigame results</div><h2>${def.e} ${def.t}</h2>` +
+        r.rows.map(x => `<div class="mg-res-row${x.pid === MG.me ? ' me' : ''}"><span>${['🥇', '🥈', '🥉', '4.'][x.place - 1] || x.place + '.'} ${S.P[x.pid].tok} ${mgEsc(S.P[x.pid].n)} <small>${x.v}</small></span><b>+${x.pay} 🪙</b></div>`).join('') + '</div>';
+    if (r.rows.find(x => x.pid === MG.me && x.place === 1)) MGS.win();
+}
+function saveRecord(s) {
+    if (!s.P[MG.me]) return;
+    let r = null; try { r = JSON.parse(mgLs('hgmini_ssp') || 'null'); } catch (e) {} r = r && typeof r === 'object' ? r : {};
+    r.games = (r.games | 0) + 1; r.stars = (r.stars | 0) + s.P[MG.me].stars; r.best = Math.max(r.best | 0, s.P[MG.me].stars);
+    if (s.order && s.order[0] === MG.me) r.wins = (r.wins | 0) + 1;
+    mgLs('hgmini_ssp', JSON.stringify(r));
+}
+
+// the cards and the action bar (HTML); the board is drawn every frame
+function render() {
+    if (!S) { mgEl('ssp-top').innerHTML = ''; mgEl('ssp-msg').textContent = ''; mgEl('ssp-act').innerHTML = ''; return; }
+    const order = S.ids.slice().sort((a, b) => S.P[b].stars - S.P[a].stars || S.P[b].coins - S.P[a].coins), active = S.ids[S.cur];
+    mgEl('ssp-top').innerHTML = S.ids.map(pid => {
+        const p = S.P[pid], rank = order.indexOf(pid) + 1;
+        return `<div class="ssp-card${pid === active && S.phase !== 'mg' && S.phase !== 'mgres' ? ' on' : ''}${pid === MG.me ? ' me' : ''}" style="--pc:${p.col}"><span class="ssp-rank">${rank}</span><span class="ssp-tok">${p.tok}</span>
+          <div><b>${mgEsc(p.n)}${p.bot ? ' <small>bot</small>' : ''}</b><div class="ssp-num">⭐ ${p.stars} <span>🪙 ${p.coins}</span> ${p.items.map(i => ITEMS[i].e).join(' ')}</div></div></div>`;
+    }).join('');
+    mgEl('ssp-round').textContent = S.phase === 'end' ? 'Game over' : `Round ${Math.min(S.turn, S.max)} / ${S.max}`;
+    mgEl('ssp-dice').textContent = S.dice && (S.phase === 'move' || S.phase === 'land' || (S.prompt && S.prompt.kind !== 'roll')) ? S.dice.map(d => '⚀⚁⚂⚃⚄⚅'[d - 1]).join(' ') + (S.left > 0 ? `  ${S.left} to go` : '') : '';
+    const msg = mgEl('ssp-msg'), bar = mgEl('ssp-act'), pr = S.prompt, who = pr ? S.P[pr.pid] : S.P[active];
+    let m = '', b = '';
+    if (S.phase === 'intro') m = 'Get ready! The star costs ' + STAR_COST + ' coins. Most stars after ' + S.max + ' rounds wins.';
+    else if (S.phase === 'mg' || S.phase === 'mgres') m = 'Minigame time!';
+    else if (S.phase === 'end') m = '🏁 The party is over!';
+    else if (myTurn('roll')) {
+        m = `Your turn! ${S.used ? '' : 'Use an item first, or just roll.'}`;
+        b = `<button class="mg-btn big" data-a="roll">🎲 Roll (Space)</button>` + (S.used ? '' : S.P[MG.me].items.map(i => `<button class="mg-btn" data-a="use" data-it="${i}" title="${ITEMS[i].d}">${ITEMS[i].e} ${ITEMS[i].n}</button>`).join(''));
+    } else if (myTurn('branch')) { m = 'Which way?'; b = pr.opts.map((o, j) => `<button class="mg-btn${j ? '' : ' big'}" data-a="branch" data-to="${o.id}">${j + 1}: ${o.n} (${dist(o.id, S.star)} to ⭐)</button>`).join(''); }
+    else if (myTurn('star')) { m = `The star! Buy it for ${STAR_COST} coins?`; b = `<button class="mg-btn big" data-a="star" data-yes="1">⭐ Buy the star</button><button class="mg-btn" data-a="star">Not now</button>`; }
+    else if (myTurn('shop')) {
+        const me = S.P[MG.me]; m = `🛒 The shop (you have ${me.coins} coins, room for ${2 - me.items.length} item${me.items.length === 1 ? '' : 's'})`;
+        b = Object.keys(ITEMS).map(k => `<button class="mg-btn" data-a="buy" data-it="${k}" ${ITEMS[k].cost > me.coins ? 'disabled' : ''} title="${ITEMS[k].d}">${ITEMS[k].e} ${ITEMS[k].n} · ${ITEMS[k].cost} 🪙</button>`).join('') + '<button class="mg-btn" data-a="buy">Leave</button>';
+    } else if (pr) m = `${who.tok} ${mgEsc(who.n)} is ${pr.kind === 'roll' ? 'rolling' : pr.kind === 'branch' ? 'picking a path' : pr.kind === 'star' ? 'thinking about the star' : 'shopping'}...`;
+    else if (who) m = `${who.tok} ${mgEsc(who.n)}'s turn`;
+    msg.innerHTML = m; if (bar.dataset.h !== b) { bar.innerHTML = b; bar.dataset.h = b; }
+}
+mgEl('ssp-act').addEventListener('click', e => {
+    const t = e.target.closest('[data-a]'); if (!t || !S) return; const a = t.dataset.a;
+    if (a === 'roll') act({ k: 'roll' }); else if (a === 'use') act({ k: 'use', it: t.dataset.it });
+    else if (a === 'branch') act({ k: 'branch', to: +t.dataset.to }); else if (a === 'star') act({ k: 'star', yes: !!t.dataset.yes });
+    else if (a === 'buy') act({ k: 'buy', it: t.dataset.it || null });
+});
+addEventListener('keydown', e => {
+    if (!S || C.mgRun || mgVisible('mg-lobby') || mgVisible('mg-res') || mgVisible('mg-confirm') || e.repeat) return;
+    if ((e.key === ' ' || e.key === 'Enter') && myTurn('roll')) { e.preventDefault(); act({ k: 'roll' }); }
+    else if (myTurn('branch') && (e.key === '1' || e.key === '2')) { const o = S.prompt.opts[+e.key - 1]; if (o) act({ k: 'branch', to: o.id }); }
+});
+
+// ---- the board ----
+const PALMS = [[0.36, 0.38], [0.6, 0.66], [0.5, 0.3], [0.42, 0.58], [0.76, 0.5], [0.24, 0.5]];
+function drawBoard(now) {
+    requestAnimationFrame(drawBoard);
+    if (!BW) return;
+    const x = bx, w = BW, h = BH, R = Math.max(9, Math.min(w, h) * 0.03), P = (s) => [s.x * w, s.y * h], t = now / 1000;
+    const sea = x.createLinearGradient(0, 0, 0, h); sea.addColorStop(0, '#0e3a6b'); sea.addColorStop(1, '#0a2547'); x.fillStyle = sea; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(255,255,255,.06)'; x.lineWidth = 2; for (let i = 0; i < 9; i++) { const y = (i + 0.5) / 9 * h + Math.sin(t + i) * 4; x.beginPath(); for (let k = 0; k <= 20; k++) x.lineTo(k / 20 * w, y + Math.sin(k + t * 1.5 + i) * 3); x.stroke(); }
+    x.fillStyle = '#e9d8a6'; x.beginPath(); x.ellipse(w / 2, h / 2, w * 0.47, h * 0.45, 0, 0, 7); x.fill();
+    x.fillStyle = '#4d9a4a'; x.beginPath(); x.ellipse(w / 2, h / 2, w * 0.36, h * 0.32, 0, 0, 7); x.fill();
+    x.fillStyle = '#7c4a2d'; x.beginPath(); x.moveTo(w * 0.62, h * 0.47); x.lineTo(w * 0.68, h * 0.33); x.lineTo(w * 0.74, h * 0.47); x.fill();
+    x.fillStyle = '#f97316'; x.beginPath(); x.arc(w * 0.68, h * 0.335, 5 + Math.sin(t * 3) * 1.5, 0, 7); x.fill();
+    x.font = Math.round(R * 1.6) + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    PALMS.forEach(([px, py]) => x.fillText('🌴', px * w, py * h));
+    // paths
+    x.lineWidth = Math.max(3, R * 0.35); x.strokeStyle = 'rgba(255,255,255,.55)'; x.setLineDash([R * 0.5, R * 0.4]);
+    SP.forEach(s => s.next.forEach(n => { const [a, b] = P(s), [c, d] = P(SP[n]); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }));
+    x.setLineDash([]);
+    // spaces
+    SP.forEach(s => {
+        const [px, py] = P(s), k = SPACE[s.t];
+        x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.arc(px + 2, py + 3, R, 0, 7); x.fill();
+        x.fillStyle = k.c; x.beginPath(); x.arc(px, py, R, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+        if (k.l) { x.fillStyle = '#fff'; x.font = '900 ' + Math.round(R * (k.l === 'GO' ? 0.8 : 1)) + 'px system-ui'; x.fillText(k.l, px, py + 1); }
+    });
+    if (S) {
+        const [sx, sy] = P(SP[S.star]); const pulse = 1 + Math.sin(t * 4) * 0.12;
+        x.fillStyle = 'rgba(250,204,21,.45)'; x.beginPath(); x.arc(sx, sy, R * 1.8 * pulse, 0, 7); x.fill();
+        x.fillStyle = '#facc15'; x.beginPath(); x.arc(sx, sy, R, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+        x.font = Math.round(R * 1.3 * pulse) + 'px serif'; x.fillText('⭐', sx, sy + 1);
+        const at = {}; S.ids.forEach(pid => { const p = S.P[pid]; (at[p.pos] = at[p.pos] || []).push(pid); });
+        S.ids.forEach(pid => {
+            const p = S.P[pid], [tx, ty] = P(SP[p.pos]), grp = at[p.pos], i = grp.indexOf(pid), off = grp.length > 1 ? (i - (grp.length - 1) / 2) * R * 1.1 : 0;
+            const d = C.disp[pid] || (C.disp[pid] = { x: tx, y: ty }); d.x += (tx + off - d.x) * 0.2; d.y += (ty - R * 0.9 - d.y) * 0.2;
+            const bob = pid === S.ids[S.cur] && S.phase !== 'mg' ? Math.abs(Math.sin(t * 5)) * R * 0.4 : 0;
+            x.fillStyle = p.col; x.beginPath(); x.arc(d.x, d.y - bob, R * 0.85, 0, 7); x.fill(); x.strokeStyle = pid === MG.me ? '#fff' : 'rgba(0,0,0,.5)'; x.lineWidth = 2.5; x.stroke();
+            x.font = Math.round(R * 1.1) + 'px serif'; x.fillText(p.tok, d.x, d.y - bob + 1);
+        });
+    }
+    x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+}
+requestAnimationFrame(drawBoard);
+
+MG.init({
+    id: 'mg-ssp', title: 'Super Star Party', color: '#facc15', min: 2, max: 4, bots: 3, defBots: 3,
+    sub: 'A board-game party on a tiny island. Collect coins, buy stars, win minigames.',
+    howto: 'Roll and walk the island: <b>blue</b> +3 coins, <b>red</b> -3, <b>?</b> a surprise, <b>🛒</b> the item shop. Reach the <b>⭐</b> with ' + STAR_COST +
+        ' coins to buy a star. After each round, everyone plays a minigame for coins. Most stars after ' + TURNS + ' rounds wins.',
+    onStart(roster) {
+        H.gen++; stopMg(); C.mgN = 0; C.disp = {}; S = null; mgEl('ssp-toast').innerHTML = ''; fitBoard();
+        if (MG.isHost()) { S = newGame(roster); toast('🎉 Let the party begin!'); push(); later(1600, beginTurn); } else render();
+    },
+    onMsg(from, m) {
+        if (m.k === 'st') { if (!MG.isHost()) onState(m.s); return; }
+        if (MG.isHost() && S) hostInput(from, m);
+    },
+    onLeave(id) {
+        if (!MG.isHost() || !S || !S.P[id] || S.phase === 'end') return;
+        S.P[id].bot = true; toast(`${S.P[id].n} left: a bot takes over.`);
+        if (S.phase === 'mg' && S.scores[id] == null) { S.scores[id] = MINI[S.mg.id].bot(mgRng(S.mg.seed), 0.5); mgScore(id, S.scores[id]); }
+        push(); botMaybe();
+    },
+    onEnd() { H.gen++; stopMg(); mgEl('ssp-mg').classList.add('hidden'); }
+});
+Object.assign(SSP, { MINI, runMg, stopMg, C, mgRng });      // for tests
+
+</script>
+</body>
+</html>

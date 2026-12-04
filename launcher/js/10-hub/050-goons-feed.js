@@ -130,7 +130,7 @@ var LB_FEED = [
     var sp = feedRd('hgmini_sports') || {}; add('mini:sports-wins', sum(sp.w), { played: sum(sp.p) });
     var rk = feedRd('hgmini_rock') || {}; add('mini:rock-time', Math.floor(feedNum(rk.total)), { sessions: feedNum(rk.sessions) });
     var mw = feedRd('hgmini_wins') || {};
-    [['mg-reaction', 'reaction'], ['mg-snake', 'snake'], ['mg-typing', 'typing'], ['mg-pong', 'pong'], ['mg-connect4', 'connect4'], ['mg-tictactoe', 'tictactoe']].forEach(function (g) {
+    [['mg-reaction', 'reaction'], ['mg-snake', 'snake'], ['mg-typing', 'typing'], ['mg-pong', 'pong'], ['mg-connect4', 'connect4'], ['mg-ssp', 'ssp'], ['mg-tictactoe', 'tictactoe']].forEach(function (g) {
       var r = mw[g[0]] || {}; add('mini:' + g[1] + '-wins', r.w, { played: feedNum(r.p) }); });
     return out;
   }]

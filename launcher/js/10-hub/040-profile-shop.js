@@ -138,7 +138,7 @@ var LB_DIRS = { pulse: 'Pulse Path', spikes: '50 Levels Of Spikes 1.2', market: 
   bulb: 'Edible Light Bulb Clicker', sketch: 'Sketch', casino: 'Casino', bbclassic: 'Coffee Shop Tycoon Legacy',
   ndr: 'Neon Dash Rebuilt' };
 var LB_MINI = { chess: 'Chess and Checkers', checkers: 'Chess and Checkers', battleship: 'Battleship', sports: 'Sports Mix', rock: 'Rock Simulator',
-  reaction: 'Reaction Duel', snake: 'Snake Arena', typing: 'Typing Race', pong: 'Pong', connect4: 'Connect Four', tictactoe: 'Tic-Tac-Toe' };
+  reaction: 'Reaction Duel', snake: 'Snake Arena', typing: 'Typing Race', pong: 'Pong', connect4: 'Connect Four', ssp: 'Super Star Party', tictactoe: 'Tic-Tac-Toe' };
 function lbPlayable(k) {
   var m = /^([a-z0-9]+):([a-z0-9]+)/.exec(k || ''); if (!m || m[1] === 'hub') return true;
   var dir = m[1] === 'mini' ? (LB_MINI[m[2]] && 'Minigames/' + LB_MINI[m[2]]) : LB_DIRS[m[1]]; if (!dir) return true;

@@ -63,6 +63,7 @@ B('neon:best', 'Neon Drift', 'Best score'); B('coffee:best', 'Coffee Shop', 'Bes
 B('zoom:wins', 'Zoom', 'Race wins'); B('zoom:trophies', 'Zoom', 'Grand Prix trophies'); B('sov:best', 'Sovereign', 'Best reign'); B('elementlab:ch', 'Element Lab', 'Challenges');
 for (const g of ['chess', 'checkers']) { B(`mini:${g}-elo`, 'Minigames', g[0].toUpperCase() + g.slice(1) + ' rating'); B(`mini:${g}-wins`, 'Minigames', g[0].toUpperCase() + g.slice(1) + ' wins'); }
 for (const g of ['battleship', 'sports', 'reaction', 'snake', 'typing', 'pong', 'connect4', 'tictactoe']) B(`mini:${g}-wins`, 'Minigames', g[0].toUpperCase() + g.slice(1) + ' wins');
+B('mini:ssp-wins', 'Minigames', 'Super Star Party wins');
 B('mini:rock-time', 'Minigames', 'Time with the rock', 'dur');
 B('wc:wins', 'World Conflict', 'Worlds won'); B('wc:reign', 'World Conflict', 'Longest reign (years)'); B('craft:made', 'Crochet & Knitting Simulator', 'Pieces made');
 B('pancake:best', 'Pancake Simulator', 'Best rating'); B('bbb:score', 'Bing Bong BANG!', 'Total best scores'); B('bbb:fc', 'Bing Bong BANG!', 'Full combos');
