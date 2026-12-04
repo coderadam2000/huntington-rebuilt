@@ -120,7 +120,7 @@ class Server {
         if (this.badName && this.badName(name)) return ctx.err('bad-name', 'Pick a different name.');
         if (st.byname(name)) return ctx.err('name-taken', 'That name is taken.');
         if (!this._signupAllowed(ctx)) return ctx.err('reg-limit', 'Too many new accounts from here today. Try again tomorrow.');
-        const owner = st.accts.size === 0;
+        const owner = st.accts.size === 0 && !this.cfg.old;   // with an old server, its owner arrives by moving
         try {
           acct = await st.addAcct({ user_id: uid, pub, name, dev, devs: dev ? [dev] : [], owner });
         } catch (e) {

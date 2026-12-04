@@ -14,6 +14,7 @@ RIG_ARCHIVE_ENV="POW_BITS=8 NEW_ACCOUNT_MS=0 GV_DIRECT_PORT=8787 GV_DIRECT_URL=w
 # No upstream Grapevine checkout: use our own server (server/ in this repo, driven by taco.sh).
 if [ -n "$RIG_TACO" ] || [ ! -d "$GV" ]; then
   export RIG_TACO=1
+  export GV_SERVER_LOG=/tmp/rig-taco.log
   export MQTT_JS="${MQTT_JS:-$HG/server/node_modules/mqtt/dist/mqtt.min.js}" PEERJS_JS="${PEERJS_JS:-$HG/server/node_modules/peerjs/dist/peerjs.min.js}"
   export NODE_PATH="$NODE_PATH:$HG/server/node_modules"
 fi

@@ -42,11 +42,13 @@ async function client(st, opts) {
   };
   c.on('data', (f) => {
     const w = waiters.find((x) => x.type === f.type && (!x.pred || x.pred(f)));
-    if (w) { clearTimeout(w.t); waiters.splice(waiters.indexOf(w), 1); w.res(f); } else frames.push(f);
+    if (w) { clearTimeout(w.t); waiters.splice(waiters.indexOf(w), 1); w.res(f); } else if (!(f.type === 'challenge' && opts.manual)) frames.push(f);
+    if (f.type === 'challenge' && opts.manual) { me.challenge = f; if (me.onChallenge) me.onChallenge(f); return; }
+    if (f.type === 'challenge' && opts.manual) { me.challenge = f; return; }
     if (f.type === 'challenge') {
       const cn = keys.randHex(16);
       me.cnonce = cn;
-      const hello = { type: 'hello', v: 12, userId: id.userId, pub: id.pub, cnonce: cn, signup: !!opts.signup, client: 'v12', rl: 1, lite: 1, dev: 'test',
+      const hello = { type: 'hello', v: 12, userId: id.userId, pub: id.pub, cnonce: cn, signup: !!opts.signup, client: 'v12', rl: 1, lite: opts.full ? undefined : 1, dev: 'test',
         sig: keys.sign(id.kp, 'gv-login|' + st.env.GV_ARCHIVE_ID + '|' + f.nonce + '|' + c.pid + '|' + cn) };
       if (opts.signup) {
         hello.displayName = opts.name;
@@ -64,5 +66,6 @@ async function signin(st, opts) {
   me.welcome = w;
   return me;
 }
-function check(cond, what) { if (!cond) throw new Error('FAILED: ' + what); console.log('  ok', what); }
+const T0 = Date.now();
+function check(cond, what) { if (!cond) throw new Error('FAILED: ' + what); console.log('  ok', what, process.env.TEST_TIME ? '(' + Math.round((Date.now() - T0) / 1000) + 's)' : ''); }
 module.exports = { stack, client, signin, newKey, check };
