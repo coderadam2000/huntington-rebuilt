@@ -95,18 +95,23 @@ try {
   const O = await device(ctxO, false);
   await createAccount(O, 'MoveBoss');
   check('the owner is online on the old server', !!await until(async () => await status(O) === 'online', 30000));
+  // made before the new server existed (new sign-ups go straight to the new one), then the launcher learns of it
+  const A0 = await device(ctxA, false);
+  const key = await createAccount(A0, 'Mover');
+  await until(async () => await status(A0) === 'online', 30000); await A0.close();
   const A = await device(ctxA);
-  const key = await createAccount(A, 'Mover');
   check('the player is online on the old server', !!await until(async () => await status(A) === 'online', 30000));
   check('...and the launcher knows the new server exists', await server(A) === 'old');
   await A.evaluate(() => { localStorage.setItem('td2_save', JSON.stringify({ wave: 31, gold: 777 })); });
   await A.evaluate(() => HGGrapevine.sync.run());
   check('a save reached the old server', !!await until(() => A.evaluate(() => HGGrapevine.sync.status().state === 'ok'), 20000));
+  const g0 = await until(() => A.evaluate(() => { const e = HGGrapevine.eco.state(); return e ? String(e.goons) : null; }), 15000);
   await O.evaluate(() => HGGrapevine.eco.admin('goons', 'Mover', null, 25));
-  check('the owner gave the player 25 tacos', !!await until(() => A.evaluate(() => (HGGrapevine.eco.state() || {}).goons === 25), 15000));
+  const goons = +g0 + 25;
+  check('the owner gave the player 25 tacos', !!await until(() => A.evaluate(g => (HGGrapevine.eco.state() || {}).goons === g, goons), 15000));
   await A.evaluate(() => HGGrapevine.addFriend('MoveBoss')); await sleep(800);
   await O.evaluate(() => HGGrapevine.acceptFriend('Mover'));
-  check('they are friends', !!await until(() => A.evaluate(() => HGGrapevine.friends().some(f => f.name === 'MoveBoss')), 15000));
+  check('they are friends', !!await until(() => A.evaluate(() => HGGrapevine.friends().friends.some(f => f.name === 'MoveBoss')), 15000));
 
   // the second device of the same account, still on the old server
   const B = await device(ctxB);
@@ -130,15 +135,20 @@ try {
   await A.waitForSelector('#gl-move', { timeout: 15000 });
   await A.click('#gl-move');
   await A.waitForSelector('#mv-screen', { timeout: 5000 });
+  const seen = []; let watching = true;
+  (async () => { while (watching) { seen.push(await A.evaluate(() => HGGrapevine.status().status + '/' + HGGrapevine.move.server()).catch(() => '?')); await sleep(400); } })();
+  if (process.env.MOVE_SHOT) { await sleep(2500); await A.screenshot({ path: process.env.MOVE_SHOT }); }
   const done = await until(() => A.$('#mv-done'), 120000, 500);
+  watching = false;
+  check('the player stays signed in while moving', seen.every(x => /^(online|connecting)\//.test(x)), [...new Set(seen)].join(' '));
   check('the moving screen finishes', !!done, done ? '' : await A.$eval('#mv-screen', e => e.textContent.slice(0, 200)).catch(() => ''));
   const shot = await A.$eval('#mv-screen', e => e.textContent).catch(() => '');
-  check('...with a summary of what moved', /25/.test(shot) && /save/i.test(shot), shot.slice(0, 200));
+  check('...with a summary of what moved', shot.includes(String(goons)) && /save/i.test(shot), shot.slice(-200));
   await A.click('#mv-done').catch(() => {});
   check('the player is on the new server', !!await until(async () => await server(A) === 'new' && await status(A) === 'online', 30000));
   await openAcct(A); await sleep(500);
   check('the button is gone', !await A.$('#gl-move'));
-  check('tacos arrived', !!await until(() => A.evaluate(() => (HGGrapevine.eco.state() || {}).goons === 25), 15000));
+  check('tacos arrived', !!await until(() => A.evaluate(g => (HGGrapevine.eco.state() || {}).goons === g, goons), 15000));
   const rows = await until(async () => { const r = await fetch('http://127.0.0.1:8788/health'); return r.ok; });
   check('the new server holds the save', execSync(`psql "${PG}/grapevine_move" -tA -c "SELECT v FROM grapevine.user_saves WHERE k = 'td2_save'"`).toString().includes('"wave":31') && !!rows);
 

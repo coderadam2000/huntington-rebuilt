@@ -1033,9 +1033,12 @@ const GVLink = (() => {
       try { if (!sy.running) await syncRun(); } catch (e) {}            // every last save onto the old server first
       await st.kpP;
       var n = CFG.next, oldIds = OLD.archives;
+      // the new server signs in to the old one as this player: free this device's place there (the old server allows
+      // only a few at once, and would close one of this player's other ones instead). Back on it if the move fails.
+      drop(); setStatus('connecting', 'Moving to the new server...');
       return await new Promise(function (resolve, reject) {
         var c, done = false, t = setTimeout(function () { fin(new Error('The new server did not answer. Try again in a minute.')); }, 240000);
-        function fin(err, val) { if (done) return; done = true; clearTimeout(t); try { c.close(); } catch (e) {} if (err) reject(err); else resolve(val); }
+        function fin(err, val) { if (done) return; done = true; clearTimeout(t); try { c.close(); } catch (e) {} if (err) { if (!st.conn && !onNext()) connect(); reject(err); } else resolve(val); }
         try { c = GVLink.connect(n.archive, { shards: n.shards || 4, relays: n.relays || OLD.relays, pinned: n.pub, verify: function (p, m, g) { return ED.verify(p, m, g); } }); }
         catch (e) { return fin(e); }
         c.on('close', function (why) { setTimeout(function () { fin(new Error('Lost the new server (' + why + '). Nothing changed: try again.')); }, 2500); });

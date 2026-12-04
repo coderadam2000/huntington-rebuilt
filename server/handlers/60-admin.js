@@ -5,6 +5,8 @@ const GUARD = require('../lib/guard');
 
 const FOREVER = new Date('9999-01-01T00:00:00Z');
 const MODE = { uwu: 'UwU mode', caps: 'Caps mode', backwards: 'Backwards mode', mime: 'Mime mode', pirate: 'Pirate mode', clown: 'Clown mode' };
+const WHY_TEXT = { slur: 'Slurs or hate', sexual: 'Sexual content', bully: 'Bullying or harassment', threat: 'Threats or scary stuff', cheat: 'Cheating',
+  name: 'Bad name or picture', alt: 'Alt account (ban dodging)', spam: 'Spam', other: 'Something else', bug: 'Bug' };
 const FUN = { uwu: 'UwU-ified', caps: 'STUCK ON CAPS', backwards: 'talking backwards', mime: 'a mime', pirate: 'a pirate', clown: 'a clown' };
 const mins = (n) => (n >= 1440 ? Math.round(n / 1440) + ' day' + (n >= 2880 ? 's' : '') : n >= 60 ? Math.round(n / 60) + ' hour' + (n >= 120 ? 's' : '') : n + ' minute' + (n === 1 ? '' : 's'));
 
@@ -15,14 +17,28 @@ module.exports = function (srv) {
   srv.audit = (by, op, who, what) => st.put('audit', Date.now().toString(36) + (auditN++ % 1000), { by: st.nameOf(by), op, who, what: String(what || '').slice(0, 200), at: Date.now() });
 
   // ---- notices (warn, mute ...): delivered now, or at the next sign-in ----
+  // kept until delivered: a page closed a moment ago still looks online for a few seconds (the relay notices a leave
+  // after ~3 s), so a notice sent live stays queued until that connection is still there 8 s later
   srv.notice = (uid, n) => {
-    n = Object.assign({ type: 'modNotice', at: Date.now() }, n);
-    if (srv.isOnline(uid)) srv.toUser(uid, n);
-    else { const q = st.get('notice', uid) || []; q.push(n); st.put('notice', uid, q.slice(-10)); }
+    n = Object.assign({ type: 'modNotice', at: Date.now(), nid: Math.random().toString(36).slice(2, 10) }, n);
+    const q = st.get('notice', uid) || []; q.push(n); st.put('notice', uid, q.slice(-10));
+    if (!srv.isOnline(uid)) return;
+    const to = srv.sessionsOf(uid);
+    srv.toUser(uid, n);
+    setTimeout(() => {
+      const now = srv.sessionsOf(uid);
+      if (!to.some((c) => now.includes(c))) return;
+      const left = (st.get('notice', uid) || []).filter((x) => x.nid !== n.nid);
+      if (left.length) st.put('notice', uid, left); else st.del('notice', uid);
+    }, 8000);
   };
+  // a few seconds after sign-in: the launcher listens for these only once its pieces are up
   srv.hook('welcome', (ctx) => {
-    const q = st.get('notice', ctx.uid);
-    if (q && q.length) { for (const n of q) ctx.send(Object.assign({}, n, { late: true })); st.del('notice', ctx.uid); }
+    setTimeout(() => {
+      if (!srv.sessionsOf(ctx.uid).includes(ctx)) return;
+      const q = st.get('notice', ctx.uid);
+      if (q && q.length) { for (const n of q) ctx.send(Object.assign({}, n, { late: true })); st.del('notice', ctx.uid); }
+    }, 3000);
   });
 
   // ---- moderation state ----
@@ -111,7 +127,7 @@ module.exports = function (srv) {
   function reportList() {
     const all = Array.from(st.kind('report').values()).sort((a, b) => b.at - a.at).slice(0, 200);
     const times = new Map(); for (const r of st.kind('report').values()) if (r.who && r.who.u) times.set(r.who.u, (times.get(r.who.u) || 0) + 1);
-    return { ok: true, open: reportsOpen(), list: all.map((r) => Object.assign({}, r, { whyText: r.why, times: r.who && r.who.u ? times.get(r.who.u) || 1 : 0, warns: r.who && r.who.u ? mod(r.who.u).warns.length : 0 })) };
+    return { ok: true, open: reportsOpen(), list: all.map((r) => Object.assign({}, r, { whyText: WHY_TEXT[r.why] || r.why, times: r.who && r.who.u ? times.get(r.who.u) || 1 : 0, warns: r.who && r.who.u ? mod(r.who.u).warns.length : 0 })) };
   }
   srv.on('reportAdmin', (ctx, m) => {
     if (!srv.can(ctx.uid, 'reports')) return ctx.send({ type: 'reports', ok: false, err: 'Admins only.' });
