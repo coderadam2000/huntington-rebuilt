@@ -67,5 +67,5 @@ async function signin(st, opts) {
   return me;
 }
 const T0 = Date.now();
-function check(cond, what) { if (!cond) throw new Error('FAILED: ' + what); console.log('  ok', what, process.env.TEST_TIME ? '(' + Math.round((Date.now() - T0) / 1000) + 's)' : ''); }
+function check(cond, what, extra) { if (!cond) throw new Error('FAILED: ' + what + (extra ? ' — ' + extra : '')); console.log('  ok', what, process.env.TEST_TIME ? '(' + Math.round((Date.now() - T0) / 1000) + 's)' : ''); }
 module.exports = { stack, client, signin, newKey, check };

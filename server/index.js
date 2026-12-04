@@ -24,6 +24,8 @@ function config(env) {
     powBits: Number(env.POW_BITS === undefined ? 16 : env.POW_BITS),
     maxSessions: Number(env.GV_MAX_SESSIONS || 4),
     signupsPerIpDay: Number(env.GV_SIGNUPS_PER_IP || 300),
+    // who owns this server: launcher names, checked only when the account MOVES (the old server vouches for the name)
+    owners: String(env.GV_OWNER || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
     admins: String(env.GV_ADMINS || '').split(',').map((s) => s.trim()).filter((s) => /^[0-9a-f]{64}$/.test(s)),
     old: env.GV_OLD_ARCHIVE ? { archive: env.GV_OLD_ARCHIVE, pub: env.GV_OLD_PUB || '', relays: env.GV_OLD_RELAYS ? env.GV_OLD_RELAYS.split(',') : undefined } : null,
     feats: [],

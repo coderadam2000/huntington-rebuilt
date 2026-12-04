@@ -20,7 +20,7 @@ module.exports = function (srv) {
   function ranking(board) {
     let r = sorted.get(board); if (r) return r;
     const b = boards.get(board) || new Map(), low = lo(board), vic = /^spikes:/.test(board);
-    r = Array.from(b.keys()).filter((u) => st.acct(u) && !(board === 'casino:won' && srv.isDev(u)));
+    r = Array.from(b.keys()).filter((u) => (st.acct(u) || st.get('ghost', u)) && !(board === 'casino:won' && srv.isDev(u)));
     r.sort((x, y) => {
       const a = b.get(x), c = b.get(y);
       if (a.s !== c.s) return low ? a.s - c.s : c.s - a.s;

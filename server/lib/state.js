@@ -17,7 +17,8 @@ class State {
   _putAcct(a) { this.accts.set(a.user_id, a); this.byName.set(String(a.name).toLowerCase(), a.user_id); }
   acct(uid) { return this.accts.get(uid) || null; }
   byname(name) { const u = this.byName.get(String(name || '').trim().toLowerCase()); return u ? this.accts.get(u) : null; }
-  nameOf(uid) { const a = this.accts.get(uid); return a ? a.name : ''; }
+  // players who have not moved yet keep the name the old server showed on its boards ('ghost', from the shared import)
+  nameOf(uid) { const a = this.accts.get(uid); if (a) return a.name; const g = this.get('ghost', uid); return g && g.n ? String(g.n) : ''; }
 
   // account changes: memory now, database in the background (in order)
   setAcct(uid, fields) {

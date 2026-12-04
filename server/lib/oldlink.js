@@ -50,7 +50,7 @@ class OldLink {
   send(f) { this.c.send(f); }
   // one request, one reply (paced: the old server limits how fast a client may ask)
   async ask(f, type, pred, ms) {
-    const now = Date.now(), gap = 380 - (now - (this.lastAsk || 0));
+    const now = Date.now(), gap = (this.gap || 380) - (now - (this.lastAsk || 0));
     if (gap > 0) await new Promise((r) => setTimeout(r, gap));
     this.lastAsk = Date.now();
     this.send(f);

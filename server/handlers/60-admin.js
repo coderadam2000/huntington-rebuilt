@@ -4,6 +4,7 @@
 const GUARD = require('../lib/guard');
 
 const FOREVER = new Date('9999-01-01T00:00:00Z');
+const MODE = { uwu: 'UwU mode', caps: 'Caps mode', backwards: 'Backwards mode', mime: 'Mime mode', pirate: 'Pirate mode', clown: 'Clown mode' };
 const FUN = { uwu: 'UwU-ified', caps: 'STUCK ON CAPS', backwards: 'talking backwards', mime: 'a mime', pirate: 'a pirate', clown: 'a clown' };
 const mins = (n) => (n >= 1440 ? Math.round(n / 1440) + ' day' + (n >= 2880 ? 's' : '') : n >= 60 ? Math.round(n / 60) + ' hour' + (n >= 120 ? 's' : '') : n + ' minute' + (n === 1 ? '' : 's'));
 
@@ -68,10 +69,19 @@ module.exports = function (srv) {
     for (const [d, b] of st.kind('devban')) if (b.uid === uid || (a.devs || []).includes(d)) st.del('devban', d);
   };
   // repeat slurs: 1 day, 3 days, 7 days, then for good
+  // the n-word in chat: 1 day, 3 days, 7 days, then for good; from the second time the Server says so in #main
+  const NWORD = /n+i+g+(?:a|e|u|h)/;
+  srv.isNword = (t) => NWORD.test(GUARD.fold(String(t || '')).replace(/[^a-z]/g, ''));
   srv.slurStrike = (uid) => {
-    const m = mod(uid); m.slurs = (m.slurs || 0) + 1; putMod(uid, m);
+    const m = mod(uid), now = Date.now();
+    if (m.slurAt && now - m.slurAt < 5000) return '';           // one strike per burst
+    m.slurs = (m.slurs || 0) + 1; m.slurAt = now; putMod(uid, m);
     const ladder = [1440, 4320, 10080, 0], n = ladder[Math.min(m.slurs - 1, 3)];
-    return srv.banAccount(uid, n, 'a slur', null);
+    const t = srv.banAccount(uid, n, 'saying the n-word', null);
+    const a = st.acct(uid), ord = ['first', 'second', 'third', 'fourth'][Math.min(m.slurs - 1, 3)];
+    if (a && m.slurs > 1) srv.announce(a.name + ' is banned ' + (n ? 'for ' + mins(n) : 'for good') + ' for saying the n-word (' + ord + ' time' + (m.slurs > 4 ? ', ' + m.slurs + ' in all' : '') + ').');
+    srv.audit(null, 'slur ban', a ? a.name : uid, t);
+    return t;
   };
   srv.announce = (text) => { if (srv.serverPost) srv.serverPost('main', text); };
 
@@ -161,10 +171,12 @@ module.exports = function (srv) {
       case 'clearwarns': x.warns = []; putMod(uid, x); return reply({ ok: true, n: 0 });
       case 'mute': mute(ctx, uid, minutes, text); say(a.name + ' is muted for ' + mins(minutes) + '.'); return reply({ ok: true });
       case 'slow': { const secs = Math.max(2, Math.min(Number(m.secs) || 10, 600)); x.slow = secs; x.slowUntil = Date.now() + minutes * 60000; putMod(uid, x); srv.notice(uid, { kind: 'slow', text: 'Slow mode: one message every ' + secs + ' seconds for ' + mins(minutes) + '.' }); return reply({ ok: true }); }
-      case 'nick': x.nick = text ? { text: text.slice(0, 24), until: Date.now() + minutes * 60000 } : null; putMod(uid, x); return reply({ ok: true });
+      case 'nick': x.nick = text ? { text: text.slice(0, 24), until: Date.now() + minutes * 60000 } : null; putMod(uid, x);
+        if (x.nick) srv.announce('For the next ' + mins(minutes) + ', ' + a.name + ' shall be known as "' + x.nick.text + '".');
+        return reply({ ok: true });
       case 'uwu': case 'caps': case 'backwards': case 'mime': case 'pirate': case 'clown':
         x.fx = x.fx || {}; x.fx[op] = Date.now() + minutes * 60000; putMod(uid, x);
-        srv.notice(uid, { kind: 'fun', text: 'An admin made you ' + FUN[op] + ' for ' + mins(minutes) + '.' }); say(a.name + ' is ' + FUN[op] + '!'); return reply({ ok: true });
+        srv.notice(uid, { kind: 'fun', text: MODE[op] + ' for ' + mins(minutes) + ': an admin made you ' + FUN[op] + '.' }); srv.announce(a.name + ' is ' + FUN[op] + ' for ' + mins(minutes) + '!'); return reply({ ok: true });
       case 'bonk': case 'shame': srv.toUser(uid, { type: 'modFx', fx: op }); return reply({ ok: true });
       case 'clear': x.fx = {}; x.mute = 0; x.slow = 0; x.slowUntil = 0; x.nick = null; putMod(uid, x); srv.notice(uid, { kind: 'clear', text: 'You are back to normal now.' }); say(a.name + ' is back to normal now.'); return reply({ ok: true });
       case 'tempban': { const t = srv.banAccount(uid, minutes, text, ctx.uid); say(a.name + ' is ' + t); return reply({ ok: true }); }

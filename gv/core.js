@@ -775,7 +775,9 @@
     newKey: newKey,
     signIn: signIn, signUp: signUp, signOut: signOut, resume: resume,
     // the move to our own server: available() -> bool, run(onStep) -> Promise<summary>, server() -> 'old' | 'new' | ''
-    move: { available: moveAvailable, run: moveRun, server: function () { return hasNext() ? (onNext() ? 'new' : 'old') : ''; } },
+    move: { available: moveAvailable, run: moveRun, server: function () { return hasNext() ? (onNext() ? 'new' : 'old') : ''; },
+      // the Grapevine tab follows: {archive, pub, shards} of the new server once this device moved, else null
+      tab: function () { return onNext() ? { archive: CFG.next.archive, pub: CFG.next.pub, shards: CFG.next.shards || 4 } : null; } },
     key: function () { return st.key; },
     newChallenge: function () { return randHex(12); },
     prove: prove, check: check,

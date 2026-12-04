@@ -163,7 +163,7 @@ module.exports = function (srv) {
     let text = String(m.text || '');
     if (kind === 'image') { if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(text) || text.length > 390000) return toast(ctx, 'That picture is too big.', { msgId }); }
     else { text = text.slice(0, 2000).trim(); if (!text) return; }
-    if (kind === 'text' && srv.hasSlur(text)) return srv.spinWheel(ctx, { msgId, convId: c.id });
+    if (kind === 'text' && srv.hasSlur(text)) return srv.isNword(text) ? srv.slurStrike(ctx.uid) : srv.spinWheel(ctx, { msgId, convId: c.id });
     if (c.frozen && !can(c, ctx.uid, 'unfrozen')) return ctx.err('frozen', 'This room is frozen: nobody can post for now.', { msgId, convId: c.id });
     const mm = c.members[ctx.uid];
     if (mm && mm.silencedUntil && mm.silencedUntil > Date.now()) return ctx.err('silenced', 'You are silenced in this room for now.', { msgId, convId: c.id });

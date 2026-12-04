@@ -10,8 +10,11 @@ set -euo pipefail
 exec >>/var/log/grapevine-setup.log 2>&1
 echo "=== setup started $(date -u)"
 
+OWNER="${GV_OWNER:-YOUR LAUNCHER NAME}"   # <- put your launcher name here: that account owns the server once it moves
+[ "$OWNER" = "YOUR LAUNCHER NAME" ] && OWNER=""
+
 REPO="https://github.com/coderadam2000/huntington-rebuilt.git"
-REF="${GV_REF:-main}"                 # a release tag (e.g. r90) or main
+REF="${GV_REF:-server-transfer}"      # the branch the server is built on until it ships; later a release tag (e.g. r90) or main
 APP=/opt/taco
 ETC=/etc/grapevine
 export DEBIAN_FRONTEND=noninteractive
@@ -71,6 +74,10 @@ GV_SHARDS=4
 GV_DIRECT_PORT=8787
 GV_DIRECT_URL=wss://$HOST/gv
 GV_PUBLIC_HOST=$HOST
+GV_OWNER=$OWNER
+# the old server, so players can move from it (Account tab: Move to the new server)
+GV_OLD_ARCHIVE=grapevine-a-f9c20eec06f3
+GV_OLD_PUB=114bee3b10b7d63870478007f5008b1dc5230389e4f5ad0786ef68b86a408ba0
 EOF
 chmod 640 "$ETC/env"; chown root:grapevine "$ETC" "$ETC/env" "$ETC/seed"; chmod 750 "$ETC"; chmod 640 "$ETC/seed"
 

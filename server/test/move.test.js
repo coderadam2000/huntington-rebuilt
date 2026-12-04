@@ -44,6 +44,8 @@ module.exports = async function () {
     const dm = await b.rpc({ type: 'dm', name: 'Alice' }, 'conv');
     b.send({ type: 'chat', convId: dm.id, msgId: 'm-' + keys.randHex(6), text: 'hi alice, see you on the new server', ts: Date.now(), kind: 'text' });
     await b.next('chat');
+    r = await a.rpc({ type: 'lbBatch', items: [{ b: 'clicker:total', s: 9999 }] }, 'lbAck');
+    check(r.best['clicker:total'] === 9999, 'alice is on a leaderboard');
     await sleep(1500);   // the launcher paces its requests; a burst is dropped quietly
     r = await b.rpc({ type: 'savesPut', items: [{ k: 'blockyStats', v: '{"xp":5000}', at: Date.now(), base: '' }] }, 'ok', 20000, (x) => x.op === 'savesPut');
     check(r.stored === 1, 'bob has a save on the old server');
@@ -84,6 +86,12 @@ module.exports = async function () {
     const again = await move(neu, kb);
     check(again.done.ok && again.done.already, 'moving twice just says it is done');
 
+    // the first move also copied the shared data: alice (not moved yet) is on the board under her name
+    let imp = null;
+    for (let t = 0; t < 300 && !(imp = neu.app.srv.st.get('meta', 'imported')); t++) await sleep(500);
+    check(!!imp && imp.boards > 100, 'the first move copied every leaderboard: ' + JSON.stringify(imp));
+    const lb = await nb.rpc({ type: 'lbGet', board: 'clicker:total' }, 'lb');
+    check(lb.rows.some((x) => x.n === 'Alice' && x.s === 9999), '...with players who have not moved, by name', JSON.stringify(lb).slice(0, 300));
     mv = await move(neu, ka);
     check(mv.done.ok && mv.done.summary.saves === 2, 'alice moves too');
     const fr2 = await nb.rpc({ type: 'friendsList' }, 'friends');

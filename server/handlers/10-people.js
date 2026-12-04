@@ -114,7 +114,7 @@ module.exports = function (srv) {
     const nick = String(m.nick || '').trim().replace(/\s+/g, ' ');
     if (nick && (nick.length < 2 || nick.length > 24)) return ctx.send({ type: 'nickSet', ok: false, err: 'Nicknames are 2 to 24 characters.' });
     if (nick && srv.badName && srv.badName(nick)) return ctx.send({ type: 'nickSet', ok: false, err: 'Pick a different nickname.' });
-    const p = srv.profileOf(ctx.uid); p.nick = nick; st.setAcct(ctx.uid, { profile: p });
+    const p = srv.profileOf(ctx.uid); p.nick = nick; st.setAcct(ctx.uid, { profile: p }); if (srv.cosDirty) srv.cosDirty(ctx.uid);
     ctx.send({ type: 'nickSet', ok: true, nick });
   });
   srv.on('tagSet', (ctx, m) => {
@@ -124,7 +124,7 @@ module.exports = function (srv) {
     if (tag === 'admin' && !srv.isAdmin(ctx.uid)) return ctx.send({ type: 'tagSet', ok: false, err: 'Only admins can wear that.' });
     const p = srv.profileOf(ctx.uid); const tags = new Set(p.tags || []);
     if (m.on) tags.add(tag); else tags.delete(tag);
-    p.tags = Array.from(tags); st.setAcct(ctx.uid, { profile: p });
+    p.tags = Array.from(tags); st.setAcct(ctx.uid, { profile: p }); if (srv.cosDirty) srv.cosDirty(ctx.uid);
     ctx.send({ type: 'tagSet', ok: true, tag, on: !!m.on });
   });
   // tags actually shown: only the ones the account really has right now

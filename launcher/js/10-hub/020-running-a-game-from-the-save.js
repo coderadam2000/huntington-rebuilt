@@ -521,6 +521,11 @@ function startChat() {
     try {
       localStorage.setItem('gv:key', L.key()); localStorage.setItem('gv:name', me.name); localStorage.setItem('gv:bound:' + me.userId, '1');
     } catch (e) {}
+    // moved to the new server: the tab talks to it too (CONFIG is the app's own server list, set right after it)
+    var nx = L.move && L.move.tab && L.move.tab();
+    if (nx) html = html.replace(/(\nconst CONFIG = \{[\s\S]*?\n\};\n)/, function (all) {
+      return all + 'CONFIG.archiveIds = ' + JSON.stringify([nx.archive]) + '; CONFIG.serverPubs = ' + JSON.stringify(Object.fromEntries([[nx.archive, nx.pub]])) + ';\n';
+    });
     html = html.replace('</head>', '<style>#signOut,#srvOut{display:none!important}</style></head>')
       .replace(/<\/body>\s*<\/html>\s*$/i, '<script>try{if(document.querySelector("#userid").value)document.querySelector("#goIn").click()}catch(e){}<\/script></body></html>');
     frm.srcdoc = html;

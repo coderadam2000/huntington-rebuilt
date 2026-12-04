@@ -50,6 +50,11 @@ module.exports = function (srv) {
       } catch (e) { srv.log('[move] could not leave the note on the old server:', e.message); }
       srv.audit(uid, 'move', w.displayName, JSON.stringify(summary));
       done({ ok: true, summary });
+      // the first move also brings the shared data (every leaderboard, the shop), once: public, so any account can read it
+      if (!st.get('meta', 'imported')) {
+        try { const n = await importShared(ol, data); st.put('meta', 'imported', Object.assign({ at: Date.now(), by: uid }, n)); await st.flush(); srv.log('[move] shared data copied', JSON.stringify(n)); }
+        catch (e) { srv.log('[move] shared data not copied (the next move tries again):', e.message); }
+      }
     } catch (e) {
       srv.log('[move]', uid.slice(0, 8), e && e.stack || e);
       done({ ok: false, err: e && e.code === 'no-account' ? 'The old server has no account for this recovery key.' : (e && e.message) || 'The move did not work.' });
@@ -90,6 +95,39 @@ module.exports = function (srv) {
     return d;
   }
 
+  // ---- shared data, once: the shop catalog and every leaderboard (top rows; players keep their old-server names) ----
+  async function importShared(ol, d) {
+    const out = { catalog: 0, boards: 0, rows: 0 };
+    ol.gap = Number(process.env.GV_IMPORT_GAP) || 650;   // slower than one player's own requests: about 125 boards, a minute and a half
+    const c = d.cat;
+    if (c && Array.isArray(c.items) && c.items.length && c.boards && typeof c.boards === 'object') {
+      const have = await srv.db.one("SELECT 1 AS x FROM grapevine.settings WHERE k = 'catalog'");
+      if (!have) {
+        const v = { items: c.items, boards: c.boards, prices: c.prices || {} };
+        await srv.db.q("INSERT INTO grapevine.settings (k, v, at) VALUES ('catalog', $1, now()) ON CONFLICT (k) DO NOTHING", [JSON.stringify(v)]);
+        srv.setCatalog(v); out.catalog = c.items.length;
+      }
+    }
+    const boards = Object.keys((srv.catalog && srv.catalog.boards) || {});
+    for (const board of boards) {
+      let r = null;
+      for (let t = 0; t < 2 && !r; t++) {
+        try { r = await ol.ask({ type: 'lbGet', board }, 'lb', (x) => x.board === board, 10000); } catch (e) { if (ol.closed) throw e; }
+      }
+      if (!r) continue;
+      out.boards++;
+      for (const row of Array.isArray(r.rows) ? r.rows : []) {
+        const u = String(row.u || row.userId || ''), s = Number(row.s);
+        if (!/^[0-9a-f]{64}$/.test(u) || !Number.isFinite(s)) continue;
+        const dd = row.d && typeof row.d === 'object' && JSON.stringify(row.d).length <= 600 ? row.d : null;
+        if (srv.lbSet(u, board, s, dd)) out.rows++;
+        const n = String(row.n || row.name || '').slice(0, 24);
+        if (n && !st.acct(u) && !(st.get('ghost', u) || {}).n) st.put('ghost', u, { n });
+      }
+    }
+    return out;
+  }
+
   // ---- written here, all of it, before the player is told it worked ----
   async function write(uid, pub, w, d) {
     let name = String(w.displayName || '').trim().slice(0, 24) || 'Player-' + uid.slice(0, 6);
@@ -100,8 +138,9 @@ module.exports = function (srv) {
       st.setAcct(clash.user_id, { name: other });
       srv.notice(clash.user_id, { kind: 'warn', text: 'Your name was taken on the old server by a player who just moved here, so you are now ' + other + '. Ask an admin to change it.' });
     }
-    // the old server's owner owns this one too (nobody else gets it by moving first)
-    const owner = w.isFounder === true && ![...st.accts.values()].some((a) => a.owner);
+    // the owner named in the server's settings (GV_OWNER), or else the old server's owner; nobody gets it by moving first
+    const named = (cfg.owners || []).includes(name.toLowerCase());
+    const owner = (named || (!(cfg.owners || []).length && w.isFounder === true)) && ![...st.accts.values()].some((a) => a.owner);
     const acct = await st.addAcct({ user_id: uid, pub, name, owner, moved_at: new Date(), moved_from: cfg.old.archive });
     if (srv.hooks.signup) for (const f of srv.hooks.signup) await f(acct, null);
     // saves
