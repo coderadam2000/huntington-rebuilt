@@ -29,8 +29,7 @@ Launcher (`loader.html` pasted into jsfiddle/jsbin, which loads the hub `index.h
 - The Grapevine server is our own, in `server/` here (there is no separate grapevine checkout; nothing lives in
   `~/Documents/grapevine`). `server/README.md` has the layout: `lib/` (link, sign-in, state), `handlers/NN-*.js` (one file
   per area, loaded in name order, `srv.on(type, fn, { rate })`), `data/catalog.js` (shop items and boards; `extra` items and
-  every board reach the live server even though its catalog was imported from the old one), `data/pass.js` (Battle Pass
-  seasons), `db/NNN-*.sql` (migrations). Something new the launcher may ask for goes in the welcome `feats`
+  every board reach the live server even though its catalog was imported from the old one), `db/NNN-*.sql` (migrations). Something new the launcher may ask for goes in the welcome `feats`
   (`srv.cfg.feats.push(...)`), and `gv/core.js` asks only when it sees it (`has(...)`).
   Server tests: `node server/test/perks-mem.js` (no database, seconds); `cd server && npm test` needs Postgres on :55432.
   It runs on a Vultr machine (`server/deploy/README.md`): after a release the owner runs `grapevine-update r<N>` there.
@@ -79,4 +78,4 @@ Launcher (`loader.html` pasted into jsfiddle/jsbin, which loads the hub `index.h
   connect or on a timer without caching it; check with `bash tools/rig/test.sh gv-egress`.
 - Rate limits: launcher traffic classes are `soft` (refused, never punished). Pace bursts on the client (`paced`, `rpc`).
 
-Current state and next steps: `SERVER_TODO.md` (there is no `.claude/HANDOFF.md` any more).
+Current state and next steps: ask the owner (there is no handoff file any more).

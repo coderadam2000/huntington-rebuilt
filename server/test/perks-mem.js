@@ -1,4 +1,4 @@
-// In-memory check of the new handlers (no Postgres needed): staff, paycheck, weekly, votes, Battle Pass, Goon Points.
+// In-memory check of the new handlers (no Postgres needed): staff, paycheck, weekly, votes, Goon Points.
 // Run: node test/perks-mem.js
 const S = require('path').join(__dirname, '..');
 const { EventEmitter } = require('events');
@@ -13,7 +13,7 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await srv.load();
   for (const f of fs.readdirSync(S + '/handlers').filter((x) => x.endsWith('.js')).sort()) require(S + '/handlers/' + f)(srv);
   for (const f of srv.hooks.start) await f();
-  const PASS = require(S + '/data/pass'); const today = srv.dayOf(); const s1 = PASS.seasons[0]; s1.start = srv.prevDay(today); s1.end = '2099-01-01';
+  const today = srv.dayOf();
   const mk = (uid, name, extra) => { const a = Object.assign({ user_id: uid, name, pub: 'p', devs: [], perms: [], owner: false, last_seen: new Date(), created_at: new Date() }, extra || {}); srv.st._putAcct(a); return a; };
   const ctxOf = (a) => { const frames = []; const c = { uid: a.user_id, acct: a, ready: true, buckets: {}, frames, s: { close() {} } }; c.send = (f) => { frames.push(f); return true; }; c.err = (code, text) => c.send({ type: 'error', code, text });
     if (!srv.online.has(a.user_id)) srv.online.set(a.user_id, new Set()); srv.online.get(a.user_id).add(c); return c; };
@@ -25,7 +25,7 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   const a = ctxOf(A), b = ctxOf(B), o = ctxOf(O);
   // catalog: imported catalogs still get the boards and the extra items
   srv.setCatalog({ items: [{ id: 'pfp:old', k: 'pfp', n: 'Old', r: 'common', p: 3 }], boards: { 'old:x': { g: 'Old', n: 'X' } } });
-  ok('imported catalog keeps its own items and gets the extras', !!srv.item('pfp:old') && !!srv.item('avatar:football') && !!srv.item('title:adm-admin'));
+  ok('imported catalog keeps its own items and gets the extras', !!srv.item('pfp:old') && !!srv.item('pfp:x-galaxy') && !!srv.item('title:adm-admin'));
   ok('imported catalog gets missing boards (pulse, hub:gp)', !!srv.catalog.boards['pulse:standard'] && !!srv.catalog.boards['hub:gp'] && !!srv.catalog.boards['old:x']);
   // staff seed + paycheck
   await welcome(a); await welcome(b);
@@ -54,16 +54,7 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(b, { type: 'gameVote', game: 'Zoom', v: 1 }); v = last(b, 'votes'); ok('changing a vote moves it', v.totals.Zoom[0] === 2 && v.totals.Zoom[1] === 0, v);
   await send(b, { type: 'gameVote', game: 'Zoom', v: 0 }); v = last(b, 'votes'); ok('a vote can be taken back', v.totals.Zoom[0] === 1 && !v.mine.Zoom, v);
   await send(b, { type: 'gameVote', game: '<script>', v: 1 }); ok('bad game names refused', last(b, 'votes').ok === false);
-  // battle pass
-  wb.goons = 12; await send(b, { type: 'bpGet' }); let p = last(b, 'bp'); ok('pass is on', p.on && p.lv === 0 && !p.own, p);
-  await send(b, { type: 'bpClaim', lv: 1 }); ok('cannot claim without the pass', /Buy/.test(last(b, 'bp').err || ''));
-  await send(b, { type: 'bpBuy' }); p = last(b, 'bp'); ok('buying costs 10', p.own && wb.goons === 2, { p, g: wb.goons });
-  await send(b, { type: 'bpClaim', lv: 1 }); ok('level 1 not reached yet', /Play/.test(last(b, 'bp').err || ''));
-  wb.bp.min = 100; await send(b, { type: 'bpClaim', lv: 1 }); ok('claim level 1 gives the title', wb.owned['title:bp-baller'] === 1 && last(b, 'bp').claimed === 1);
-  await send(b, { type: 'bpClaim', lv: 10 }); ok('level 10 gives 15 tacos', wb.goons === 17, wb.goons);
-  await send(b, { type: 'bpClaim', lv: 10 }); ok('claims only once', wb.goons === 17);
-  await send(b, { type: 'ecoEquip', slot: 'title', id: 'title:bp-baller' }); ok('can wear a pass reward', wb.equip.title === 'title:bp-baller');
-  await send(a, { type: 'ecoBuy', id: 'avatar:football' }); ok('pass rewards are not sold', /Battle Pass/.test(last(a, 'error').text));
+  wb.goons = 17;
   // goon points
   await send(b, { type: 'gpResult', game: 'chess', res: 'win', opp: 1500 }); let g = last(b, 'gp'); ok('a win vs stronger raises a lot', g.delta > 25 && g.r > 1025 && g.rank === 'Veteran', g);
   await send(b, { type: 'gpResult', game: 'chess', res: 'win', opp: 1500 }); ok('too soon is refused', /soon/.test(last(b, 'gp').err || ''));
@@ -73,6 +64,6 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(b, { type: 'gpBoost', n: 2 }); g = last(b, 'gp'); ok('boost: 2 tacos = 10 points', g.delta === 10 && wb.goons === 15, { g, w: wb.goons });
   await send(b, { type: 'gpBoost', n: 19 }); ok('weekly boost cap', /more tacos/.test(last(b, 'gp').err || ''));
   await send(b, { type: 'lbBatch', items: [{ b: 'hub:gp', s: 99999 }] }); ok('players cannot write hub:gp', srv.lbGetValue(B.user_id, 'hub:gp') === g.r);
-  ok('welcome feats', ['votes', 'week', 'pass', 'gp', 'calIcs'].every((f) => cfg.feats.includes(f)), cfg.feats);
+  ok('welcome feats', ['votes', 'week', 'gp', 'calIcs'].every((f) => cfg.feats.includes(f)) && !cfg.feats.includes('pass'), cfg.feats);
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

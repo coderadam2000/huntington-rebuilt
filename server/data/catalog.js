@@ -87,17 +87,6 @@ const X = (k, name, r, o) => { const it = Object.assign({ id: k + ':' + name, k,
 // titles only admins can wear (worn while they are admins; 'adm')
 [['adm-admin', 'Admin'], ['adm-moderator', 'Moderator'], ['adm-staff', 'Taco Staff'], ['adm-guardian', 'Guardian']]
   .forEach(([n, label]) => X('title', n, 'secret', { n: label, p: 0, adm: 1, x: 'Admins only' }));
-// Battle Pass rewards ('bp' = the season), never sold: see data/pass.js
-const BP = (k, name, label, o) => X(k, name, 'epic', Object.assign({ n: label, p: 0, bp: 's1', x: 'Battle Pass: Sports' }, o));
-BP('title', 'bp-baller', 'Baller');
-BP('frame', 'bp-baseball', 'Baseball', { c: ['#ffffff', '#d62828'], st: 'double' });
-BP('banner', 'bp-bowling-lane', 'Bowling Lane', { c: ['#c8893e', '#f4d28a', '#7a4a1c'] });
-BP('pet', 'bp-helmet', 'Helmet', { e: '🪖' });
-BP('music', 'batterup', 'Batter Up');
-BP('bubble', 'bp-hockey-arena', 'Hockey Arena', { c: ['#e8f4ff', '#1d4ed8'] });
-BP('skin', 'bp-usa', 'USA Colors', { c: ['#b22234', '#3c3b6e'], pat: 'stripe', g: 'Games: Blocky Shooter' });
-BP('avatar', 'football', 'Football Player', { e: '🏈', g: 'Games: Blocky Shooter' });
-BP('pfp', 'bp-basketball', 'Basketball', { e: '🏀', c: ['#ff8c1a', '#7a3300'] });
 
 const prices = { crate: 6, giftMax: 20, chipsPerGoon: 100 };
 module.exports = { items, boards, prices, extra };

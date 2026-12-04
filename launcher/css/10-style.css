@@ -686,18 +686,7 @@ body.hubbonked{animation:hbonkshake .5s}
 .gvote span:hover { background: rgba(255,255,255,.12); color: #fff; }
 .gvote span.on { background: rgba(88,166,255,.22); color: #fff; } .gvote .gv-down.on { background: rgba(248,81,73,.22); }
 .gvote b { font-weight: 600; }
-/* Battle Pass and Goon Points (104-pass.js) */
-.bphead { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; margin-bottom: 8px; }
-.bphead h3 { margin: 0; } .bphead small { color: var(--dim); }
-.bplv b { font-size: 20px; } .bplv small { display: block; color: var(--dim); font-size: 12px; }
-.bpown { color: #4ade80; font-weight: 600; }
-.bpbar { height: 8px; border-radius: 99px; background: var(--raise); overflow: hidden; margin: 6px 0 12px; } .bpbar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #facc15); }
-.bprow { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-.bpcell { position: relative; background: var(--raise); border-radius: 10px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: .65; }
-.bpcell.reached, .bpcell.can, .bpcell.got { opacity: 1; } .bpcell.can { outline: 2px solid #facc15; } .bpcell.got { outline: 1px solid #4ade80; }
-.bpcell em { position: absolute; top: 4px; left: 8px; font-style: normal; font-size: 11px; color: var(--dim); }
-.bpic { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: rgba(255,255,255,.06); }
-.bpcell b { font-size: 13px; } .bpcell small { color: var(--dim); font-size: 11px; } .bpok { color: #4ade80; font-size: 12px; } .bplock { color: var(--dim); font-size: 12px; }
+/* Goon Points (104-gp.js) */
 .gpbox { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .gpbig { border: 3px solid; border-radius: 16px; padding: 14px 22px; text-align: center; min-width: 160px; }
 .gpbig b { display: block; font-size: 34px; } .gpbig span { font-weight: 700; } .gpbig small { display: block; color: var(--dim); }

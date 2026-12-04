@@ -228,9 +228,8 @@
       case 'gchat': emit('gchat', m); return;
       case 'stats': return rpcDone('stats', m);
       case 'calIcs': return rpcDone('cal:' + m.rid, m);
-      // likes on games, the Battle Pass, Goon Points, the weekly tacos (our server: handlers 45-perks, 48-pass, 55-gp)
+      // likes on games, Goon Points, the weekly tacos (our server: handlers 45-perks, 55-gp)
       case 'votes': if (m.totals) st.votes = m; emit('votes', m); return rpcDone('votes', m);
-      case 'bp': st.bp = m; emit('bp', m); return rpcDone('bp', m);
       case 'gp': st.gp = m; emit('gp', m); return rpcDone('gp', m);
       case 'week': return rpcDone('week', m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
       case 'song': return rpcDone('song', m);      // the game chat over a running game (launcher 097-gamechat.js)
@@ -851,18 +850,12 @@
     // its text. Sent only to a server that says it can (welcome feats), so an older server never sees an unknown request.
     // who the admins are (null on a server that does not say): { owner: [names], admins: [names] }
     staff: function () { return st.staff || null; },
-    // likes and dislikes on games, the Battle Pass, Goon Points, the weekly tacos: sent only to a server that has them (feats)
+    // likes and dislikes on games, Goon Points, the weekly tacos: sent only to a server that has them (feats)
     has: has,
     votes: {
       state: function () { return st.votes || null; },
       get: function () { return has('votes') ? rpc0({ type: 'votesGet' }, 'votes') : Promise.reject(new Error('server')); },
       vote: function (game, v) { return has('votes') ? rpc0({ type: 'gameVote', game: String(game || '').slice(0, 48), v: v }, 'votes') : Promise.reject(new Error('server')); }
-    },
-    pass: {
-      state: function () { return st.bp || null; },
-      get: function () { return has('pass') ? rpc0({ type: 'bpGet' }, 'bp') : Promise.reject(new Error('server')); },
-      buy: function () { return has('pass') ? rpc0({ type: 'bpBuy' }, 'bp') : Promise.reject(new Error('server')); },
-      claim: function (lv) { return has('pass') ? rpc0({ type: 'bpClaim', lv: lv }, 'bp') : Promise.reject(new Error('server')); }
     },
     gp: {
       state: function () { return st.gp || null; },

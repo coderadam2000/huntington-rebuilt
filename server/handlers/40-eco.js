@@ -23,7 +23,7 @@ module.exports = function (srv) {
   // ---- catalog (settings 'catalog' once imported, else the seed) ----
   let cat = null, byId = new Map();
   // An imported catalog (the old server's) replaces the seed, but boards it lacks and the items every server must have
-  // (CAT0.extra: Battle Pass rewards, admin titles, newer pictures) are added to it, so they reach the live server too.
+  // (CAT0.extra: admin titles, newer pictures) are added to it, so they reach the live server too.
   function setCatalog(c) {
     const items = (c.items || []).slice(), have = new Set(items.map((i) => i.id));
     for (const it of CAT0.extra) if (!have.has(it.id)) items.push(it);
@@ -112,7 +112,7 @@ module.exports = function (srv) {
     const it = srv.item(String(m.id || '')), w = await wallet(ctx.uid);
     if (!it) return ecoErr(ctx, 'not-for-sale', 'That is not in the shop.');
     if (it.ra) return ecoErr(ctx, 'not-for-sale', 'That title must be earned in play.');
-    if (it.adm || it.bp) return ecoErr(ctx, 'not-for-sale', it.adm ? 'Only admins can wear that.' : 'That comes from the Battle Pass.');
+    if (it.adm) return ecoErr(ctx, 'not-for-sale', 'Only admins can wear that.');
     if (!(it.p > 0)) return ecoErr(ctx, 'not-for-sale', 'That is not for sale.');
     if (owns(ctx.uid, w, it)) return ecoErr(ctx, 'owned', 'You already have that.');
     if (!isDev(ctx.uid)) {

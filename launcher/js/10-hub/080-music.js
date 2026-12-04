@@ -8,10 +8,7 @@ var TRACKS = {
   tidal: { bpm: 140, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]],   // E minor: i VI III VII
     lead: [12, -1, 15, -1, 19, 17, 15, -1, 12, -1, 10, 12, -1, 15, 14, -1] },
   nightdrive: { bpm: 100, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 7]],   // A minor: i VI III VII
-    lead: [7, -1, -1, 10, -1, 12, -1, -1, 15, -1, 14, -1, 12, -1, 10, -1] },
-  // 'batterup' (Battle Pass, Season 1: Sports): a ballpark organ, 126 bpm, C major, claps on 2 and 4 (an original tune)
-  batterup: { bpm: 126, root: 60, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]],   // C: I IV V I
-    lead: [0, -1, 4, -1, 7, -1, 12, -1, 11, 9, 7, -1, 9, -1, 7, -1] }
+    lead: [7, -1, -1, 10, -1, 12, -1, -1, 15, -1, 14, -1, 12, -1, 10, -1] }
 };
 function musFreq(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 function musTone(t, f, dur, type, vol, cut) {
@@ -35,11 +32,6 @@ function musBeat(tr, s, t) {
     if (i % 2 === 0) musTone(t, musFreq(r - 24 + ch[0]), sd * 1.8, 'sawtooth', 0.22, 600);
     musTone(t, musFreq(r + 12 + ch[i % 3] + (i % 6 > 2 ? 12 : 0)), sd * 0.9, 'square', 0.05, 2600);
     var l = T.lead[i]; if (l >= 0 && bar % 2 === 1) musTone(t, musFreq(r + l), sd * 1.8, 'triangle', 0.12, 5000);
-  } else if (tr === 'batterup') {
-    if (i % 8 === 0) musKick(t); if (i === 4 || i === 12) { musNoise(t, 0.09, 0.32, 1800); musNoise(t + 0.012, 0.07, 0.22, 2600); }
-    if (i % 4 === 0) ch.forEach(function (n) { musTone(t, musFreq(r + n), sd * 3.4, 'square', 0.03, 1800); musTone(t, musFreq(r + 12 + n), sd * 3.4, 'triangle', 0.035, 3000); });
-    if (i % 4 === 2) musTone(t, musFreq(r - 12 + ch[0]), sd * 1.5, 'triangle', 0.14, 700);
-    var lb = T.lead[i]; if (lb >= 0) musTone(t, musFreq(r + 12 + lb + (bar === 2 ? 2 : 0)), sd * 1.7, bar % 2 ? 'square' : 'triangle', bar % 2 ? 0.05 : 0.11, 4200);
   } else {
     if (i === 0 || i === 10) musKick(t); if (i === 4 || i === 12) musNoise(t, 0.22, 0.3, 1200); if (i % 2 === 1) musNoise(t, 0.04, 0.1, 8000);
     if (i % 8 === 0) ch.forEach(function (n) { musTone(t, musFreq(r + n), sd * 7.5, 'sawtooth', 0.045, 1400); });
