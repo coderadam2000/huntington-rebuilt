@@ -43,16 +43,17 @@ async function main(env) {
   const link = new Link(cfg);
   link.on('log', (t) => console.log('[link]', t));
   const srv = new Server({ link, db, cfg });
+  await srv.load();
   for (const f of fs.readdirSync(path.join(__dirname, 'handlers')).filter((x) => x.endsWith('.js')).sort()) require('./handlers/' + f)(srv);
   link.on('http', (req, res) => {
     const u = (req.url || '/').split('?')[0];
     const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
-    if (u === '/health') return json(200, { ok: true, up: Math.round((Date.now() - srv.started) / 1000), online: srv.online.size, links: link.counts });
+    if (u === '/health' || u === '/gv/health') return json(200, { ok: true, up: Math.round((Date.now() - srv.started) / 1000), online: srv.online.size, links: link.counts });
     if (u === '/info') return json(200, { archive: cfg.archiveId, pub: link.kp.pubHex, direct: cfg.directUrl || null, shards: cfg.shards, server: 'taco' });
     res.writeHead(404); res.end('not here');
   });
   await link.start();
-  for (const f of srv.hooks.start || []) await f();
+  for (const f of srv.hooks.start) await f();
   console.log(`[grapevine] ${cfg.archiveId} up, key ${link.kp.pubHex}`);
   const stop = async () => { console.log('[grapevine] stopping'); await link.stop(); await db.close(); process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);

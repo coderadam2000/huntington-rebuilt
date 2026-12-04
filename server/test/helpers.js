@@ -5,13 +5,15 @@ const { startBroker } = require('./broker');
 const keys = require('../lib/keys');
 const { load } = require('../lib/browserlibs');
 
+const UNIT_DB = process.env.TEST_DB_URL || 'postgres://postgres:x@127.0.0.1:55432/grapevine_unit';
 let port = 19400 + Math.floor(Math.random() * 400);
 async function stack(extraEnv) {
   const broker = await startBroker(port++);
   const dport = port++;
   const env = Object.assign({ GV_SEED: keys.randHex(32), GV_ARCHIVE_ID: 'gv-t-' + keys.randHex(4), GV_RELAYS: broker.url, GV_SHARDS: '1',
     GV_DIRECT_PORT: String(dport), GV_DIRECT_URL: `ws://127.0.0.1:${dport}/gv`, POW_BITS: '4',
-    DATABASE_URL: process.env.TEST_DB_URL || 'postgres://postgres:x@127.0.0.1:55432/grapevine_test' }, extraEnv || {});
+    DATABASE_URL: UNIT_DB }, extraEnv || {});
+  if (!(extraEnv && extraEnv.KEEP_DB)) { const { Client } = require('pg'); const c = new Client({ connectionString: env.DATABASE_URL }); await c.connect(); await c.query('DROP SCHEMA IF EXISTS grapevine CASCADE'); await c.end(); }
   const app = await require('../index').main(env);
   return { broker, app, env, close: async () => { await app.link.stop(); await app.db.close(); await broker.close(); } };
 }
