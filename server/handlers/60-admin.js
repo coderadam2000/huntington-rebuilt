@@ -166,6 +166,9 @@ module.exports = function (srv) {
     const m = mod(uid); m.mute = Date.now() + minutes * 60000; putMod(uid, m);
     srv.notice(uid, { kind: 'mute', text: 'You are muted for ' + mins(minutes) + (why ? ': ' + why : '.') });
   }
+  // effects, and the owner's blacklist for each admin: who that admin may not put them on (doc 'fxblock', admin uid -> { u: [uid] })
+  const FX_OPS = ['uwu', 'caps', 'backwards', 'mime', 'pirate', 'clown', 'nick', 'bonk', 'shame'];
+  const fxBlocked = (by, uid) => { const b = st.get('fxblock', by); return !!(b && b.u && b.u.includes(uid)); };
   srv.on('smod', (ctx, m) => {
     const op = String(m.op || ''), reply = (o) => ctx.send(Object.assign({ type: 'smod', op }, o));
     const need = ['tempban', 'ban', 'unban'].includes(op) ? ['ban'] : ['list', 'info'].includes(op) ? ['moderate', 'ban'] : ['moderate'];
@@ -179,6 +182,7 @@ module.exports = function (srv) {
     const a = st.byname(m.name); if (!a) return reply({ ok: false, err: 'No account called ' + String(m.name || '').slice(0, 30) + '.' });
     const uid = a.user_id, x = mod(uid), text = String(m.text || '').slice(0, 200);
     const minutes = Math.max(1, Math.min(Math.floor(Number(m.mins) || 10), 525600));
+    if (FX_OPS.includes(op) && fxBlocked(ctx.uid, uid)) return reply({ ok: false, err: 'The owner does not let you put effects on ' + a.name + '.' });
     const say = (t) => { if (m.announce) srv.announce(t); };
     switch (op) {
       case 'info': {
@@ -210,7 +214,15 @@ module.exports = function (srv) {
     const reply = (o) => ctx.send(Object.assign({ type: 'permsAdmin', all: srv.ALL_PERMS }, o));
     if (!ctx.acct.owner && !srv.can(ctx.uid, 'admins')) return reply({ ok: false, err: 'Only the owner can change admins.' });
     const op = String(m.op || 'list');
-    if (op !== 'list') {
+    if (op === 'fxblock') {
+      if (!ctx.acct.owner) return reply({ ok: false, err: 'Only the owner sets who an admin may not put effects on.' });
+      const a = st.byname(m.name); if (!a) return reply({ ok: false, err: 'No account called ' + String(m.name || '').slice(0, 30) + '.' });
+      const names = (Array.isArray(m.block) ? m.block : []).map((n) => String(n).trim()).filter(Boolean).slice(0, 200), u = [], bad = [];
+      for (const n of names) { const b = st.byname(n); if (b) { if (!u.includes(b.user_id)) u.push(b.user_id); } else bad.push(n.slice(0, 30)); }
+      if (bad.length) return reply({ ok: false, err: 'No account called ' + bad.join(', ') + '.' });
+      if (u.length) st.put('fxblock', a.user_id, { u }); else st.del('fxblock', a.user_id);
+      srv.audit(ctx.uid, 'effects blacklist', a.name, u.map((x) => st.nameOf(x)).join(','));
+    } else if (op !== 'list') {
       const a = st.byname(m.name); if (!a) return reply({ ok: false, err: 'No account called ' + String(m.name || '').slice(0, 30) + '.' });
       if (a.owner) return reply({ ok: false, err: 'The owner already has everything.' });
       let perms = op === 'remove' ? [] : op === 'add' ? (Array.isArray(m.perms) && m.perms.length ? m.perms : ['reports']) : (m.perms || []);
@@ -222,8 +234,9 @@ module.exports = function (srv) {
       srv.staffDirty && srv.staffDirty();
       await srv.pushEco(a.user_id);
     }
-    const list = Array.from(st.accts.values()).filter((a) => a.owner || (a.perms && a.perms.length)).map((a) => ({ name: a.name, owner: !!a.owner || undefined, perms: a.owner ? Object.keys(srv.ALL_PERMS) : a.perms }));
-    reply({ ok: true, list });
+    const list = Array.from(st.accts.values()).filter((a) => a.owner || (a.perms && a.perms.length)).map((a) => ({ name: a.name, owner: !!a.owner || undefined, perms: a.owner ? Object.keys(srv.ALL_PERMS) : a.perms,
+      fxBlock: a.owner ? undefined : ((st.get('fxblock', a.user_id) || {}).u || []).map((x) => st.nameOf(x)).filter(Boolean) }));
+    reply({ ok: true, list, owner: !!ctx.acct.owner });
   });
 
   // ---- one account at a glance ----

@@ -65,5 +65,20 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(b, { type: 'gpBoost', n: 19 }); ok('weekly boost cap', /more tacos/.test(last(b, 'gp').err || ''));
   await send(b, { type: 'lbBatch', items: [{ b: 'hub:gp', s: 99999 }] }); ok('players cannot write hub:gp', srv.lbGetValue(B.user_id, 'hub:gp') === g.r);
   ok('welcome feats', ['votes', 'week', 'gp', 'calIcs'].every((f) => cfg.feats.includes(f)) && !cfg.feats.includes('pass'), cfg.feats);
+  // effects: #effects room, and the owner's blacklist for each admin
+  A.perms = ['moderate'];
+  const fxLog = []; const sp = srv.serverPost; srv.serverPost = (id, t) => { fxLog.push(id); sp(id, t); };
+  await send(a, { type: 'smod', op: 'clown', name: 'Player2', mins: 5 });
+  ok('an effect posts in #effects, not #main', last(a, 'smod').ok && fxLog.includes('effects') && !fxLog.includes('main'), fxLog);
+  await send(a, { type: 'permsAdmin', op: 'fxblock', name: 'Clover', block: ['Player2'] });
+  ok('only the owner sets a blacklist', last(a, 'permsAdmin').ok === false);
+  await send(o, { type: 'permsAdmin', op: 'fxblock', name: 'Clover', block: ['Player2'] });
+  ok('owner sets it, list shows it', last(o, 'permsAdmin').ok && last(o, 'permsAdmin').list.find((x) => x.name === 'Clover').fxBlock.includes('Player2'), last(o, 'permsAdmin'));
+  for (const op of ['uwu', 'nick', 'bonk']) { await send(a, { type: 'smod', op, name: 'Player2', mins: 5, text: 'x' }); ok('blacklisted: ' + op + ' refused', last(a, 'smod').ok === false); }
+  await send(a, { type: 'smod', op: 'warn', name: 'Player2' }); ok('...a warning still works', last(a, 'smod').ok === true);
+  await send(o, { type: 'smod', op: 'uwu', name: 'Player2', mins: 5 }); ok('...the owner is not limited', last(o, 'smod').ok === true);
+  await send(o, { type: 'permsAdmin', op: 'fxblock', name: 'Clover', block: [] });
+  await send(a, { type: 'smod', op: 'uwu', name: 'Player2', mins: 5 }); ok('cleared blacklist: allowed again', last(a, 'smod').ok === true);
+  srv.serverPost = sp;
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

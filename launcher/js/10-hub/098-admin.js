@@ -57,7 +57,9 @@ function paAdmins(r) {
   box.innerHTML = r.list.map(function (a, i) {
     return '<div class="pacard"><b>' + profEsc(a.name) + '</b>' + (a.owner ? ' <span class="ptag role-owner">★ OWNER</span> <span class="pnote">has every power</span>' :
       '<div class="pagrid">' + keys.map(function (k) { return '<label title="' + profEsc(r.all[k]) + '"><input type="checkbox" data-pa-i="' + i + '" value="' + k + '"' + (a.perms.indexOf(k) >= 0 ? ' checked' : '') + '> ' + profEsc(r.all[k]) + '</label>'; }).join('') + '</div>' +
-      '<div class="prow"><button class="pb" data-padm="psave" data-i="' + i + '">Save powers</button><button class="pb ghost" data-padm="premove" data-i="' + i + '">No longer an admin</button></div>') + '</div>';
+      '<div class="prow"><button class="pb" data-padm="psave" data-i="' + i + '">Save powers</button><button class="pb ghost" data-padm="premove" data-i="' + i + '">No longer an admin</button></div>' +
+      // the owner's blacklist: people this admin may not put effects on (clown, uwu, rename, bonk, shame...)
+      (r.owner ? '<div class="prow"><input id="pa-fxb-' + i + '" maxlength="2000" style="flex:1" autocomplete="off" placeholder="No effects on: names, separated by commas" title="People this admin may not put effects on" value="' + profEsc((a.fxBlock || []).join(', ')) + '"><button class="pb" data-padm="pfxb" data-i="' + i + '">Save blacklist</button></div>' : '')) + '</div>';
   }).join('') + '<div class="prow"><input id="pa-newadmin" maxlength="40" placeholder="Make someone an admin: exact name" autocomplete="off"><button class="pb" data-padm="padd">Make admin (reports only, to start)</button></div>';
 }
 // ---- the progress editor: every number, switch and short text in a save, as fields ----
@@ -147,6 +149,12 @@ function paClick(d, t) {
     if (d.padm === 'premove' && !confirm(a.name + ' will no longer be an admin. Sure?')) return true;
     var perms = [].slice.call(document.querySelectorAll('[data-pa-i="' + d.i + '"]:checked')).map(function (x) { return x.value; });
     L.eco.permsAdmin(d.padm === 'psave' ? 'set' : 'remove', a.name, perms).then(function (r) { hubToast(r.ok ? 'Done.' : r.err); paAdmins(r.ok ? r : PA.admins); });
+    return true;
+  }
+  if (d.padm === 'pfxb') {
+    var b = PA.admins && PA.admins.list[+d.i], inp = document.getElementById('pa-fxb-' + d.i); if (!b || !inp) return true;
+    var names = inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    L.eco.permsAdmin('fxblock', b.name, null, names).then(function (r) { hubToast(r.ok ? (names.length ? b.name + ' cannot put effects on ' + names.length + (names.length === 1 ? ' person' : ' people') + ' now.' : b.name + ' can put effects on anyone again.') : r.err); if (r.ok) paAdmins(r); });
     return true;
   }
   if (d.padm === 'padd') { var who = (document.getElementById('pa-newadmin').value || '').trim(); if (!who) return true; L.eco.permsAdmin('add', who, ['reports']).then(function (r) { hubToast(r.ok ? who + ' is an admin now (reports only: tick more below).' : r.err); if (r.ok) paAdmins(r); }); return true; }
