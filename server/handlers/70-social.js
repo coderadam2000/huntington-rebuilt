@@ -31,11 +31,16 @@ module.exports = function (srv) {
 
   // ---- activity: what everyone is playing now ----
   const act = new Map();         // uid -> { game, code, gid, at }
+  // where in the launcher each session is (tab, idle, chat room, screen...): only for the admins' Info tab, kept in memory
   srv.on('activity', (ctx, m) => {
+    if (m.where && typeof m.where === 'object') { const w = {}; for (const k of ['tab', 'conv', 'scr', 'ua', 'rel', 'gameFor', 'lang', 'tz', 'net', 'mem', 'cpu', 'bat', 'vis']) if (m.where[k] != null) w[k] = String(m.where[k]).slice(0, k === 'ua' ? 200 : 60);
+      w.idle = !!m.where.idle; w.hidden = !!m.where.hidden; w.at = Date.now(); ctx.where = w; }
     if (!m.game) { act.delete(ctx.uid); return; }
     act.set(ctx.uid, { game: String(m.game).slice(0, 60), code: m.code ? String(m.code).slice(0, 20) : null, gid: m.gid ? String(m.gid).slice(0, 30) : null, at: Date.now() });
   }, { rate: 'soft' });
   srv.hook('gone', (ctx) => { if (!srv.isOnline(ctx.uid)) act.delete(ctx.uid); });
+  srv.actOf = (uid) => act.get(uid) || null;
+  srv.partiesNow = () => Array.from(parties.values()).map((p) => ({ game: p.game, code: p.code, n: p.n, max: p.max, pub: !!p.pub, host: st.nameOf(p.uid) }));
   srv.on('friendsActivity', (ctx) => {
     const list = [];
     for (const f of srv.friendsOf(ctx.uid)) { const a = act.get(f); if (a && Date.now() - a.at < 180000) list.push({ uid: f, game: a.game, code: a.code || undefined, gid: a.gid || undefined }); }

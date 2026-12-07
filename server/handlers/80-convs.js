@@ -20,6 +20,14 @@ module.exports = function (srv) {
   const myConvs = new Map();        // uid -> Set(convId)
   const cursors = (uid) => st.get('cursor', uid) || {};
 
+  // for the admins' Info tab: all from memory
+  srv.chatStats = () => {
+    const kinds = {}; let msgs = 0; const rooms = [];
+    for (const c of st.kind('conv').values()) { kinds[c.kind] = (kinds[c.kind] || 0) + 1; const n = seqs.get(c.id) || 0; msgs += n; if (c.kind === 'room' && !c.parentId) rooms.push({ name: c.name, members: Object.keys(c.members).length, msgs: n }); }
+    return { kinds, msgs, rooms: rooms.sort((x, y) => y.msgs - x.msgs).slice(0, 20) };
+  };
+  srv.convCountOf = (uid) => { const s = myConvs.get(uid); return s ? s.size : 0; };
+  srv.convName = (id) => { const c = conv(id); return c ? (c.kind === 'dm' ? 'a DM' : c.name) : ''; };
   function indexMember(c, uid, on) { let s = myConvs.get(uid); if (!s) myConvs.set(uid, (s = new Set())); if (on) s.add(c.id); else s.delete(c.id); }
   srv.hook('start', async () => {
     for (const r of await srv.db.all('SELECT conv_id, max(seq) AS s FROM grapevine.messages GROUP BY conv_id')) seqs.set(r.conv_id, Number(r.s));

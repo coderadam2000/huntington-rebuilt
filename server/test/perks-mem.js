@@ -80,5 +80,15 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(o, { type: 'permsAdmin', op: 'fxblock', name: 'Clover', block: [] });
   await send(a, { type: 'smod', op: 'uwu', name: 'Player2', mins: 5 }); ok('cleared blacklist: allowed again', last(a, 'smod').ok === true);
   srv.serverPost = sp;
+  // the admins' Info tab
+  await send(b, { type: 'activity', game: 'Sovereign', gid: 'sov', where: { tab: 'games', idle: false, scr: '1366x768', ua: 'x'.repeat(500) } });
+  await send(b, { type: 'adminInfo' }); ok('Info: players are refused', last(b, 'adminInfo').ok === false);
+  await send(o, { type: 'adminInfo' }); let inf = last(o, 'adminInfo');
+  const pb = inf && inf.people.find((p) => p.name === 'Player2');
+  ok('Info: owner sees people, what they play and where they are', inf.ok && pb && pb.game.name === 'Sovereign' && pb.sessions[0].where.scr === '1366x768' && pb.sessions[0].where.ua.length === 200, pb);
+  ok('Info: server numbers', inf.server.people.online >= 2 && inf.server.games.Sovereign === 1 && inf.server.mem.rss > 0, inf.server.people);
+  ok('Info: owner sees IPs', 'ip' in pb.sessions[0]);
+  A.perms = ['reports']; a.infoAt = 0; await send(a, { type: 'adminInfo' }); inf = last(a, 'adminInfo');
+  ok('Info: an admin sees it, without IPs', inf.ok && !('ip' in inf.people.find((p) => p.name === 'Player2').sessions[0]));
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

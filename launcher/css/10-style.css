@@ -694,3 +694,25 @@ body.hubbonked{animation:hbonkshake .5s}
 .gpranks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; } .gpranks span { background: var(--raise); border-radius: 8px; padding: 4px 10px; font-weight: 600; font-size: 13px; }
 .gpranks span.on { outline: 2px solid currentColor; } .gpranks small { color: var(--dim); font-weight: 400; margin-left: 4px; }
 .gprank { font-weight: 600; font-size: 12px; margin-left: 4px; }
+
+/* the admins' Info tab (105-info.js) */
+#view-info { padding: 10px 14px 40px; max-width: 1400px; margin: 0 auto; }
+#view-info h2 { margin: 4px 0 10px; } #view-info h3 { margin: 16px 0 8px; } #view-info h5 { margin: 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.inf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.inf-stat { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 9px 11px; display: flex; flex-direction: column; }
+.inf-stat b { font-size: 20px; font-weight: 900; color: var(--signal); } .inf-stat span { font-size: 12px; color: var(--dim); } .inf-stat i { font-style: normal; font-size: 11px; color: var(--dimmer); }
+.inf-p { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; margin-bottom: 6px; }
+.inf-p > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 9px 12px; cursor: pointer; list-style: none; }
+.inf-p > summary::-webkit-details-marker { display: none; } .inf-p[open] > summary { border-bottom: 1px solid var(--line); }
+.inf-name { font-weight: 900; min-width: 120px; } .inf-doing { flex: 1; min-width: 220px; } .inf-small { font-size: 12px; color: var(--dim); }
+.inf-tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--raise); color: var(--dim); white-space: nowrap; }
+.inf-tag.own, .inf-tag.adm { background: var(--signal); color: #111; font-weight: 800; } .inf-tag.bad { background: var(--danger); color: #fff; }
+.inf-tag.warn { background: #b8860b; color: #fff; } .inf-tag.fx { background: #7b4bd6; color: #fff; } .inf-tag.idle { background: #445; color: #ccd; }
+.inf-body { padding: 8px 12px 12px; }
+.inf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; } .inf-more { margin-top: 18px; }
+.inf-more > div { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 8px 12px; }
+.inf-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.inf-row span { color: var(--dim); } .inf-row b { text-align: right; font-weight: 600; word-break: break-word; }
+.inf-chip { display: inline-block; font-size: 12px; background: var(--raise); border-radius: 8px; padding: 3px 8px; margin: 0 4px 4px 0; }
+.inf-sess { display: flex; flex-direction: column; gap: 6px; } .inf-s { background: var(--raise); border-radius: 10px; padding: 7px 10px; font-size: 12px; line-height: 1.7; }
+.inf-kv { display: inline-block; margin-right: 12px; } .inf-kv i { font-style: normal; color: var(--dim); }

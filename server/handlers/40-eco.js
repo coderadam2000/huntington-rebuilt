@@ -65,6 +65,7 @@ module.exports = function (srv) {
     return w;
   }
   srv.wallet = wallet;
+  srv.walletLoaded = (uid) => wallets.get(uid) || null;   // no database read: the admins' Info tab
   function saveWallet(uid) {
     const w = wallets.get(uid); if (!w) return;
     const v = JSON.stringify(w);

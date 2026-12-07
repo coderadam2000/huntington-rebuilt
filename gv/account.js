@@ -531,6 +531,7 @@ const GVLink = (() => {
       case 'report': return rpcDone('report', m);
       case 'reports': if (m.ping) { emit('reports', m); return; } return rpcDone('reports', m);
       case 'dbOut': return rpcDone('dbOut', m);
+      case 'adminInfo': return rpcDone('adminInfo', m);
       case 'acctLook': return rpcDone('acctLook', m);
       case 'permsAdmin': return rpcDone('permsAdmin', m);
       case 'lbAdmin': return rpcDone('lbAdmin', m);
@@ -1190,7 +1191,7 @@ const GVLink = (() => {
       open: function (o) { if (st.ready) send({ type: 'partyOpen', game: o.game, code: String(o.code), n: o.n || 1, max: o.max || 10, pub: o.pub !== false, net: o.net || null, mode: o.mode || null }); },
       close: function (code) { if (st.ready) send({ type: 'partyClose', code: String(code) }); },
       list: function (net, game) { return st.ready ? rpc({ type: 'partyList', net: net || null, game: game || null }, 'parties') : Promise.reject(new Error('Not connected to Grapevine.')); },
-      activity: function (game, code, gid) { if (st.ready) send({ type: 'activity', game: game || null, code: code || null, gid: gid || null }); },
+      activity: function (game, code, gid, where) { if (st.ready) send({ type: 'activity', game: game || null, code: code || null, gid: gid || null, where: where || null }); },
       friends: function () { return st.ready ? rpc({ type: 'friendsActivity' }, 'factivity') : Promise.reject(new Error('Not connected to Grapevine.')); },
       // the Activity page: players per day, most played games, who is playing what right now (Grapevine 082-stats.js)
       stats: function () { return st.ready ? rpc0({ type: 'statsGet' }, 'stats') : Promise.reject(new Error('Not connected to Grapevine.')); },
@@ -1239,6 +1240,7 @@ const GVLink = (() => {
       mod: function (op, name, o) { o = o || {}; return st.ready ? rpc0({ type: 'smod', op: String(op), name: name ? String(name) : undefined, mins: o.mins, secs: o.secs, text: o.text ? String(o.text) : undefined, announce: !!o.announce }, 'smod') : Promise.reject(new Error('Not connected to Grapevine.')); },
       nickSet: function (nick) { return st.ready ? rpc0({ type: 'nickSet', nick: String(nick || '') }, 'nickSet').then(function (r) { delete st.cos[st.userId]; return r; }) : Promise.reject(new Error('Not connected to Grapevine.')); },
       tagSet: function (tag, on) { return st.ready ? rpc0({ type: 'tagSet', tag: tag, on: !!on }, 'tagSet').then(function (r) { delete st.cos[st.userId]; return r; }) : Promise.reject(new Error('Not connected to Grapevine.')); },
+      adminInfo: function () { return has('info') ? rpc0({ type: 'adminInfo' }, 'adminInfo') : Promise.reject(new Error('The server does not have the Info tab yet (it needs the next update).')); },
       dbOut: function () { return st.ready ? rpc0({ type: 'dbOut' }, 'dbOut') : Promise.reject(new Error('Not connected to Grapevine.')); },
       reportResolve: function (id, act, o) { o = o || {}; return st.ready ? rpc0({ type: 'reportAdmin', op: 'resolve', id: String(id), act: String(act || 'dismiss'), mins: o.mins || undefined, reason: o.reason ? String(o.reason).slice(0, 200) : null, note: o.note ? String(o.note).slice(0, 300) : null }, 'reports') : Promise.reject(new Error('Not connected to Grapevine.')); },
       reports: function (op, id, note) { return st.ready ? rpc0({ type: 'reportAdmin', op: op || 'list', id: id || null, note: note || null }, 'reports') : Promise.reject(new Error('Not connected to Grapevine.')); },

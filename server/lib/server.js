@@ -80,6 +80,7 @@ class Server {
 
   async _frame(ctx, m) {
     if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
+    ctx.lastAt = Date.now(); ctx.nFrames = (ctx.nFrames || 0) + 1;   // for the admins' Info tab
     if (m.type === 'hello') return this._hello(ctx, m);
     if (m.type === 'ping') { ctx.send({ type: 'pong' }); return; }
     if (m.type === 'pong') return;

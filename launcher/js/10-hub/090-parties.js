@@ -31,7 +31,7 @@ function partyActivity() {
   var g = typeof current !== 'undefined' && current && current.game;
   var gid = g ? Object.keys(INVITE_GAMES).filter(function (k) { return INVITE_GAMES[k] === g.dir; })[0] : null;
   var away = typeof hgIdle === 'function' && hgIdle();      // AFK for 30 minutes: still shown in the game, but no party code, so no multiplayer bonus
-  L.party.activity(g ? g.name.replace(/ [\d.]+$/, '') : null, g && gid === PARTY.lastGame && !away ? PARTY.lastCode : null, gid || null);
+  L.party.activity(g ? g.name.replace(/ [\d.]+$/, '') : null, g && gid === PARTY.lastGame && !away ? PARTY.lastCode : null, gid || null, typeof hgWhere === 'function' ? hgWhere() : null);
 }
 setInterval(partyActivity, 60000);
 function partyGameName(id) { var g = id === 'hub' ? null : inviteGame(id); return id === 'hub' ? 'Hub room' : g ? g.name.replace(/ [\d.]+$/, '') : id; }
