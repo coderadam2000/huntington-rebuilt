@@ -170,7 +170,7 @@ function paClick(d, t) {
 // ---- moderation (2026-11-16): serious tools, funny tools, and who is muted or banned right now ----
 var PA_MOD_FUN = [['clown', '🤡 Clown', 'A clown nose on their name and their messages'], ['uwu', '💕 UwU', 'Their messages come out uwu-ified'], ['caps', '📢 ALL CAPS', 'Everything they say is shouted'],
   ['backwards', '🔄 Backwards', 'Their messages come out backwards'], ['mime', '🤐 Mime', 'They can only mime'], ['pirate', '🏴‍☠️ Pirate', 'Arr, they talk like a pirate'],
-  ['nick', '🏷️ Rename', 'Their name becomes the text in the reason box for a while'], ['bonk', '🔨 Bonk', 'A big BONK on their screen and in #main'], ['shame', '🔔 Shame', 'The shame bell rings for them in #main']];
+  ['nick', '🏷️ Rename', 'Their name becomes the text in the reason box for a while'], ['bonk', '🔨 Bonk', 'A big BONK on their screen and in #effects'], ['shame', '🔔 Shame', 'The shame bell rings for them in #effects']];
 function paModHtml(H) {
   var mins = [[10, '10 minutes'], [60, '1 hour'], [360, '6 hours'], [1440, '1 day'], [4320, '3 days'], [10080, '7 days']];
   return '<h4>Moderation</h4><p class="pnote">Type their exact name. The reason is shown to them (and in #main when you tick the box). Saying the n-word bans by itself: 1 day, then 3 days, then 7, then for good (from the second time the Server says so in #main).</p>' +

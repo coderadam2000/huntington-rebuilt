@@ -568,6 +568,8 @@ setInterval(function () {
   if (document.hidden) return;
   var t = document.getElementById('tab-chat'), L = window.HGGrapevine, n = 0;
   try { var m = /^\((\d+)\)/.exec(document.getElementById('gvapp').contentDocument.title || ''); if (m) n = +m[1]; } catch (e) {}
+  // #effects (the server's posts about effects admins put on people) never counts
+  try { var fx = document.getElementById('gvapp').contentWindow.S.convs.get('effects'); if (fx && fx.unread) n = Math.max(0, n - fx.unread); } catch (e) {}
   if (L && L.me()) n += L.friends().incoming.length;
   var label = n ? 'Grapevine (' + (n > 99 ? '99+' : n) + ')' : 'Grapevine';
   if (t.textContent !== label) t.textContent = label;

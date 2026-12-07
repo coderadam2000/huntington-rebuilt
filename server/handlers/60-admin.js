@@ -100,6 +100,9 @@ module.exports = function (srv) {
     return t;
   };
   srv.announce = (text) => { if (srv.serverPost) srv.serverPost('main', text); };
+  // every effect an admin puts on someone (fun modes, renames, bonk, shame, and their end) goes to #effects, not #main;
+  // the launcher never counts that room as unread
+  srv.fxPost = (text) => { if (srv.serverPost) srv.serverPost('effects', text); };
 
   // ---- reports ----
   const reportsOpen = () => { let n = 0; for (const r of st.kind('report').values()) if (r.state === 'open') n++; return n; };
@@ -188,13 +191,13 @@ module.exports = function (srv) {
       case 'mute': mute(ctx, uid, minutes, text); say(a.name + ' is muted for ' + mins(minutes) + '.'); return reply({ ok: true });
       case 'slow': { const secs = Math.max(2, Math.min(Number(m.secs) || 10, 600)); x.slow = secs; x.slowUntil = Date.now() + minutes * 60000; putMod(uid, x); srv.notice(uid, { kind: 'slow', text: 'Slow mode: one message every ' + secs + ' seconds for ' + mins(minutes) + '.' }); return reply({ ok: true }); }
       case 'nick': x.nick = text ? { text: text.slice(0, 24), until: Date.now() + minutes * 60000 } : null; putMod(uid, x);
-        if (x.nick) srv.announce('For the next ' + mins(minutes) + ', ' + a.name + ' shall be known as "' + x.nick.text + '".');
+        if (x.nick) srv.fxPost('For the next ' + mins(minutes) + ', ' + a.name + ' shall be known as "' + x.nick.text + '".');
         return reply({ ok: true });
       case 'uwu': case 'caps': case 'backwards': case 'mime': case 'pirate': case 'clown':
         x.fx = x.fx || {}; x.fx[op] = Date.now() + minutes * 60000; putMod(uid, x);
-        srv.notice(uid, { kind: 'fun', text: MODE[op] + ' for ' + mins(minutes) + ': an admin made you ' + FUN[op] + '.' }); srv.announce(a.name + ' is ' + FUN[op] + ' for ' + mins(minutes) + '!'); return reply({ ok: true });
-      case 'bonk': case 'shame': srv.toUser(uid, { type: 'modFx', fx: op }); return reply({ ok: true });
-      case 'clear': x.fx = {}; x.mute = 0; x.slow = 0; x.slowUntil = 0; x.nick = null; putMod(uid, x); srv.notice(uid, { kind: 'clear', text: 'You are back to normal now.' }); say(a.name + ' is back to normal now.'); return reply({ ok: true });
+        srv.notice(uid, { kind: 'fun', text: MODE[op] + ' for ' + mins(minutes) + ': an admin made you ' + FUN[op] + '.' }); srv.fxPost(a.name + ' is ' + FUN[op] + ' for ' + mins(minutes) + '!'); return reply({ ok: true });
+      case 'bonk': case 'shame': srv.toUser(uid, { type: 'modFx', fx: op }); srv.fxPost(op === 'bonk' ? '🔨 BONK! ' + a.name + ' got bonked.' : '🔔 Shame! Shame! The shame bell rings for ' + a.name + '.'); return reply({ ok: true });
+      case 'clear': { const had = Object.values(x.fx || {}).some((t) => t > Date.now()) || !!(x.nick && (!x.nick.until || x.nick.until > Date.now())); x.fx = {}; x.mute = 0; x.slow = 0; x.slowUntil = 0; x.nick = null; putMod(uid, x); srv.notice(uid, { kind: 'clear', text: 'You are back to normal now.' }); say(a.name + ' is back to normal now.'); if (had) srv.fxPost(a.name + ' is back to normal now.'); return reply({ ok: true }); }
       case 'tempban': { const t = srv.banAccount(uid, minutes, text, ctx.uid); say(a.name + ' is ' + t); return reply({ ok: true }); }
       case 'ban': { const t = srv.banAccount(uid, 0, text, ctx.uid); say(a.name + ' is ' + t); return reply({ ok: true }); }
       case 'unban': srv.unbanAccount(uid); srv.audit(ctx.uid, 'unban', a.name, ''); return reply({ ok: true });

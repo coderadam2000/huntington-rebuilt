@@ -4,7 +4,8 @@
 // messages of each conversation are kept in memory after the first look, so opening a room costs no database read.
 const crypto = require('crypto');
 
-const OFFICIAL = [['announcements', '#announcements'], ['main', '#main'], ['mp-codes', '#mp-codes'], ['music', '#music'], ['bugs', '#bugs']];
+const OFFICIAL = [['announcements', '#announcements'], ['main', '#main'], ['mp-codes', '#mp-codes'], ['music', '#music'], ['bugs', '#bugs'], ['effects', '#effects']];
+const SERVER_ONLY = ['announcements', 'effects'];   // only the server (and admins) post here; #effects gets every effect an admin puts on someone
 const CAPS = ['post', 'invite', 'subrooms', 'rename', 'freeze', 'unfrozen', 'moderate', 'roles', 'assign', 'privacy'];
 const KEEP = 150, BACKLOG = 100;
 const newId = (p) => p + '-' + crypto.randomBytes(5).toString('hex');
@@ -23,7 +24,7 @@ module.exports = function (srv) {
   srv.hook('start', async () => {
     for (const r of await srv.db.all('SELECT conv_id, max(seq) AS s FROM grapevine.messages GROUP BY conv_id')) seqs.set(r.conv_id, Number(r.s));
     for (const c of st.kind('conv').values()) for (const u of Object.keys(c.members)) indexMember(c, u, true);
-    for (const [id, name] of OFFICIAL) if (!conv(id)) save({ id, kind: 'room', name, official: true, created: Date.now(), members: {}, bans: [], roles: [], perms: { member: { post: id !== 'announcements' } }, overrides: {} });
+    for (const [id, name] of OFFICIAL) if (!conv(id)) save({ id, kind: 'room', name, official: true, created: Date.now(), members: {}, bans: [], roles: [], perms: { member: { post: !SERVER_ONLY.includes(id) } }, overrides: {} });
     // every account is in the official rooms
     for (const a of st.accts.values()) joinOfficial(a.user_id);
     dailyWipeTimer();
@@ -65,7 +66,7 @@ module.exports = function (srv) {
     for (const rid of (m && m.roles) || []) { const x = o[rid]; if (x && x[what] === true) anyT = true; if (x && x[what] === false) anyF = true; }
     return anyT ? true : anyF ? false : base;
   }
-  const canPost = (c, uid) => (c.id === 'announcements' ? srv.isAdmin(uid) : can(c, uid, 'post') && overrideAllows(c, uid, 'post'));
+  const canPost = (c, uid) => (SERVER_ONLY.includes(c.id) ? srv.isAdmin(uid) : can(c, uid, 'post') && overrideAllows(c, uid, 'post'));
 
   // ---- snapshots ----
   function memberList(c) {
@@ -168,7 +169,7 @@ module.exports = function (srv) {
     const mm = c.members[ctx.uid];
     if (mm && mm.silencedUntil && mm.silencedUntil > Date.now()) return ctx.err('silenced', 'You are silenced in this room for now.', { msgId, convId: c.id });
     const muted = srv.mutedText(ctx.uid); if (muted) return ctx.err('silenced', muted, { msgId, convId: c.id });
-    if (!canPost(c, ctx.uid)) return ctx.err('frozen', c.id === 'announcements' ? 'Only the server posts announcements.' : 'You cannot post here.', { msgId, convId: c.id });
+    if (!canPost(c, ctx.uid)) return ctx.err('frozen', SERVER_ONLY.includes(c.id) ? 'Only the server posts here.' : 'You cannot post here.', { msgId, convId: c.id });
     const now = Date.now(), slow = srv.slowSecs(ctx.uid);
     if (slow && ctx.chatAt && now - ctx.chatAt < slow * 1000) return ctx.err('slow', 'Slow mode: one message every ' + slow + ' seconds.', { msgId, wait: slow * 1000 - (now - ctx.chatAt) });
     if (kind === 'text') {

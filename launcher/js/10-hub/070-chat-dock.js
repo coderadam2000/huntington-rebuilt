@@ -51,7 +51,7 @@ function dockPaint(scroll) {
 }
 function dockBadge() {
   var api = chatApi(), b = document.getElementById('dk-btn'); if (!b) return;
-  var n = 0; if (api) api.convs().forEach(function (c) { if (!(DOCK.open && c.id === DOCK.cur)) n += c.unread || 0; });
+  var n = 0; if (api) api.convs().forEach(function (c) { if (!(DOCK.open && c.id === DOCK.cur) && c.id !== 'effects') n += c.unread || 0; });
   setHtml(b, '💬 Chat' + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : ''));
 }
 function dockSend(text) {
