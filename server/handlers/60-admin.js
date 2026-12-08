@@ -158,6 +158,21 @@ module.exports = function (srv) {
     ctx.send(Object.assign({ type: 'reports' }, reportList()));
   });
 
+  // ---- 2026-12-08: powers split up. Every admin keeps what they could do before, once: any admin could use the whole chat
+  // console, run every room and see the Info tab; 'moderate' gave the fun effects, 'ban' gave forever bans, 'goons' gave chips.
+  // After this the owner turns each off by hand. (flag 'permsV2' so it never runs twice and never undoes the owner's choices)
+  srv.hook('start', () => {
+    if (st.get('flag', 'permsV2')) return;
+    const ANY = ['permaban', 'announce', 'inspect', 'peek', 'firehose', 'rooms', 'roomboss', 'wipe', 'invites', 'info'];
+    for (const a of st.accts.values()) {
+      if (a.owner || !Array.isArray(a.perms) || !a.perms.length) continue;
+      const add = ANY.slice(); if (a.perms.includes('moderate')) add.push('effects'); if (a.perms.includes('goons')) add.push('chips');
+      const perms = Array.from(new Set(a.perms.concat(add)));
+      if (perms.length !== a.perms.length) { st.setAcct(a.user_id, { perms }); srv.audit(null, 'perms kept', a.name, perms.join(',')); }
+    }
+    st.put('flag', 'permsV2', { at: Date.now() });
+  });
+
   // ---- each admin's limits, set by the owner (doc 'adminlim', uid -> { ban: most minutes, tacos: most a day }); none = no limit ----
   srv.adminLim = (uid) => { const a = st.acct(uid); if (!a || a.owner || srv.cfg.admins.includes(uid)) return {}; return st.get('adminlim', uid) || {}; };
   // the longest mute or ban this admin may give: null = fine, else the refusal
@@ -226,7 +241,7 @@ module.exports = function (srv) {
 
   // ---- admin permissions (owner, or perm 'admins') ----
   srv.on('permsAdmin', async (ctx, m) => {
-    const reply = (o) => ctx.send(Object.assign({ type: 'permsAdmin', all: srv.ALL_PERMS }, o));
+    const reply = (o) => ctx.send(Object.assign({ type: 'permsAdmin', all: srv.ALL_PERMS, help: srv.PERM_HELP }, o));
     if (!ctx.acct.owner && !srv.can(ctx.uid, 'admins')) return reply({ ok: false, err: 'Only the owner can change admins.' });
     const op = String(m.op || 'list');
     if (op === 'fxblock') {

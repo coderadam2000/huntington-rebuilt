@@ -110,5 +110,16 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(a, { type: 'permsAdmin', op: 'set', name: 'Clover', perms: ['reports', 'ban'] }); ok('...nor change themselves', last(a, 'permsAdmin').ok === false);
   B.perms = ['reports', 'wipe']; await send(a, { type: 'permsAdmin', op: 'set', name: 'Player2', perms: [] }); ok('...and powers they lack stay', B.perms.includes('wipe') && !B.perms.includes('reports'), B.perms);
   B.perms = []; A.perms = [];
+  // 2026-12-08: admins keep what they had when the powers were split (once, never twice)
+  const mig = srv.hooks.start.find((f) => /permsV2/.test(String(f)));
+  srv.st.del('flag', 'permsV2'); A.perms = ['moderate', 'goons']; B.perms = [];
+  await mig();
+  ok('migration: an old admin keeps the console, rooms, Info, forever bans', ['permaban', 'firehose', 'roomboss', 'peek', 'inspect', 'wipe', 'invites', 'announce', 'rooms', 'info'].every((p) => A.perms.includes(p)), A.perms);
+  ok('migration: moderate keeps effects, goons keeps chips', A.perms.includes('effects') && A.perms.includes('chips'));
+  ok('migration: players get nothing', B.perms.length === 0);
+  A.perms = ['reports']; await mig(); ok('migration runs only once', A.perms.join() === 'reports', A.perms);
+  await send(o, { type: 'permsAdmin', op: 'list' }); const hl = last(o, 'permsAdmin');
+  ok('every power has a description', Object.keys(hl.all).every((k) => hl.help[k] && hl.help[k].length > 40), Object.keys(hl.all).filter((k) => !hl.help[k]));
+  A.perms = [];
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -12,6 +12,32 @@ const ALL_PERMS = {
   invites: 'Make and remove invite codes', titles: 'Give and take items and titles', goons: 'Give or take tacos (up to their limit)', chips: 'Give or take casino chips',
   accounts: 'Look up an account', progress: 'Read and change game saves', leaderboards: 'Freeze and clear leaderboard places', shop: 'Shop',
   info: 'Info tab (who is online and every number)', dbuse: 'Database use', admins: 'Change other admins (never past their own powers)' };
+// what each power lets an admin do, exactly: shown when the owner hovers over it in the Admins list
+const PERM_HELP = {
+  reports: 'Opens the Reports inbox: reads every report players send (about a player, a message, a bug), with the reported message text, and closes, reopens or adds notes to them. Acting on a report (warn, mute, ban) still needs those powers too. They also get a ping when a new report comes in.',
+  moderate: 'Warns someone (they see the reason, and warnings add up on their record), mutes them so they cannot chat for a while, puts them on slow mode (one message every few seconds), clears their warnings, and lifts mutes and slow mode. In chat rooms (#main included) it deletes any message, and silences, kicks or bans people from a room, outranking every room role (not the room\'s owner). Mutes are capped by their "Longest mute or ban" limit.',
+  effects: 'The fun tools: Clown, UwU, ALL CAPS, Backwards, Mime, Pirate (their chat messages get changed for a while), Rename (a different name shows for a while), Bonk and Shame (a big animation on their screen). Each one is posted in #effects. Never works on the people in this admin\'s "No effects on" blacklist. Can lift effects, but not mutes.',
+  ban: 'Bans an account for a set time (it cannot sign in until then, on any device) and unbans people. Never forever: that is "Ban forever". Capped by their "Longest mute or ban" limit.',
+  permaban: 'Bans an account for good, and device bans: every Chromebook or computer that account used is blocked too, so new accounts made on it are stopped. Also allows timed bans and unbanning. The strongest moderation power.',
+  announce: 'Posts as the Server in #announcements (everyone sees it, nobody else can post there) and in #effects, and posts in those two rooms from the chat app.',
+  inspect: 'The chat app\'s admin console: server numbers (accounts, messages, online), the hourly chart, the list of every room and every account, searching all messages, and "whois" (when an account was made, how many messages it sent, if it is banned or an admin).',
+  peek: 'Reads the recent history of any conversation without joining it: private rooms, group chats and direct messages between other players included. The players are not told.',
+  firehose: 'Turns on a live feed of every message sent anywhere on Grapevine, as it is sent: private rooms, group chats and direct messages included. The players are not told. The most private power: think before giving it.',
+  rooms: 'Freezes any chat room (nobody can post until it is unfrozen) and renames any room, from the chat console.',
+  roomboss: 'Acts as the owner of every chat room: joins private rooms without an invite, deletes rooms, changes their settings, roles and permissions, kicks and bans people from rooms, and always outranks everyone in them.',
+  wipe: 'Deletes every message ever sent in one chat room, for good, for everyone. It cannot be undone.',
+  invites: 'Makes invite codes (with a number of uses and a note) and deletes them, and sees the list of codes.',
+  titles: 'Gives any shop item or title to an account, or takes it away (it is unequipped too), and makes custom titles (any text, 2 to 24 characters) for someone. Free: no tacos are spent.',
+  goons: 'Gives tacos to an account, or takes them away (a negative number), up to 1,000,000 at a time. Capped by their "Most tacos a day" limit, counting tacos given and taken.',
+  chips: 'Gives casino chips to an account, or takes them away. No daily limit.',
+  accounts: 'Looks up any account: when it was made and last seen, tacos, chips, items, achievements, the last taco changes, which game saves it has (and how big), its leaderboard places and its save backups.',
+  progress: 'Reads any account\'s game saves and changes them (the progress editor: levels, numbers, unlocks; one button finishes all of Last Light), and puts back an older backup of a save ("Look up an account" can put back backups too). A change goes into their account and onto their devices.',
+  leaderboards: 'Freezes an account\'s places on a game\'s leaderboards (their scores stop counting), lets them count again, or removes their places.',
+  shop: 'Reserved for the shop tools: nothing uses it right now.',
+  info: 'The Info tab: everyone online and what each is doing (game, party code, tab, chat room, idle), their account, tacos and moderation record, each window\'s device, browser, screen and network, and the server\'s numbers. IP addresses are shown to the owner only.',
+  dbuse: 'The Server page\'s database use: how many MB an hour the server reads from the database, and which reads cost the most.',
+  admins: 'Opens the Admins list and changes other admins: makes someone an admin, ticks powers on or off, and removes admins. Never themselves, never someone else with this power, never a power they do not have, and never the limits or blacklists (those are the owner\'s only). Also "promote" in the chat console.',
+};
 const REFUND = { 'color:rainbow': 20, 'perk:customtitle': 30 };   // retired items: paid back when a wallet loads
 const SLOTS = ['pfp', 'frame', 'pet', 'bubble', 'banner', 'title', 'skin', 'avatar', 'music'];
 const RARW = { common: 50, uncommon: 28, rare: 14, epic: 6, legendary: 2 };
@@ -24,7 +50,7 @@ const weekOf = (d) => { const t = new Date((d || dayOf()) + 'T12:00:00Z'); t.set
 
 module.exports = function (srv) {
   const st = srv.st;
-  srv.ALL_PERMS = ALL_PERMS; srv.dayOf = dayOf; srv.prevDay = prevDay; srv.weekOf = weekOf;
+  srv.ALL_PERMS = ALL_PERMS; srv.PERM_HELP = PERM_HELP; srv.dayOf = dayOf; srv.prevDay = prevDay; srv.weekOf = weekOf;
   srv.playHooks = [];   // f(uid, wallet, game, day): one active minute of play (the AFK rule already applied)
   // ---- catalog (settings 'catalog' once imported, else the seed) ----
   let cat = null, byId = new Map();

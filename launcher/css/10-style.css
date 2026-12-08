@@ -717,3 +717,4 @@ body.hubbonked{animation:hbonkshake .5s}
 .inf-sess { display: flex; flex-direction: column; gap: 6px; } .inf-s { background: var(--raise); border-radius: 10px; padding: 7px 10px; font-size: 12px; line-height: 1.7; }
 .inf-kv { display: inline-block; margin-right: 12px; } .inf-kv i { font-style: normal; color: var(--dim); }
 .pagroup { margin: 8px 0 2px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.paperm { cursor: help; }
