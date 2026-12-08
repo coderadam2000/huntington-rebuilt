@@ -127,5 +127,26 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(o, { type: 'smod', op: 'tempban', name: 'Player2', mins: 600 }); ok('owner: limits never apply', last(o, 'smod').ok === true);
   await send(o, { type: 'smod', op: 'unban', name: 'Player2' }); srv.st.del('fxblock', O.user_id); srv.st.del('adminlim', O.user_id);
   ok('owner: every power', Object.keys(srv.ALL_PERMS).every((p) => srv.can(O.user_id, p)));
+  // acting on reports: a long list, each action needing its power; the name can be fixed by the admin
+  const rep = async (kind, extra) => { await send(b, Object.assign({ type: 'report', kind, why: 'other', text: 'something bad happened here' }, extra)); return Array.from(srv.st.kind('report').values()).sort((x, y) => y.at - x.at)[0]; };
+  const res = async (c, id, act, o) => { c.frames.length = 0; await send(c, Object.assign({ type: 'reportAdmin', op: 'resolve', id, act }, o || {})); return last(c, 'reports'); };
+  let rp = await rep('bug', {});
+  A.perms = ['reports'];
+  await send(a, { type: 'reportAdmin', op: 'list' }); const al = last(a, 'reports');
+  ok('reports list sends the actions', al.acts && al.acts.length >= 30, al.acts && al.acts.length);
+  let rr = await res(a, rp.id, 'warn', { name: 'Clover' }); ok('reports-only: cannot warn', rr.ok === false);
+  rr = await res(a, rp.id, 'escalate'); ok('reports-only: escalate keeps it open', rr.ok && srv.st.get('report', rp.id).state === 'open' && srv.st.get('report', rp.id).escalated);
+  rr = await res(a, rp.id, 'ask'); ok('ask needs a note', rr.ok === false);
+  rr = await res(a, rp.id, 'thanks'); ok('thanks closes it', rr.ok && srv.st.get('report', rp.id).state === 'closed');
+  rp = await rep('player', { who: 'Clovr' });
+  rr = await res(o, rp.id, 'mute60'); ok('misspelled name: told to fix it', rr.ok === false && /Fix the name/.test(rr.err), rr);
+  const C = mk('d'.repeat(64), 'Clovr2'); rr = await res(o, rp.id, 'mute60', { name: 'Clovr2' });
+  ok('owner mutes with the fixed name', rr.ok && srv.modOf(C.user_id).mute > Date.now(), rr);
+  rp = await rep('bug', {}); A.perms = ['reports', 'effects']; srv.st.put('fxblock', A.user_id, { u: [C.user_id] });
+  rr = await res(a, rp.id, 'clown', { name: 'Clovr2' }); ok('report actions respect the blacklist', rr.ok === false, rr);
+  srv.st.del('fxblock', A.user_id); A.perms = ['reports', 'ban']; srv.st.put('adminlim', A.user_id, { ban: 60 });
+  rr = await res(a, rp.id, 'tempban1440', { name: 'Clovr2' }); ok('report actions respect the ban limit', rr.ok === false && /at most/.test(rr.err), rr);
+  rr = await res(a, rp.id, 'ban', { name: 'Clovr2' }); ok('ban forever needs its power', rr.ok === false);
+  srv.st.del('adminlim', A.user_id); A.perms = [];
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

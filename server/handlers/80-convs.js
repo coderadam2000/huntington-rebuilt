@@ -133,6 +133,13 @@ module.exports = function (srv) {
     kind: r.kind, replyTo: r.reply_to || null, reactions: r.reactions || undefined, edited: r.edited || undefined, deleted: r.deleted || undefined });
   function remember(c, m) { const r = recent.get(c.id); if (r) { r.push(m); if (r.length > KEEP) byMsg.delete(r.shift().msgId); } byMsg.set(m.msgId, m); }
   srv.findMessage = (id) => byMsg.get(id) || null;
+  // deletes one message for everyone (the console's tombstone, and acting on a report); false = too old to find
+  srv.tombstone = (id) => {
+    const x = byMsg.get(id); if (!x) return false; const c = conv(x.convId); x.deleted = true; x.text = '';
+    st.write("UPDATE grapevine.messages SET deleted = true, text = '' WHERE msg_id = $1", [x.msgId]);
+    if (c) for (const u of Object.keys(c.members)) srv.toUser(u, { type: 'del', convId: c.id, targetId: x.msgId });
+    return true;
+  };
   function store(c, m) {
     st.write(`INSERT INTO grapevine.messages (conv_id, seq, msg_id, user_id, name, text, kind, reply_to, ts) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING`,
       [c.id, m.seq, m.msgId, m.userId, m.displayName, m.text, m.kind, m.replyTo, m.ts]);
@@ -492,7 +499,7 @@ module.exports = function (srv) {
       case 'announce': { const c = conv(m.convId || 'announcements'); if (!c) return; srv.serverPost(c.id, String(m.text || '').slice(0, 4000)); return ctx.send({ type: 'ok', op }); }
       case 'freeze': { const c = conv(m.convId); if (!c) return; c.frozen = !!m.on; save(c); pushConv(c); return ctx.send({ type: 'ok', op }); }
       case 'rename': { const c = conv(m.convId); if (!c || c.kind === 'dm') return; c.name = String(m.name || '').slice(0, 40) || c.name; save(c); pushConv(c); pushRooms(); return ctx.send({ type: 'ok', op }); }
-      case 'tombstone': { const x = byMsg.get(String(m.targetId || '')); if (!x) return ctx.err('refused', 'That message is too old to find.'); const c = conv(x.convId); x.deleted = true; x.text = ''; st.write("UPDATE grapevine.messages SET deleted = true, text = '' WHERE msg_id = $1", [x.msgId]); if (c) for (const u of Object.keys(c.members)) srv.toUser(u, { type: 'del', convId: c.id, targetId: x.msgId }); return ctx.send({ type: 'ok', op }); }
+      case 'tombstone': { if (!srv.tombstone(String(m.targetId || ''))) return ctx.err('refused', 'That message is too old to find.'); return ctx.send({ type: 'ok', op }); }
       case 'clearConv': {
         const c = conv(m.convId); if (!c) return;
         const r = await srv.db.q('DELETE FROM grapevine.messages WHERE conv_id = $1', [c.id]);

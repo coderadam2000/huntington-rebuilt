@@ -124,31 +124,50 @@ function admRepPaint() {
   var list = m.list.filter(function (r) { return f === 'all' || (f === 'open' ? r.state === 'open' : r.state !== 'open'); });
   l.className = '';
   l.innerHTML = list.length ? list.map(function (r) {
-    var acts = ADM_ACTS.filter(function (a) { return (!a[2] || admH(a[2])) && (a[0] === 'dismiss' || (r.who && r.who.u)); });
+    var acts = admRepActs(r);
     return '<div class="rp-item' + (r.state === 'open' ? '' : ' closed') + '" data-rid="' + r.id + '"><div class="rp-top"><b>' + (KIND[r.kind] || r.kind) + '</b> <span class="rp-tag">' + repEsc(r.whyText || r.why) + '</span>' +
       (r.who ? ' about <b>' + repEsc(r.who.n) + '</b>' + (r.who.u ? ' <button class="rp-link" data-adm-who="' + repEsc(r.who.n) + '">look up</button>' : ' <span class="rp-dim">(no such account)</span>') + (r.times > 1 ? ' <span class="rp-tag hot">' + r.times + ' reports</span>' : '') + (r.warns ? ' <span class="rp-tag hot">' + r.warns + ' warning' + (r.warns === 1 ? '' : 's') + '</span>' : '') : '') +
       (r.game ? ' in <i>' + repEsc(r.game) + '</i>' : '') + '<span class="rp-when">' + hgTime(r.at) + ' by ' + repEsc(r.by.n) + '</span></div>' +
       (r.msg ? '<div class="rp-quote">' + repEsc(r.msg.text) + '</div>' : '') + (r.text ? '<div class="rp-text">' + repEsc(r.text) + '</div>' : '') +
       (r.note ? '<div class="rp-note">Admin note: ' + repEsc(r.note) + '</div>' : '') +
+      (r.escalated ? '<div class="rp-note">⬆️ Sent to the owner by ' + repEsc(r.escalated.by) + ', ' + hgTime(r.escalated.at) + '</div>' : '') +
+      (r.log && r.log.length ? '<div class="rp-dim">' + r.log.map(function (x) { return repEsc(x.by) + ': ' + repEsc(x.did) + ' (' + hgTime(x.at) + ')'; }).join('<br>') + '</div>' : '') +
       (r.state === 'open'
-        ? '<div class="adm-resolve"><select class="adm-act">' + acts.map(function (a) { return '<option value="' + a[0] + '">' + a[1] + '</option>'; }).join('') + '</select>' +
+        ? '<div class="adm-resolve"><div class="prow"><select class="adm-act">' + admRepOptions(acts) + '</select>' +
+          '<input class="adm-who" maxlength="64" list="adm-names" placeholder="Who to act on (their exact name)" value="' + repEsc(r.who ? r.who.n : '') + '" title="The account the action is for. Filled in from the report: fix it if the reporter spelled it wrong, or type a name for a bug or other report."></div>' +
           '<input class="adm-reason" maxlength="200" placeholder="Reason they see (default: ' + repEsc(r.whyText || 'breaking the rules') + ')">' +
           '<textarea class="adm-note" maxlength="300" rows="2" placeholder="Note to ' + repEsc(r.by.n) + ' (optional, they see it)"></textarea>' +
           '<div class="prow"><button class="pb" data-adm-send="' + r.id + '">Send</button><button class="pb ghost" data-rpa="note" data-id="' + r.id + '">Note for admins</button></div></div>'
         : '<div class="rp-acts"><span class="rp-dim">' + (r.did ? repEsc(r.did[0].toUpperCase() + r.did.slice(1)) : 'Handled') + (r.closedBy ? ' by ' + repEsc(r.closedBy) : '') + (r.closedAt ? ', ' + hgTime(r.closedAt) : '') + '</span>' +
           (r.reply ? ' <span class="rp-note">Told the reporter: ' + repEsc(r.reply) + '</span>' : '') + ' <button class="rp-btn small ghost" data-rpa="reopen" data-id="' + r.id + '">Reopen</button></div>') +
       '</div>';
-  }).join('') : '<p class="rp-dim">' + (f === 'open' ? 'No open reports. Nice and quiet.' : 'Nothing here.') + '</p>';
+  }).join('') + '<datalist id="adm-names">' + (typeof reportNames === 'function' ? reportNames() : []).map(function (n) { return '<option value="' + repEsc(n) + '">'; }).join('') + '</datalist>' : '<p class="rp-dim">' + (f === 'open' ? 'No open reports. Nice and quiet.' : 'Nothing here.') + '</p>';
+}
+// the actions on a report: the server's list (each with the powers it needs), grouped; an older server sends none, so the old list
+var ADM_REP_GROUPS = [['Close or follow up', /^(dismiss|handled|thanks|ask|escalate|reward)$/], ['The message', /^del/], ['Warn, mute, slow', /^(warn$|mute|slow)/],
+  ['Fun effects', /^(clown|uwu|caps|backwards|mime|pirate|bonk|shame)$/], ['Tacos and leaderboards', /^(fine|lbfreeze)/], ['Bans', /^(tempban|ban)/], ['The reporter', /^warnreporter$/]];
+function admRepActs(r) {
+  var all = (ADM.reps && ADM.reps.acts) || ADM_ACTS.map(function (a) { return { k: a[0], label: a[1], need: a[2] ? [a[2]] : [], who: a[0] !== 'dismiss' }; });
+  return all.filter(function (a) { return (!a.need || !a.need.length || a.need.some(admH)) && (!a.msg || (r.msg && r.msg.msgId)); });
+}
+function admRepOptions(acts) {
+  var used = {}, h = ADM_REP_GROUPS.map(function (g) {
+    var in_ = acts.filter(function (a) { return !used[a.k] && g[1].test(a.k); }); in_.forEach(function (a) { used[a.k] = 1; });
+    return in_.length ? '<optgroup label="' + g[0] + '">' + in_.map(function (a) { return '<option value="' + repEsc(a.k) + '">' + repEsc(a.label) + '</option>'; }).join('') + '</optgroup>' : '';
+  }).join('');
+  var rest = acts.filter(function (a) { return !used[a.k]; });
+  return h + rest.map(function (a) { return '<option value="' + repEsc(a.k) + '">' + repEsc(a.label) + '</option>'; }).join('');
 }
 function admSend(id) {
   var it = document.querySelector('.rp-item[data-rid="' + id + '"]'); if (!it) return;
   var v = it.querySelector('.adm-act').value, reason = it.querySelector('.adm-reason').value.trim(), note = it.querySelector('.adm-note').value.trim();
-  var act = v.replace(/\d+$/, ''), mins = +(v.match(/\d+$/) || [0])[0] || undefined, r = (ADM.reps.list.filter(function (x) { return x.id === id; })[0]) || {};
-  if ((act === 'ban' || act === 'tempban') && !confirm((act === 'ban' ? 'Ban ' + (r.who && r.who.n) + ' for good?' : 'Ban ' + (r.who && r.who.n) + ' for ' + it.querySelector('.adm-act').selectedOptions[0].text.replace(/^\W+Ban /, '') + '?'))) return;
+  var newSrv = !!ADM.reps.acts, act = newSrv ? v : v.replace(/\d+$/, ''), mins = newSrv ? undefined : +(v.match(/\d+$/) || [0])[0] || undefined, r = (ADM.reps.list.filter(function (x) { return x.id === id; })[0]) || {};
+  var whoBox = it.querySelector('.adm-who'), who = whoBox ? whoBox.value.trim() : '', label = it.querySelector('.adm-act').selectedOptions[0].text;
+  if (/^(ban|tempban)/.test(v) && !confirm(label.replace(/^\W+\s*/, '') + ': ' + (who || (r.who && r.who.n) || '?') + '. Sure?')) return;
   var b = it.querySelector('[data-adm-send]'); b.disabled = true; b.textContent = 'Sending...';
-  window.HGGrapevine.eco.reportResolve(id, act, { mins: mins, reason: reason, note: note }).then(function (m) {
+  window.HGGrapevine.eco.reportResolve(id, act, { mins: mins, reason: reason, note: note, name: who || undefined }).then(function (m) {
     if (m && m.ok === false) { b.disabled = false; b.textContent = 'Send'; return hubToast(m.err || 'That did not work.'); }
-    hubToast(act === 'dismiss' ? 'Dismissed. ' + (r.by ? r.by.n : 'The reporter') + ' gets your note.' : 'Done. ' + (r.by ? r.by.n : 'The reporter') + ' is told.');
+    hubToast(act === 'dismiss' ? 'Dismissed.' + (note ? ' ' + (r.by ? r.by.n : 'The reporter') + ' gets your note.' : '') : /^(ask|escalate)$/.test(act) ? 'Done. The report stays open.' : 'Done: ' + label.replace(/^\W+\s*/, '') + '.');
     admRepLoad();
   }, function (er) { b.disabled = false; b.textContent = 'Send'; hubToast(String(er && er.message || er)); });
 }

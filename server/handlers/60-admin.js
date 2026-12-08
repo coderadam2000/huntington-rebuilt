@@ -127,32 +127,99 @@ module.exports = function (srv) {
     for (const uid of srv.online.keys()) if (srv.can(uid, 'reports')) srv.toUser(uid, ping);
   }, { rate: 'chat' });
 
+  // every action on a report: label, powers that allow it (any of), who = acts on an account, smod = the Moderation box's op,
+  // msg = needs a reported message, note = needs a note to the reporter, open = the report stays open. Sent to the launcher too.
+  const REPORT_ACTS = {
+    dismiss: { label: 'Dismiss: nothing wrong', need: ['reports'] },
+    handled: { label: 'Mark handled (dealt with another way)', need: ['reports'] },
+    thanks: { label: 'Thank the reporter and close', need: ['reports'] },
+    ask: { label: 'Ask the reporter for more (stays open)', need: ['reports'], note: 1, open: 1 },
+    escalate: { label: 'Send it to the owner (stays open)', need: ['reports'], open: 1 },
+    warn: { label: '⚠️ Warn them', need: ['moderate'], who: 1, smod: 'warn' },
+    delmsg: { label: '🗑️ Delete the message', need: ['moderate'], msg: 1 },
+    delwarn: { label: '🗑️ Delete the message and warn them', need: ['moderate'], msg: 1, who: 1 },
+    mute10: { label: '🔇 Mute 10 minutes', need: ['moderate'], who: 1, smod: 'mute', mins: 10 },
+    mute60: { label: '🔇 Mute 1 hour', need: ['moderate'], who: 1, smod: 'mute', mins: 60 },
+    mute360: { label: '🔇 Mute 6 hours', need: ['moderate'], who: 1, smod: 'mute', mins: 360 },
+    mute1440: { label: '🔇 Mute 1 day', need: ['moderate'], who: 1, smod: 'mute', mins: 1440 },
+    mute4320: { label: '🔇 Mute 3 days', need: ['moderate'], who: 1, smod: 'mute', mins: 4320 },
+    mute10080: { label: '🔇 Mute 7 days', need: ['moderate'], who: 1, smod: 'mute', mins: 10080 },
+    slow60: { label: '🐢 Slow mode 1 hour', need: ['moderate'], who: 1, smod: 'slow', mins: 60 },
+    slow1440: { label: '🐢 Slow mode 1 day', need: ['moderate'], who: 1, smod: 'slow', mins: 1440 },
+    clown: { label: '🤡 Clown for 1 hour', need: ['effects'], who: 1, smod: 'clown', mins: 60 },
+    uwu: { label: '💕 UwU for 1 hour', need: ['effects'], who: 1, smod: 'uwu', mins: 60 },
+    caps: { label: '📢 ALL CAPS for 1 hour', need: ['effects'], who: 1, smod: 'caps', mins: 60 },
+    backwards: { label: '🔄 Backwards for 1 hour', need: ['effects'], who: 1, smod: 'backwards', mins: 60 },
+    mime: { label: '🤐 Mime for 1 hour', need: ['effects'], who: 1, smod: 'mime', mins: 60 },
+    pirate: { label: '🏴‍☠️ Pirate for 1 hour', need: ['effects'], who: 1, smod: 'pirate', mins: 60 },
+    bonk: { label: '🔨 Bonk them', need: ['effects'], who: 1, smod: 'bonk' },
+    shame: { label: '🔔 Shame bell', need: ['effects'], who: 1, smod: 'shame' },
+    fine: { label: '🌮 Take 10 tacos', need: ['goons'], who: 1, mins: 10 },
+    fine50: { label: '🌮 Take 50 tacos', need: ['goons'], who: 1, mins: 50 },
+    reward: { label: '🎁 Give the reporter 5 tacos and close', need: ['goons'] },
+    lbfreeze: { label: '🏆 Freeze their leaderboard places', need: ['leaderboards'], who: 1 },
+    tempban60: { label: '⏳ Ban 1 hour', need: ['ban', 'permaban'], who: 1, smod: 'tempban', mins: 60 },
+    tempban1440: { label: '⏳ Ban 1 day', need: ['ban', 'permaban'], who: 1, smod: 'tempban', mins: 1440 },
+    tempban4320: { label: '⏳ Ban 3 days', need: ['ban', 'permaban'], who: 1, smod: 'tempban', mins: 4320 },
+    tempban10080: { label: '⏳ Ban 7 days', need: ['ban', 'permaban'], who: 1, smod: 'tempban', mins: 10080 },
+    tempban43200: { label: '⏳ Ban 30 days', need: ['ban', 'permaban'], who: 1, smod: 'tempban', mins: 43200 },
+    ban: { label: '🔨 Ban for good (and their devices)', need: ['permaban'], who: 1, smod: 'ban' },
+    warnreporter: { label: '🚫 False report: warn the reporter', need: ['moderate'] },
+  };
   function reportList() {
     const all = Array.from(st.kind('report').values()).sort((a, b) => b.at - a.at).slice(0, 200);
     const times = new Map(); for (const r of st.kind('report').values()) if (r.who && r.who.u) times.set(r.who.u, (times.get(r.who.u) || 0) + 1);
-    return { ok: true, open: reportsOpen(), list: all.map((r) => Object.assign({}, r, { whyText: WHY_TEXT[r.why] || r.why, times: r.who && r.who.u ? times.get(r.who.u) || 1 : 0, warns: r.who && r.who.u ? mod(r.who.u).warns.length : 0 })) };
+    return { ok: true, open: reportsOpen(), acts: Object.keys(REPORT_ACTS).map((k) => ({ k, label: REPORT_ACTS[k].label, need: REPORT_ACTS[k].need, who: !!REPORT_ACTS[k].who, msg: !!REPORT_ACTS[k].msg, note: !!REPORT_ACTS[k].note })), list: all.map((r) => Object.assign({}, r, { whyText: WHY_TEXT[r.why] || r.why, times: r.who && r.who.u ? times.get(r.who.u) || 1 : 0, warns: r.who && r.who.u ? mod(r.who.u).warns.length : 0 })) };
   }
-  srv.on('reportAdmin', (ctx, m) => {
+  srv.on('reportAdmin', async (ctx, m) => {
     if (!srv.can(ctx.uid, 'reports')) return ctx.send({ type: 'reports', ok: false, err: 'Admins only.' });
     const op = String(m.op || 'list'), r = m.id ? st.get('report', String(m.id)) : null;
     if (op !== 'list' && !r) return ctx.send({ type: 'reports', ok: false, err: 'No such report.' });
     if (op === 'close' || op === 'reopen') { r.state = op === 'close' ? 'closed' : 'open'; r.closedBy = op === 'close' ? ctx.acct.name : null; r.closedAt = op === 'close' ? Date.now() : null; st.put('report', r.id, r); }
     else if (op === 'note') { r.note = String(m.note || '').slice(0, 400); st.put('report', r.id, r); }
     else if (op === 'resolve') {
-      const act = String(m.act || 'dismiss'), reason = String(m.reason || '').slice(0, 200);
-      if (act !== 'dismiss' && !(r.who && r.who.u)) return ctx.send({ type: 'reports', ok: false, err: 'There is nobody to act on in this report.' });
-      if (act === 'tempban' && !srv.can(ctx.uid, 'ban') && !srv.can(ctx.uid, 'permaban')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot ban.' });
-      if (act === 'ban' && !srv.can(ctx.uid, 'permaban')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot ban forever.' });
-      if (act === 'mute' || act === 'tempban') { const no = srv.banTooLong(ctx.uid, Number(m.mins) || 60); if (no) return ctx.send({ type: 'reports', ok: false, err: no }); }
-      if ((act === 'warn' || act === 'mute') && !srv.can(ctx.uid, 'moderate')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot moderate.' });
-      const u = r.who && r.who.u;
-      if (act === 'warn') warn(ctx, u, reason || 'a report');
-      else if (act === 'mute') mute(ctx, u, Math.max(1, Math.min(Number(m.mins) || 60, 43200)), reason);
-      else if (act === 'tempban') srv.banAccount(u, Math.max(1, Math.min(Number(m.mins) || 60, 525600)), reason, ctx.uid);
-      else if (act === 'ban') srv.banAccount(u, 0, reason, ctx.uid);
-      r.state = 'closed'; r.outcome = r.did = act; r.closedBy = ctx.acct.name; r.closedAt = Date.now();
-      if (m.note) { r.reply = String(m.note).slice(0, 400); srv.notice(r.by.u, { kind: 'report', text: r.reply }); }
+      // what to do about a report (the admin's dropdown). Each action needs its own power, and moderation goes through the same
+      // checks as the Moderation box (limits, blacklist). 'name' lets the admin pick or fix who it is about.
+      const act = String(m.act || 'dismiss'), reason = String(m.reason || '').slice(0, 200), n = Math.floor(Number(m.mins) || 0);
+      const fail = (err) => ctx.send({ type: 'reports', ok: false, err });
+      // (an older launcher sends 'mute' and 'tempban' with its own minutes)
+      const A = REPORT_ACTS[act] || (act === 'mute' ? Object.assign({}, REPORT_ACTS.mute60, { mins: 0 }) : act === 'tempban' ? Object.assign({}, REPORT_ACTS.tempban1440, { mins: 0 }) : null); if (!A) return fail('Unknown action.');
+      if (A.need && !A.need.some((p) => srv.can(ctx.uid, p))) return fail('The owner has not given you the power for that.');
+      const tName = String(m.name || (r.who && r.who.n) || '').trim(), t = tName ? st.byname(tName) : null;
+      if (A.who && !t) return fail(tName ? 'No account called ' + tName.slice(0, 30) + '. Fix the name in the box.' : 'Type who to act on in the name box.');
+      if (A.who && t.owner && !ctx.acct.owner) return fail('Nobody can act on the owner.');
+      if (A.msg && !(r.msg && r.msg.msgId)) return fail('This report is not about a message.');
+      if (A.note && !String(m.note || '').trim()) return fail('Write the note for ' + r.by.n + ' first.');
+      const smod = async (o) => {          // the Moderation box's own handler, as this admin
+        let got = null; const c2 = Object.assign(Object.create(ctx), { send: (f) => { got = f; return true; }, infoAt: 0 });
+        await srv.handlers.smod.fn(c2, Object.assign({ type: 'smod', name: t.name, text: reason }, o));
+        return got && got.ok === false ? got.err || 'That did not work.' : null;
+      };
+      let err = null;
+      if (A.smod) err = await smod({ op: A.smod, mins: A.mins || n || 60, secs: 30, text: A.smod === 'warn' ? reason || 'a report: ' + (WHY_TEXT[r.why] || r.why) : reason });
+      else if (act === 'delmsg' || act === 'delwarn') {
+        if (!srv.tombstone || !srv.tombstone(r.msg.msgId)) return fail('That message is too old to delete.');
+        if (act === 'delwarn') err = await smod({ op: 'warn', text: reason || 'a message you sent' });
+      } else if (act === 'fine') {
+        const amt = Math.max(1, Math.min(A.mins || 10, 100000)); const no = srv.tacoBudget(ctx.uid, amt); if (no) return fail(no);
+        await srv.ecoGive(t.user_id, -amt, 'Taken by an admin' + (reason ? ': ' + reason : ''));
+      } else if (act === 'reward') {
+        const amt = 5; const no = srv.tacoBudget(ctx.uid, amt); if (no) return fail(no);
+        await srv.ecoGive(r.by.u, amt, 'Thanks for your report');
+      } else if (act === 'lbfreeze') { const f = new Set(st.get('lbfreeze', t.user_id) || []); f.add('*'); st.put('lbfreeze', t.user_id, Array.from(f)); }
+      else if (act === 'warnreporter') { const c2 = Object.assign(Object.create(ctx), { send: () => true }); await srv.handlers.smod.fn(c2, { type: 'smod', op: 'warn', name: r.by.n, text: reason || 'reports that were not true' }); }
+      else if (act === 'escalate') {
+        r.escalated = { by: ctx.acct.name, at: Date.now() };
+        for (const a of st.accts.values()) if (a.owner) srv.notice(a.user_id, { kind: 'report', text: ctx.acct.name + ' wants you to look at a report' + (r.who ? ' about ' + r.who.n : '') + '.' });
+      }
+      if (err) return fail(err);
+      const note = String(m.note || '').trim() || (act === 'thanks' || act === 'reward' ? 'Thanks for your report! We looked at it.' : '');
+      if (note) { r.reply = note.slice(0, 400); srv.notice(r.by.u, { kind: 'report', text: r.reply }); }
+      const did = A.label.replace(/^\W+\s*/, '').toLowerCase() + (t && A.who ? ' (' + t.name + ')' : '');
+      r.log = (r.log || []).concat({ by: ctx.acct.name, did, at: Date.now() }).slice(-20);
+      if (!A.open) { r.state = 'closed'; r.outcome = act; r.did = did; r.closedBy = ctx.acct.name; r.closedAt = Date.now(); }
       st.put('report', r.id, r);
+      srv.audit(ctx.uid, 'report', t ? t.name : '', did);
       return ctx.send(Object.assign({ type: 'reports' }, reportList(), { ok: true, did: act }));
     } else if (op !== 'list') return ctx.send({ type: 'reports', ok: false, err: 'Unknown action.' });
     ctx.send(Object.assign({ type: 'reports' }, reportList()));
