@@ -13,8 +13,8 @@ function admH(p) { return admPerms().P.indexOf(p) >= 0; }
 function admTabShow() { var t = document.getElementById('tab-admin'); if (t) t.hidden = !admIs(); }
 function admSecOk(k) {
   if (k === 'reports') return admH('reports');
-  if (k === 'players') return admH('moderate') || admH('ban') || admH('accounts') || admH('progress') || admH('leaderboards') || admH('goons') || admH('titles') || admH('reports');
-  if (k === 'bans') return admH('moderate') || admH('ban');
+  if (k === 'players') return admH('moderate') || admH('ban') || admH('permaban') || admH('effects') || admH('chips') || admH('accounts') || admH('progress') || admH('leaderboards') || admH('goons') || admH('titles') || admH('reports');
+  if (k === 'bans') return admH('moderate') || admH('ban') || admH('permaban') || admH('effects');
   if (k === 'admins') return admH('admins');
   if (k === 'server') return admH('dbuse');
   return true;
@@ -36,7 +36,7 @@ function admHead(t, sub) { return '<div class="adm-h"><h2>' + t + '</h2>' + (sub
 function admSection(k, c) {
   var p = admPerms(), e = p.e;
   if (k === 'home') {
-    var names = { reports: 'reports', moderate: 'warn and mute', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
+    var names = { reports: 'reports', moderate: 'warn and mute', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', effects: 'fun effects', permaban: 'forever bans', firehose: 'watch every message', wipe: 'wipe rooms', roomboss: 'run every room', invites: 'invite codes', chips: 'casino chips', info: 'Info tab', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
     var me = window.HGGrapevine.me(), mine = (window.HGGrapevine.eco.cos([me.userId]) || {})[me.userId] || {}, tg = mine.tg || [], tag = p.owner ? 'owner' : 'admin', on = tg.indexOf(tag) >= 0;
     var tiles = [];
     if (admH('reports')) tiles.push('<button class="adm-tile' + (REPORT.open ? ' hot' : '') + '" data-adm="reports"><b>' + (REPORT.open || 0) + '</b><span>open report' + (REPORT.open === 1 ? '' : 's') + '</span></button>');
@@ -62,21 +62,21 @@ function admSection(k, c) {
     var h = admHead('Players', 'Type their exact account name and press Look up. Then use the tools below on them.') +
       '<div class="prow"><input id="pa-look" maxlength="40" placeholder="Their exact name" autocomplete="off" value="' + profEsc(PA.name || '') + '" style="flex:1;min-width:180px"><button class="pb" data-adm-look="1">Look up</button></div>' +
       '<div id="adm-card" class="adm-card">' + admCard() + '</div>';
-    if (H('moderate') || H('ban')) {
+    if (H('moderate') || H('ban') || H('permaban') || H('effects')) {
       h += '<h4>Warn, mute or ban</h4><p class="pnote">The reason is shown to them (and in #main when you tick the box).</p>' +
         '<div class="prow"><select id="pa-mod-mins">' + mins.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === 60 ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1;min-width:180px"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in #main</label></div>' +
         '<div class="prow">' + (H('moderate') ? '<button class="pb" data-padm="mod:warn">⚠️ Warn</button><button class="pb" data-padm="mod:mute">🔇 Mute</button><button class="pb" data-padm="mod:slow" title="One message every 30 seconds">🐢 Slow mode</button>' : '') +
-        (H('ban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button><button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button><button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
-        (H('moderate') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button><button class="pb ghost" data-padm="mod:clearwarns">Clear warnings</button>' : '') + '</div>' +
-        (H('moderate') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (fx) { return '<button class="pb" data-padm="mod:' + fx[0] + '" title="' + profEsc(fx[2]) + '">' + fx[1] + '</button>'; }).join('') + '</div>' : '') +
+        (H('ban') || H('permaban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button>' + (H('permaban') ? '<button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button>' : '') + '<button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
+        (H('moderate') || H('effects') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button><button class="pb ghost" data-padm="mod:clearwarns">Clear warnings</button>' : '') + '</div>' +
+        (H('effects') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (fx) { return '<button class="pb" data-padm="mod:' + fx[0] + '" title="' + profEsc(fx[2]) + '">' + fx[1] + '</button>'; }).join('') + '</div>' : '') +
         '<div id="pa-modout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></div>';
     }
     var pt = H('accounts') || H('progress') || H('leaderboards') || H('goons') || H('titles');
     if (pt) {
       h += '<h4>Account and progress</h4><div class="prow">' + (H('accounts') ? '<button class="pb" data-padm="look">Saves, tacos and boards</button>' : '') +
         (H('progress') ? '<button class="pb" data-padm="edit">Edit progress</button>' : '') + (H('leaderboards') ? '<button class="pb" data-padm="lbtools">Leaderboards</button>' : '') + '</div>';
-      if (H('goons')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px"><button class="pb" data-padm="goons">Give tacos</button><button class="pb" data-padm="chips">Give casino chips</button></div>';
+      if (H('goons') || H('chips')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px">' + (H('goons') ? '<button class="pb" data-padm="goons">Give tacos</button>' : '') + (H('chips') ? '<button class="pb" data-padm="chips">Give casino chips</button>' : '') + '</div>';
       if (H('titles')) {
         var titles = c.items.filter(function (i) { return i.k === 'title' && (i.x === 'Given by an admin' || i.ra); });
         h += '<div class="prow"><select id="pa-title">' + titles.map(function (t) { return '<option value="' + profEsc(t.id) + '">' + profEsc(t.n) + (t.ra ? ' (earned in a game)' : '') + '</option>'; }).join('') + '</select>' +

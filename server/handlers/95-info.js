@@ -70,7 +70,7 @@ module.exports = function (srv) {
   }
 
   srv.on('adminInfo', (ctx) => {
-    if (!srv.isAdmin(ctx.uid)) return ctx.send({ type: 'adminInfo', ok: false, err: 'Admins only.' });
+    if (!srv.can(ctx.uid, 'info')) return ctx.send({ type: 'adminInfo', ok: false, err: 'The owner has not given you the Info tab.' });
     if (ctx.infoAt && Date.now() - ctx.infoAt < 2000) return;           // the tab asks every few seconds at most
     ctx.infoAt = Date.now();
     const owner = !!ctx.acct.owner;

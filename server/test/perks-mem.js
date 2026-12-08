@@ -66,7 +66,7 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(b, { type: 'lbBatch', items: [{ b: 'hub:gp', s: 99999 }] }); ok('players cannot write hub:gp', srv.lbGetValue(B.user_id, 'hub:gp') === g.r);
   ok('welcome feats', ['votes', 'week', 'gp', 'calIcs'].every((f) => cfg.feats.includes(f)) && !cfg.feats.includes('pass'), cfg.feats);
   // effects: #effects room, and the owner's blacklist for each admin
-  A.perms = ['moderate'];
+  A.perms = ['moderate', 'effects'];
   const fxLog = []; const sp = srv.serverPost; srv.serverPost = (id, t) => { fxLog.push(id); sp(id, t); };
   await send(a, { type: 'smod', op: 'clown', name: 'Player2', mins: 5 });
   ok('an effect posts in #effects, not #main', last(a, 'smod').ok && fxLog.includes('effects') && !fxLog.includes('main'), fxLog);
@@ -88,7 +88,27 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   ok('Info: owner sees people, what they play and where they are', inf.ok && pb && pb.game.name === 'Sovereign' && pb.sessions[0].where.scr === '1366x768' && pb.sessions[0].where.ua.length === 200, pb);
   ok('Info: server numbers', inf.server.people.online >= 2 && inf.server.games.Sovereign === 1 && inf.server.mem.rss > 0, inf.server.people);
   ok('Info: owner sees IPs', 'ip' in pb.sessions[0]);
-  A.perms = ['reports']; a.infoAt = 0; await send(a, { type: 'adminInfo' }); inf = last(a, 'adminInfo');
+  A.perms = ['reports']; a.infoAt = 0; await send(a, { type: 'adminInfo' }); ok('Info: needs its own power', last(a, 'adminInfo').ok === false);
+  A.perms = ['info']; a.infoAt = 0; await send(a, { type: 'adminInfo' }); inf = last(a, 'adminInfo');
   ok('Info: an admin sees it, without IPs', inf.ok && !('ip' in inf.people.find((p) => p.name === 'Player2').sessions[0]));
+  // the owner's control over each power
+  A.perms = ['reports'];
+  const errs = () => a.frames.filter((f) => f.type === 'error').pop();
+  for (const op of ['hose', 'peek', 'ban', 'deviceBan', 'promote', 'clearConv', 'stats', 'mkinvite', 'announce']) { a.frames.length = 0; await send(a, { type: 'admin', op, name: 'Player2', convId: 'main' }); ok('console ' + op + ' needs its power', errs() && errs().code === 'refused', a.frames); }
+  A.perms = ['moderate']; await send(a, { type: 'smod', op: 'clown', name: 'Player2', mins: 5 }); ok('moderate alone: no effects', last(a, 'smod').ok === false);
+  A.perms = ['ban']; await send(a, { type: 'smod', op: 'ban', name: 'Player2' }); ok('ban alone: no forever ban', last(a, 'smod').ok === false);
+  await send(o, { type: 'permsAdmin', op: 'limits', name: 'Clover', lim: { ban: 60, tacos: 50 } });
+  ok('owner sets limits, list shows them', last(o, 'permsAdmin').list.find((x) => x.name === 'Clover').lim.ban === 60);
+  await send(a, { type: 'smod', op: 'tempban', name: 'Player2', mins: 120 }); ok('ban limit: 2 hours refused', last(a, 'smod').ok === false && /at most/.test(last(a, 'smod').err));
+  await send(a, { type: 'permsAdmin', op: 'limits', name: 'Clover', lim: {} }); ok('only the owner sets limits', last(a, 'permsAdmin').ok === false);
+  A.perms = ['goons']; a.frames.length = 0; await send(a, { type: 'ecoAdmin', op: 'goons', name: 'Player2', n: 40 });
+  a.frames.length = 0; await send(a, { type: 'ecoAdmin', op: 'goons', name: 'Player2', n: 20 }); ok('taco limit: 60 in a day refused', a.frames.some((f) => /at most 50 tacos/.test(JSON.stringify(f))), a.frames);
+  await send(o, { type: 'permsAdmin', op: 'limits', name: 'Clover', lim: {} });
+  // an admin-changer who is not the owner
+  A.perms = ['admins', 'reports']; B.perms = ['reports'];
+  await send(a, { type: 'permsAdmin', op: 'set', name: 'Player2', perms: ['reports', 'ban'] }); ok('admin-changer cannot give powers they lack', last(a, 'permsAdmin').ok === false);
+  await send(a, { type: 'permsAdmin', op: 'set', name: 'Clover', perms: ['reports', 'ban'] }); ok('...nor change themselves', last(a, 'permsAdmin').ok === false);
+  B.perms = ['reports', 'wipe']; await send(a, { type: 'permsAdmin', op: 'set', name: 'Player2', perms: [] }); ok('...and powers they lack stay', B.perms.includes('wipe') && !B.perms.includes('reports'), B.perms);
+  B.perms = []; A.perms = [];
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

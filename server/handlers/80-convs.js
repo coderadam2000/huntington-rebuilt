@@ -46,9 +46,12 @@ module.exports = function (srv) {
   const isMember = (c, uid) => !!(c && c.members[uid]);
 
   // ---- permissions ----
+  // an admin's powers in rooms come from the owner's ticks: 'roomboss' = owner of every room; 'moderate' = may moderate anywhere
+  const boss = (uid) => srv.can(uid, 'roomboss');
   function can(c, uid, cap) {
     if (!c) return false;
-    if (srv.isAdmin(uid)) return true;
+    if (boss(uid)) return true;
+    if (cap === 'moderate' && srv.can(uid, 'moderate')) return true;
     const t = top(c), m = t.members[uid]; if (!m) return false;
     if (m.role === 'owner') return true;
     if (t.basic && ['post', 'invite', 'rename'].includes(cap)) return true;
@@ -59,7 +62,8 @@ module.exports = function (srv) {
     return false;
   }
   function standing(c, uid) {
-    const t = top(c); if (srv.isAdmin(uid)) return Infinity;
+    const t = top(c); if (boss(uid)) return Infinity;
+    if (srv.can(uid, 'moderate')) return 1e6;
     const m = t && t.members[uid]; if (!m) return -1;
     if (m.role === 'owner') return Infinity;
     let s = 0; for (const rid of m.roles || []) { const r = (t.roles || []).find((x) => x.id === rid); if (r) s = Math.max(s, (r.pos || 0) + 1); }
@@ -68,13 +72,13 @@ module.exports = function (srv) {
   }
   function overrideAllows(c, uid, what) {
     const o = c.overrides || {}, t = top(c), m = t.members[uid];
-    if (srv.isAdmin(uid) || (m && m.role === 'owner')) return true;
+    if (boss(uid) || (m && m.role === 'owner')) return true;
     let base = o.everyone && typeof o.everyone[what] === 'boolean' ? o.everyone[what] : true;
     let anyT = false, anyF = false;
     for (const rid of (m && m.roles) || []) { const x = o[rid]; if (x && x[what] === true) anyT = true; if (x && x[what] === false) anyF = true; }
     return anyT ? true : anyF ? false : base;
   }
-  const canPost = (c, uid) => (SERVER_ONLY.includes(c.id) ? srv.isAdmin(uid) : can(c, uid, 'post') && overrideAllows(c, uid, 'post'));
+  const canPost = (c, uid) => (SERVER_ONLY.includes(c.id) ? srv.can(uid, 'announce') : can(c, uid, 'post') && overrideAllows(c, uid, 'post'));
 
   // ---- snapshots ----
   function memberList(c) {
@@ -137,7 +141,7 @@ module.exports = function (srv) {
     m.seq = seq; m.convId = c.id; m.ts = Date.now(); store(c, m); remember(c, m);
     const f = Object.assign({ type: 'chat' }, m);
     for (const u of Object.keys(c.members)) if (srv.isOnline(u)) srv.toUser(u, f);
-    for (const set of srv.online.values()) for (const x of set) if (x.hose && !c.members[x.uid]) x.send(f);
+    for (const set of srv.online.values()) for (const x of set) if (x.hose && !c.members[x.uid] && srv.can(x.uid, 'firehose')) x.send(f);
     return m;
   }
   srv.serverPost = (convId, text) => { const c = conv(convId); if (c) post(c, { msgId: newId('srv'), userId: 'server', displayName: 'Server', text: String(text).slice(0, 4000), kind: 'text', replyTo: null }); };
@@ -281,7 +285,7 @@ module.exports = function (srv) {
     const c = conv(m.convId); if (!c) return toast(ctx, 'That room is not open.');
     if (isMember(c, ctx.uid)) return ctx.send(snap(c, ctx.uid, { requested: true }));
     if ((c.bans || []).includes(ctx.uid)) return toast(ctx, 'You are banned from that room.');
-    const ok = c.parentId ? isMember(top(c), ctx.uid) && overrideAllows(c, ctx.uid, 'view') : (c.kind === 'room' && !c.private) || srv.isAdmin(ctx.uid);
+    const ok = c.parentId ? isMember(top(c), ctx.uid) && overrideAllows(c, ctx.uid, 'view') : (c.kind === 'room' && !c.private) || boss(ctx.uid);
     if (!ok) return toast(ctx, 'That room is not open.');
     addMember(c, ctx.uid); save(c);
     ctx.send(snap(c, ctx.uid, { requested: true })); pushConv(c);
@@ -305,7 +309,7 @@ module.exports = function (srv) {
   }
   srv.on('deleteRoom', (ctx, m) => {
     const c = conv(m.convId); if (!c || c.official) return toast(ctx, 'That room cannot be deleted.');
-    if (!(srv.isAdmin(ctx.uid) || (c.members[ctx.uid] && c.members[ctx.uid].role === 'owner'))) return toast(ctx, 'Only the owner can delete it.');
+    if (!(boss(ctx.uid) || (c.members[ctx.uid] && c.members[ctx.uid].role === 'owner'))) return toast(ctx, 'Only the owner can delete it.');
     const parent = c.parentId && conv(c.parentId);
     deleteConv(c); pushRooms(); if (parent) pushConv(parent);
   });
@@ -360,7 +364,7 @@ module.exports = function (srv) {
   function roomAdmin(ctx, m, cap) {
     const c = need(ctx, m); if (!c) return null;
     const t = top(c);
-    if (cap === 'owner' ? !(srv.isAdmin(ctx.uid) || (t.members[ctx.uid] && t.members[ctx.uid].role === 'owner')) : !can(t, ctx.uid, cap)) { ctx.err('refused', 'You cannot change that here.', { convId: c.id }); ctx.send(snap(c, ctx.uid)); return null; }
+    if (cap === 'owner' ? !(boss(ctx.uid) || (t.members[ctx.uid] && t.members[ctx.uid].role === 'owner')) : !can(t, ctx.uid, cap)) { ctx.err('refused', 'You cannot change that here.', { convId: c.id }); ctx.send(snap(c, ctx.uid)); return null; }
     return { c, t };
   }
   const cleanPerms = (p) => { const o = {}; for (const k of CAPS) if (p && p[k] === true) o[k] = true; else if (p && p[k] === false) o[k] = false; return o; };
@@ -439,6 +443,10 @@ module.exports = function (srv) {
     if (!srv.isAdmin(ctx.uid)) return ctx.err('refused', 'Admins only.');
     if (st.get('flag', 'opsPin') && !ctx.opsOk) return ctx.err('ops-pin', 'Enter the ops PIN first.');
     const op = String(m.op || ''), t = m.name ? st.byname(m.name) : null;
+    // each action needs its own power (owner ticks them); the owner and server admins have them all
+    const NEED = { stats: 'inspect', series: 'inspect', convs: 'inspect', users: 'inspect', search: 'inspect', whois: 'inspect', invites: 'invites', mkinvite: 'invites', rminvite: 'invites',
+      hose: 'firehose', peek: 'peek', ban: 'permaban', deviceBan: 'permaban', unban: 'ban', promote: 'admins', announce: 'announce', freeze: 'rooms', rename: 'rooms', tombstone: 'moderate', clearConv: 'wipe' };
+    if (NEED[op] && !srv.can(ctx.uid, NEED[op]) && !(op === 'unban' && srv.can(ctx.uid, 'permaban'))) return ctx.err('refused', 'The owner has not given you that power.');
     const noName = () => ctx.err('no-such-name', 'No account called ' + String(m.name || '').slice(0, 30) + '.');
     switch (op) {
       case 'stats': { const r = await srv.db.one('SELECT count(*)::int AS n, coalesce(sum(length(text)),0)::bigint AS b FROM grapevine.messages'); return ctx.send({ type: 'stats', users: st.accts.size, messages: r.n, convs: st.kind('conv').size, online: srv.online.size, bytes: Number(r.b) }); }

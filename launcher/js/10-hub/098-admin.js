@@ -18,7 +18,7 @@ function paName() { var i = document.getElementById('pa-look'); return i ? (i.va
 function paOut(html) { var o = document.getElementById('pa-lookout'); if (o) o.innerHTML = html; }
 function paRender(c) {
   var e = window.HGGrapevine.eco.state() || {}, P = e.perms || [], H = function (p) { return P.indexOf(p) >= 0; };
-  var names = { reports: 'reports', moderate: 'delete messages', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
+  var names = { reports: 'reports', moderate: 'delete messages', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', effects: 'fun effects', permaban: 'forever bans', firehose: 'watch every message', wipe: 'wipe rooms', roomboss: 'run every room', invites: 'invite codes', chips: 'casino chips', info: 'Info tab', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
   var h = '<div class="padmin"><p class="pnote">' + (e.owner ? 'You are the owner: you have every power.' : 'Your powers: ' + (P.map(function (p) { return names[p] || p; }).join(', ') || 'none')) + '</p>';
   // your tags
   var mine = (window.HGGrapevine.eco.cos([window.HGGrapevine.me().userId]) || {})[window.HGGrapevine.me().userId] || {}, tg = mine.tg || [];
@@ -33,7 +33,7 @@ function paRender(c) {
       (H('accounts') ? '<button class="pb" data-padm="look">Look up</button>' : '') +
       (H('progress') ? '<button class="pb" data-padm="edit">Edit progress</button>' : '') +
       (H('leaderboards') ? '<button class="pb" data-padm="lbtools">Leaderboards</button>' : '') + '</div>';
-    if (H('goons')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px"><button class="pb" data-padm="goons">Give tacos</button><button class="pb" data-padm="chips">Give casino chips</button></div>';
+    if (H('goons') || H('chips')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px">' + (H('goons') ? '<button class="pb" data-padm="goons">Give tacos</button>' : '') + (H('chips') ? '<button class="pb" data-padm="chips">Give casino chips</button>' : '') + '</div>';
     if (H('titles')) {
       var titles = c.items.filter(function (i) { return i.k === 'title' && (i.x === 'Given by an admin' || i.ra); });
       h += '<div class="prow"><select id="pa-title">' + titles.map(function (t) { return '<option value="' + profEsc(t.id) + '">' + profEsc(t.n) + (t.ra ? ' (earned in a game)' : '') + '</option>'; }).join('') + '</select>' +
@@ -42,13 +42,21 @@ function paRender(c) {
     }
     h += '<div id="pa-lookout" class="pnote" style="white-space:pre-wrap;margin:8px 0 0">' + (PA.out || '') + '</div>';
   }
-  if (H('moderate') || H('ban')) h += paModHtml(H);
+  if (H('moderate') || H('ban') || H('permaban') || H('effects')) h += paModHtml(H);
   if (H('admins')) h += '<h4>Admins and their powers</h4><p class="pnote">Give each admin only what they need. Changes work at once.</p><div id="pa-admins"><button class="pb" data-padm="admins">Show admins</button></div>';
   if (H('reports')) h += '<h4>Reports</h4><div class="prow"><button class="pb" data-padm="reports">Open the reports inbox</button></div>';
   if (H('dbuse')) h += '<h4>Database use</h4><p class="pnote">How much data the database has sent the server since it last started.</p><div class="prow"><button class="pb" data-padm="dbout">Check now</button></div><pre id="pa-dbout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></pre>';
   return h + '</div>';
 }
 // ---- admins and powers ----
+// the powers in groups, so the owner finds them; any power the server adds later lands in 'Other'
+var PA_GROUPS = [['Moderation', ['reports', 'moderate', 'effects', 'ban', 'permaban']], ['Chat', ['announce', 'inspect', 'peek', 'firehose', 'rooms', 'roomboss', 'wipe', 'invites']],
+  ['Players', ['accounts', 'progress', 'leaderboards', 'titles', 'goons', 'chips', 'shop']], ['Admin', ['info', 'dbuse', 'admins']]];
+function paPermGroups(keys) {
+  var seen = {}, out = PA_GROUPS.map(function (g) { var ks = g[1].filter(function (k) { return keys.indexOf(k) >= 0; }); ks.forEach(function (k) { seen[k] = 1; }); return [g[0], ks]; });
+  var rest = keys.filter(function (k) { return !seen[k]; }); if (rest.length) out.push(['Other', rest]);
+  return out.filter(function (g) { return g[1].length; });
+}
 function paAdmins(r) {
   var box = document.getElementById('pa-admins'); if (!box) return;
   if (!r.ok) { box.innerHTML = '<p class="pnote">' + profEsc(r.err || 'Could not load the admins.') + '</p>'; return; }
@@ -56,10 +64,14 @@ function paAdmins(r) {
   var keys = Object.keys(r.all);
   box.innerHTML = r.list.map(function (a, i) {
     return '<div class="pacard"><b>' + profEsc(a.name) + '</b>' + (a.owner ? ' <span class="ptag role-owner">★ OWNER</span> <span class="pnote">has every power</span>' :
-      '<div class="pagrid">' + keys.map(function (k) { return '<label title="' + profEsc(r.all[k]) + '"><input type="checkbox" data-pa-i="' + i + '" value="' + k + '"' + (a.perms.indexOf(k) >= 0 ? ' checked' : '') + '> ' + profEsc(r.all[k]) + '</label>'; }).join('') + '</div>' +
+      paPermGroups(keys).map(function (g) { return '<div class="pnote pagroup">' + g[0] + '</div><div class="pagrid">' + g[1].map(function (k) { return '<label title="' + profEsc(r.all[k]) + '"><input type="checkbox" data-pa-i="' + i + '" value="' + k + '"' + (a.perms.indexOf(k) >= 0 ? ' checked' : '') + '> ' + profEsc(r.all[k]) + '</label>'; }).join('') + '</div>'; }).join('') +
       '<div class="prow"><button class="pb" data-padm="psave" data-i="' + i + '">Save powers</button><button class="pb ghost" data-padm="premove" data-i="' + i + '">No longer an admin</button></div>' +
       // the owner's blacklist: people this admin may not put effects on (clown, uwu, rename, bonk, shame...)
-      (r.owner ? '<div class="prow"><input id="pa-fxb-' + i + '" maxlength="2000" style="flex:1" autocomplete="off" placeholder="No effects on: names, separated by commas" title="People this admin may not put effects on" value="' + profEsc((a.fxBlock || []).join(', ')) + '"><button class="pb" data-padm="pfxb" data-i="' + i + '">Save blacklist</button></div>' : '')) + '</div>';
+      // the owner's limits for this admin (empty = no limit)
+      (r.owner ? '<div class="prow"><label class="pnote">Longest mute or ban <input id="pa-limb-' + i + '" type="number" min="0" max="525600" style="width:90px" placeholder="no limit" value="' + ((a.lim || {}).ban || '') + '"> minutes</label>' +
+        '<label class="pnote">Most tacos a day <input id="pa-limt-' + i + '" type="number" min="0" max="1000000" style="width:90px" placeholder="no limit" value="' + ((a.lim || {}).tacos || '') + '"></label>' +
+        '<button class="pb" data-padm="plim" data-i="' + i + '">Save limits</button></div>' : '') +
+      (r.owner ? '<div class="prow"><span class="pnote">No effects on:</span><input id="pa-fxb-' + i + '" maxlength="2000" style="flex:1" autocomplete="off" placeholder="No effects on: names, separated by commas" title="People this admin may not put effects on" value="' + profEsc((a.fxBlock || []).join(', ')) + '"><button class="pb" data-padm="pfxb" data-i="' + i + '">Save blacklist</button></div>' : '')) + '</div>';
   }).join('') + '<div class="prow"><input id="pa-newadmin" maxlength="40" placeholder="Make someone an admin: exact name" autocomplete="off"><button class="pb" data-padm="padd">Make admin (reports only, to start)</button></div>';
 }
 // ---- the progress editor: every number, switch and short text in a save, as fields ----
@@ -151,6 +163,12 @@ function paClick(d, t) {
     L.eco.permsAdmin(d.padm === 'psave' ? 'set' : 'remove', a.name, perms).then(function (r) { hubToast(r.ok ? 'Done.' : r.err); paAdmins(r.ok ? r : PA.admins); });
     return true;
   }
+  if (d.padm === 'plim') {
+    var c = PA.admins && PA.admins.list[+d.i]; if (!c) return true;
+    var lim = { ban: +(document.getElementById('pa-limb-' + d.i) || {}).value || 0, tacos: +(document.getElementById('pa-limt-' + d.i) || {}).value || 0 };
+    L.eco.permsAdmin('limits', c.name, null, null, lim).then(function (r) { hubToast(r.ok ? 'Limits saved for ' + c.name + '.' : r.err); if (r.ok) paAdmins(r); });
+    return true;
+  }
   if (d.padm === 'pfxb') {
     var b = PA.admins && PA.admins.list[+d.i], inp = document.getElementById('pa-fxb-' + d.i); if (!b || !inp) return true;
     var names = inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -186,9 +204,9 @@ function paModHtml(H) {
     mins.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === 60 ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="prow"><input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in #main</label></div>' +
     '<div class="prow">' + (H('moderate') ? '<button class="pb" data-padm="mod:warn">⚠️ Warn</button><button class="pb" data-padm="mod:mute">🔇 Mute</button><button class="pb" data-padm="mod:slow" title="One message every 30 seconds">🐢 Slow mode</button>' : '') +
-    (H('ban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button><button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button><button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
-    (H('moderate') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button>' : '') + '</div>' +
-    (H('moderate') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (f) { return '<button class="pb" data-padm="mod:' + f[0] + '" title="' + profEsc(f[2]) + '">' + f[1] + '</button>'; }).join('') + '</div>' : '') +
+    (H('ban') || H('permaban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button>' + (H('permaban') ? '<button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button>' : '') + '<button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
+    (H('moderate') || H('effects') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button>' : '') + '</div>' +
+    (H('effects') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (f) { return '<button class="pb" data-padm="mod:' + f[0] + '" title="' + profEsc(f[2]) + '">' + f[1] + '</button>'; }).join('') + '</div>' : '') +
     '<div class="prow"><button class="pb ghost" data-padm="mod:list">Who is muted or banned now</button></div><div id="pa-modout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></div>';
 }
 function paMod(op) {

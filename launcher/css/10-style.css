@@ -716,3 +716,4 @@ body.hubbonked{animation:hbonkshake .5s}
 .inf-chip { display: inline-block; font-size: 12px; background: var(--raise); border-radius: 8px; padding: 3px 8px; margin: 0 4px 4px 0; }
 .inf-sess { display: flex; flex-direction: column; gap: 6px; } .inf-s { background: var(--raise); border-radius: 10px; padding: 7px 10px; font-size: 12px; line-height: 1.7; }
 .inf-kv { display: inline-block; margin-right: 12px; } .inf-kv i { font-style: normal; color: var(--dim); }
+.pagroup { margin: 8px 0 2px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }

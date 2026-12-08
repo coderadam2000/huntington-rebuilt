@@ -3,9 +3,15 @@
 // k = userId), as the rig's tests expect; read once per server run, then kept in memory and written through.
 const CAT0 = require('../data/catalog');
 
-const ALL_PERMS = { reports: 'Reports', moderate: 'Moderate chat', ban: 'Ban', announce: 'Announce', inspect: 'Inspect', peek: 'Peek in rooms',
-  rooms: 'Rooms', titles: 'Titles', goons: 'Tacos', accounts: 'Accounts', progress: 'Progress', leaderboards: 'Leaderboards', shop: 'Shop',
-  dbuse: 'Database use', admins: 'Admins' };
+// every power an admin can have; the owner ticks them one by one (Admins list). A power nobody ticked is off.
+const ALL_PERMS = {
+  reports: 'Reports: read and answer them', moderate: 'Warn, mute, slow mode, delete messages', effects: 'Fun effects (clown, uwu, rename, bonk, shame...)',
+  ban: 'Ban for a while (up to their limit)', permaban: 'Ban forever and device bans', announce: 'Post announcements (#announcements, #effects)',
+  inspect: 'Chat console: stats, users, search, who is who', peek: 'Read any chat room or DM', firehose: 'Watch every message live (DMs too)',
+  rooms: 'Freeze and rename any room', roomboss: 'Owner powers in every chat room (private ones too)', wipe: 'Wipe every message in a room',
+  invites: 'Make and remove invite codes', titles: 'Give and take items and titles', goons: 'Give or take tacos (up to their limit)', chips: 'Give or take casino chips',
+  accounts: 'Look up an account', progress: 'Read and change game saves', leaderboards: 'Freeze and clear leaderboard places', shop: 'Shop',
+  info: 'Info tab (who is online and every number)', dbuse: 'Database use', admins: 'Change other admins (never past their own powers)' };
 const REFUND = { 'color:rainbow': 20, 'perk:customtitle': 30 };   // retired items: paid back when a wallet loads
 const SLOTS = ['pfp', 'frame', 'pet', 'bubble', 'banner', 'title', 'skin', 'avatar', 'music'];
 const RARW = { common: 50, uncommon: 28, rare: 14, epic: 6, legendary: 2 };
@@ -200,12 +206,13 @@ module.exports = function (srv) {
   });
 
   srv.on('ecoAdmin', async (ctx, m) => {
-    const op = String(m.op || ''), need = op === 'goons' || op === 'chips' ? 'goons' : 'titles';
+    const op = String(m.op || ''), need = op === 'goons' ? 'goons' : op === 'chips' ? 'chips' : 'titles';
     if (!srv.can(ctx.uid, need)) return ecoErr(ctx, 'not-admin', 'Admins only.');
     const t = st.byname(m.name); if (!t) return ecoErr(ctx, 'no-such-name', 'No account called ' + String(m.name || '').slice(0, 30) + '.');
     const w = await wallet(t.user_id);
     if (op === 'goons' || op === 'chips') {
       const n = Math.max(-100000, Math.min(1000000, Math.floor(Number(m.n) || 0)));
+      if (op === 'goons' && srv.tacoBudget) { const no = srv.tacoBudget(ctx.uid, n); if (no) return ecoErr(ctx, 'not-admin', no); }
       if (op === 'chips') { w.chips = Math.max(0, (w.chips || 0) + n); saveWallet(t.user_id); await pushEco(t.user_id); }
       else await srv.ecoGive(t.user_id, n, 'From an admin');
     } else if (op === 'give' || op === 'take') {

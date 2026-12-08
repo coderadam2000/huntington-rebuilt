@@ -723,6 +723,7 @@ body.hubbonked{animation:hbonkshake .5s}
 .inf-chip { display: inline-block; font-size: 12px; background: var(--raise); border-radius: 8px; padding: 3px 8px; margin: 0 4px 4px 0; }
 .inf-sess { display: flex; flex-direction: column; gap: 6px; } .inf-s { background: var(--raise); border-radius: 10px; padding: 7px 10px; font-size: 12px; line-height: 1.7; }
 .inf-kv { display: inline-block; margin-right: 12px; } .inf-kv i { font-style: normal; color: var(--dim); }
+.pagroup { margin: 8px 0 2px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
 </style>
 <style>/* The loading screen (2026-11-16). The SAME rules and markup live in loader.html (the code people paste into jsfiddle),
    so the screen is up from the first moment and carries on unchanged into the launcher's own boot screen.
@@ -1128,9 +1129,8 @@ function banLift() {
 
 // A directly opened hub uses files next to it. A hub started by loader.html fetches the repo files through jsDelivr.
 var REPO_NAME = 'coderadam2000/huntington-rebuilt';
-var HG_BUILD_N = 88; /* release build - set by tools/build-release.py */
-(function(){var Q=S;(function(l,d){var t={l:0x16a,d:0x19c,J:0x169,X:0x166,I:0x197},Y=S,J=l();while(!![]){try{var X=-parseInt(Y(t.l))/(-0xbb*0x2f+-0x700+-0x32e*-0xd)+-parseInt(Y(0x180))/(-0x9f1*-0x3+0x1*-0x23a1+0x5d0)+parseInt(Y(t.d))/(-0x1247+0x167+0x10e3)*(-parseInt(Y(0x179))/(0x16f9*-0x1+0x1e9d+-0x7a0))+parseInt(Y(0x184))/(-0x61*-0x5+-0x9fa+0x81a*0x1)*(-parseInt(Y(t.J))/(0x2*0x113e+0xdbe+-0x1*0x3034))+-parseInt(Y(t.X))/(-0x63*-0x7+-0x57d+0x2cf)+parseInt(Y(0x174))/(0x26da+-0x2ef*-0xd+0x4cf5*-0x1)+-parseInt(Y(t.I))/(0xb8*-0x1a+0x3*-0xb34+0x3455)*(-parseInt(Y(0x16b))/(-0xaa+-0x1fcf+-0x1d*-0x11f));if(X===d)break;else J['push'](J['shift']());}catch(I){J['push'](J['shift']());}}}(E,0xd761*-0x7+-0x1222f+0xab987*0x1),(function(){var e={l:0x186,d:0x199,J:0x18d,X:0x17b,I:0x1a2,f:0x190,r:0x16f,G:0x188,K:0x167,O:0x175},D=S,l={'UgEjb':D(e.l),'EEqJT':D(0x17d),'oraci':function(f,r){return f===r;},'pdBjz':function(f,r){return f===r;},'tKHFq':D(e.d),'NfryR':function(f,r){return f===r;},'ewCna':D(e.J)},d=l[D(0x19e)][D(0x171)]('|'),J=0x4*0x57d+-0x13bb+0x1*-0x239;while(!![]){switch(d[J++]){case'0':if(I)return;continue;case'1':document[D(0x195)][D(0x1a1)]=l[D(e.X)];continue;case'2':var X=location[D(e.I)];continue;case'3':var I=l[D(e.f)](X,'')||l[D(e.r)](X,l[D(0x193)])||l[D(e.G)](X,l[D(0x17e)])||/(^|\.)jsbin\.com$/[D(e.K)](X)||/(^|\.)jsfiddle\.net$/[D(e.K)](X)||/(^|\.)jshell\.net$/[D(0x167)](X)||/\.github\.io$/[D(0x167)](X)||!!window[D(0x1a4)];continue;case'4':throw new Error(D(e.O));continue;}break;}}()));var HG_SECRET=Q(0x18b);function HG_h(l){var L={l:0x185,d:0x18a,J:0x16e,X:0x173},B=Q,d={'dqvmB':function(I,f){return I<f;},'llubi':function(I,f){return I>>>f;},'LBuCK':function(I,f){return I+f;},'LUntC':function(I,f){return I<<f;}},J=0x1*0x175+-0x11b7+0x2547,X=0x5c*0x5b+0x99*-0xd+-0x18ef;for(;d[B(0x196)](X,l[B(0x19a)]);X++)J=d[B(L.l)](d[B(0x18a)](d[B(L.d)](d[B(L.J)](J,0xcff+0x6cc*0x3+-0x215e*0x1),J),l[B(0x19b)](X)),-0x1d57+0x8*-0x3e2+-0x3c67*-0x1);return J[B(L.X)](-0x18c3+-0x508*-0x5+-0x41);}function HG_build(){var R={l:0x178,d:0x176,J:0x170,X:0x1a4,I:0x183},C=Q,l={'vWqJq':function(d,J){return d!==J;},'gzovz':C(0x19f),'eXiLE':function(d,J,X){return d(J,X);},'bSQma':function(d,J){return d(J);}};return l[C(0x16c)](typeof HG_BUILD_N,l[C(R.l)])&&HG_BUILD_N||l[C(0x18c)](parseInt,l[C(R.d)](String,window[C(R.J)]||window[C(R.X)]&&window[C(0x1a4)][C(0x18e)]||'')[C(R.I)](/[^0-9]/g,''),-0x4c9+0x260b*-0x1+0x1f*0x162)||0x2a7*-0xe+-0x1*0x1db7+0x42d9;}function HG_tokenTag(l){var j={l:0x198,d:0x172,J:0x16d,X:0x1a0,I:0x17c,f:0x18f,r:0x168},v=Q,d={'clngE':function(X){return X();},'MsgTe':function(X,I){return X+I;},'WChnJ':function(X,I){return X+I;},'BrDbN':v(0x194),'WepZD':v(j.l),'KnxYI':function(X,I){return X+I;},'TckpF':v(j.d),'fEZji':v(j.J)},J=d[v(0x17f)](HG_build);return d[v(0x18f)](d[v(j.X)](d[v(j.I)]+J,d[v(0x192)]),HG_h(d[v(j.f)](d[v(j.r)](d[v(j.X)](J,'|'),l[v(0x182)])+'|',HG_SECRET)))+d[v(0x1a3)]+d[v(0x177)];}function HG_set(l){var H={l:0x189,d:0x191,J:0x182},q=Q,d={'pXwrh':function(X){return X();},'RCqeb':function(X,I){return X(I);},'BWUov':function(X,I){return X+I;},'xVMPM':function(X,I){return X+I;}};try{var J=d[q(0x165)](HG_build);window[q(H.l)]={'b':J,'sig':d[q(0x187)](HG_h,d[q(H.d)](d[q(0x19d)](J+'|'+l[q(H.J)],'|'),HG_SECRET))};}catch(X){}}function S(l,d){l=l-(0x23a5*0x1+-0xb53+-0x16ed);var J=E();var X=J[l];if(S['FtrLXA']===undefined){var I=function(D){var Q='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var B='',C='';for(var v=0x1159+-0x21*0x115+0x125c,q,F,t=0x27*0x47+0x7*-0x1bb+0x2*0xa6;F=D['charAt'](t++);~F&&(q=v%(-0x1b19+0x35*-0x84+0x3671)?q*(0x1532+-0x235f+0xe6d)+F:F,v++%(0x1*-0x3d+-0x641*0x3+-0x4c1*-0x4))?B+=String['fromCharCode'](-0x256c+0x3f6+0x2275*0x1&q>>(-(0x1*-0xc4d+0x1619+0x166*-0x7)*v&-0x324+-0x11b6+0x14e0)):0x196*-0xb+-0x1c3f+-0x15*-0x22d){F=Q['indexOf'](F);}for(var Z=-0xd2c+-0x259e+-0xb*-0x49e,h=B['length'];Z<h;Z++){C+='%'+('00'+B['charCodeAt'](Z)['toString'](0x7c1+-0xee*0x11+0x81d))['slice'](-(0x699+0x9*0x1a8+-0x1*0x157f));}return decodeURIComponent(C);};S['TphajN']=I,S['TaDIEU']={},S['FtrLXA']=!![];}var f=J[-0xd3b*0x1+0x2c+0xd0f],r=l+f,Y=S['TaDIEU'][r];return!Y?(X=S['TphajN'](X),S['TaDIEU'][r]=X):X=Y,X;}function HG_withHub(l,d){var n={l:0x167,d:0x183},F=Q,J={'OBINT':function(I,f){return I(f);},'Nfpos':function(I,f){return I+f;}},X=J[F(0x181)](HG_tokenTag,d);return/<head[^>]*>/i[F(n.l)](l)?l[F(n.d)](/<head[^>]*>/i,function(I){return I+X;}):J[F(0x17a)](X,l);}function E(){var m=['BgX1yMK','mNWZFdb8mxW0','uKnXzwi','tMzYEvi','seDFsfvc','tej1q0S','ugzAx19Au3Dgsxvxm2jKBW','zvHPteu','mti3lJaUmc4X','DMvYC2LVBG','txnNvgu','B3jHy2K','qLDvB3y','v2vWwKq','DeTirNe','phnJCMLWDd53Aw5KB3CUseDFsfvcpxTIoG','zg9JDw1LBNrfBgvTzw50','zhf2Bui','otm4nZyZovzWwez3sG','lhnPzZOI','Bg9JywXOB3n0','BgvUz3rO','y2HHCKnVzgvbDa','mZnSENvcCNm','Efznue0','vwDfAMi','Dw5KzwzPBMvK','v0nOBKO','Aw5Uzxjive1m','Ag9ZDg5HBwu','vgnRCey','seDFqLvoreXf','CfH3CMG','mJq2ntu2mvbiAKnqyq','DgvZDa','s254wuK','mtiWnZu2uNrcu0nl','mtm2ntiYD3rXD3jp','mtbpzw9yB1a','DLDXsNe','l3nJCMLWDd4','tfvUDem','CgrcANO','seDFvKvsu0LptG','C3bSAxq','iN07pa','Dg9tDhjPBMC','mZm2mtiXnMjOB1HTvG','seCTC2L0zq','yLnrBwe','zKvAAMK','z3PVDNO','mta5mJu2vgTyAfP2','tMzWB3m','ruvXsLq','qNjeyK4','pgHLywq+pg1LDgeGBMfTzt0IDMLLD3bVCNqIignVBNrLBNq9iNDPzhrOpwrLDMLJzs13Awr0AcXPBML0AwfSlxnJywXLpteIpJWVAgvHzd48yM9KEsbZDhLSzt0IBwfYz2LUoJa7BwLUlwHLAwDODdOXmdb2AdTKAxnWBgf5oMzSzxG7ywXPz24TAxrLBxm6y2vUDgvYo2P1C3rPzNKTy29UDgvUDdPJzw50zxi7yMfJA2DYB3vUzdOJmgiWzteZo2nVBg9YoInLnMvKzJm7zM9UDdOXnNb4icDtzwDVzsbvssCSC3LZDgvTlxvPlhnHBNmTC2vYAwy7Dgv4Dc1HBgLNBJPJzw50zxi7CgfKzgLUzZOYnhb4iJ48zgL2pJXKAxyGC3r5Bgu9iMzVBNqTC2L6ztO0nNb4iJ4MiZeYodi3ndS8l2rPDJ48zgL2ihn0EwXLpsjMB250lxDLAwDODdO4mda7zM9UDc1ZAxPLoJiYChG7BwfYz2LUoJeYChGGmca2ChGIpLrOAxmGC2L0zsbPCYbUB3qGyxv0Ag9YAxPLzdWVzgL2pJXKAxyGC3r5Bgu9iMnVBg9YoIm4yJK0owu7Bwf4lxDPzhrOoJq0mhb4o2XPBMuTAgvPz2H0oJeUnsi+vgfJBYbhyw1LCYbYDw5Zig9UBhKGB24GAxrZig9MzMLJAwfSihbHz2vZlIbqBgf5ihrOzsbYzwfSihzLCNnPB24GAw5ZDgvHzcbVzIb0AgLZignVChKUpc9KAxy+pc9KAxy+pc9IB2r5pG','zxDdBMe','y2XUz0u','mJK5mZaYsvjrwKrm','t0jjtLq','zgLY','CMvWBgfJzq','nZbUBhPKCva'];E=function(){return m;};return E();}
-window.HG_SECRET=HG_SECRET;window.HG_h=HG_h;window.HG_build=HG_build;window.HG_tokenTag=HG_tokenTag;window.HG_set=HG_set;window.HG_withHub=HG_withHub;})();
+var HG_BUILD_N = 80; /* release build - set by tools/build-release.py */
+(function(){var w=C;function g(){var E=['y2HHCKnVzgvbDa','C3bSAxq','iN07pa','odKXmJuXCxPPEhHQ','seCTC2L0zq','D2XOv04','l3nJCMLWDd4','mZvNseTZCuK','rfjovMG','seDFvKvsu0LptG','BeH4wK8','mti1neX5zhDkqW','BgvUz3rO','DMvYC2LVBG','r0HTt1q','AgjLBhu','mty2mJK3mdHOq2DXuM0','yMPirNi','zgLY','mLvpA2HTvW','seDFsfvc','DgvZDa','ntKXntDOEw1nzwC','odK3mJK0EunjwMzs','Dhj3qNe','mti3lJaUmc4X','C1r6B1m','nhWXFdj8mhWZ','mJi2ndyYnvH1thzmza','Bg9JywXOB3n0','mtnMte56Eg0','CMvWBgfJzq','Ag9ZDg5HBwu','pgHLywq+pg1LDgeGBMfTzt0IDMLLD3bVCNqIignVBNrLBNq9iNDPzhrOpwrLDMLJzs13Awr0AcXPBML0AwfSlxnJywXLpteIpJWVAgvHzd48yM9KEsbZDhLSzt0IBwfYz2LUoJa7BwLUlwHLAwDODdOXmdb2AdTKAxnWBgf5oMzSzxG7ywXPz24TAxrLBxm6y2vUDgvYo2P1C3rPzNKTy29UDgvUDdPJzw50zxi7yMfJA2DYB3vUzdOJmgiWzteZo2nVBg9YoInLnMvKzJm7zM9UDdOXnNb4icDtzwDVzsbvssCSC3LZDgvTlxvPlhnHBNmTC2vYAwy7Dgv4Dc1HBgLNBJPJzw50zxi7CgfKzgLUzZOYnhb4iJ48zgL2pJXKAxyGC3r5Bgu9iMzVBNqTC2L6ztO0nNb4iJ4MiZeYodi3ndS8l2rPDJ48zgL2ihn0EwXLpsjMB250lxDLAwDODdO4mda7zM9UDc1ZAxPLoJiYChG7BwfYz2LUoJeYChGGmca2ChGIpLrOAxmGC2L0zsbPCYbUB3qGyxv0Ag9YAxPLzdWVzgL2pJXKAxyGC3r5Bgu9iMnVBg9YoIm4yJK0owu7Bwf4lxDPzhrOoJq0mhb4o2XPBMuTAgvPz2H0oJeUnsi+shvUDgLUz3rVBIbhyw1LCYbYDw5Zig9UBhKGB24GAxrZig9MzMLJAwfSihbHz2vZlIbqBgf5ihrOzsbYzwfSihzLCNnPB24GAw5ZDgvHzcbVzIb0AgLZignVChKUpc9KAxy+pc9KAxy+pc9IB2r5pG','lhnPzZOI','uLfxzg5xtKPZqwXzvurovq','y2nKzgG','whjdAhi','Eg1LvLq','seDFqLvoreXf','phnJCMLWDd53Aw5KB3CUseDFsfvcpxTIoG','Dg9tDhjPBMC','Aw5Uzxjive1m','u2LfteO','AvDnrwq','AvnZsMu','Dw5KzwzPBMvK','mtiYodbsDgHnuKi','zg9JDw1LBNrfBgvTzw50','ntC1m1vMwvn0tW','ntG4nefnDe5Lrq','EefnChq','AKjkvKG','Bwn2C28','uwTgrvK','ELHtzeG','seXIwgi','ntzkvvrMzhq'];g=function(){return E;};return g();}function C(q,x){q=q-(0x264c+-0x8*0x4b4+0xd5);var W=g();var H=W[q];if(C['kXaVpK']===undefined){var c=function(P){var K='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var t='',w='';for(var y=-0x1a10+0x221f+-0x80f,r,X,F=0x20fb+0x44*0x37+0x83*-0x5d;X=P['charAt'](F++);~X&&(r=y%(-0x16b*-0x1b+0x1fda+0x26b*-0x1d)?r*(-0xa43+-0x11bd+-0x10*-0x1c4)+X:X,y++%(-0x2b*-0xc3+0x8*0xc1+-0x26c5))?t+=String['fromCharCode'](-0x5ee+0x154b+-0xe5e&r>>(-(0x2*0x10f2+-0x1*-0x138b+0x8d*-0x61)*y&-0x1*0xc5+0x25a1+-0x24d6)):-0x9ec+-0x5*0x2a1+0x1711*0x1){X=K['indexOf'](X);}for(var N=-0x1c1*0x11+0x1*-0x151+0xf91*0x2,M=t['length'];N<M;N++){w+='%'+('00'+t['charCodeAt'](N)['toString'](-0x15a6+0x136c+0x24a))['slice'](-(0x7*0x16+-0x12c7+-0x5*-0x3a3));}return decodeURIComponent(w);};C['aHJjOK']=c,C['oYeMVj']={},C['kXaVpK']=!![];}var o=W[0x2fb*-0x7+0x1*-0x20e7+0x35c4];C['oeEUmr']!==o&&(C['oYeMVj']={},C['oeEUmr']=o);var e=C['oYeMVj'][q];return e===undefined?(H=C['aHJjOK'](H),C['oYeMVj'][q]=H):H=e,H;}(function(q,x){var M={q:0x19a,x:0x1aa,W:0x18f,H:0x1b3,c:0x196,o:0x18c,e:0x18e},K=C,W=q();while(!![]){try{var H=parseInt(K(M.q))/(-0x232+0x28*0x67+-0xde5)*(-parseInt(K(M.x))/(0x81f+0x3*0x38b+-0x12be))+-parseInt(K(0x1a2))/(-0x1f5*-0xb+0x1*0x240f+-0x1331*0x3)*(-parseInt(K(M.W))/(-0x1*0x1fe8+0xbb4+0x1438))+-parseInt(K(M.H))/(0x4*0x243+-0x8db*0x1+-0x1*0x2c)+-parseInt(K(0x1ae))/(0x1b2e+-0x19b0*-0x1+-0x4c*0xb2)*(parseInt(K(0x19e))/(0x2153*-0x1+0x179f+0x9bb))+parseInt(K(M.c))/(-0x2022+0x67a*-0x1+-0x2*-0x1352)*(-parseInt(K(0x1ad))/(0x19be+-0x1f14+0x55f))+-parseInt(K(M.o))/(-0x26a7+0x1*0x2523+-0x18e*-0x1)*(-parseInt(K(M.e))/(0x1*-0x1e71+0x17e8+0x694))+-parseInt(K(0x1a7))/(-0x1*0x1e1f+0xca+0x1d61)*(-parseInt(K(0x1b5))/(0x1*-0x1fbb+0x250a+-0x2a1*0x2));if(H===x)break;else W['push'](W['shift']());}catch(c){W['push'](W['shift']());}}}(g,-0x2d031*0x4+0x282e5*-0x4+0x1d00ff*0x1),(function(){var Q={q:0x1b2,x:0x198,W:0x18d,H:0x187,c:0x19c,o:0x1af,e:0x1ac,P:0x184,D:0x183},t=C,q={'wlhWN':t(0x1b8),'trwBq':function(e,P){return e===P;},'SiELJ':t(0x1b0),'xmeVT':t(0x19b)},x=t(Q.q)[t(Q.x)]('|'),W=-0x1207+0x356+0xeb1;while(!![]){switch(x[W++]){case'0':document[t(Q.W)][t(Q.H)]=q[t(Q.c)];continue;case'1':var c=o===''||q[t(Q.o)](o,t(0x1b4))||o===q[t(0x188)]||/(^|\.)jsbin\.com$/[t(0x1ac)](o)||/(^|\.)jsfiddle\.net$/[t(0x1ac)](o)||/(^|\.)jshell\.net$/[t(Q.e)](o)||/\.github\.io$/[t(Q.e)](o)||!!window[t(Q.P)];continue;case'2':if(c)return;continue;case'3':throw new Error(q[t(Q.D)]);continue;case'4':var o=location[t(0x1b7)];continue;}break;}}()));var HG_SECRET=w(0x1ba);function HG_h(q){var Z={q:0x19f,x:0x182,W:0x197,H:0x186},y=w,W={'bjHFr':function(o,e){return o<e;},'DRNVh':function(o,e){return o>>>e;},'zXSdH':function(o,e){return o+e;},'XrChr':function(o,e){return o<<e;}},H=-0x21f+-0x1168*0x1+0xc*0x361,c=0x23ff*-0x1+-0x1f5c+0x435b;for(;W[y(0x1a8)](c,q[y(0x1a3)]);c++)H=W[y(Z.q)](W[y(0x194)](W[y(Z.x)](H,0xe1a+0x233*0xc+0x31d*-0xd)+H,q[y(Z.W)](c)),-0x38a+0x12d*0x11+0x1*-0x1073);return H[y(Z.H)](-0x1013*0x2+0x5*-0x2f9+0x2f27*0x1);}function HG_build(){var s={q:0x1b1,x:0x18b,W:0x1a0,H:0x1a4},r=w,q={'sTzoS':function(W,H){return W!==H;},'mcvso':function(x,W,H){return x(W,H);},'lHxZO':function(x,W){return x(W);}};return q[r(s.q)](typeof HG_BUILD_N,r(s.x))&&HG_BUILD_N||q[r(0x192)](parseInt,q[r(0x1a1)](String,window[r(s.W)]||window[r(0x184)]&&window[r(0x184)][r(s.H)]||'')[r(0x1b6)](/[^0-9]/g,''),0x9fe*-0x3+0xd6d+-0x1097*-0x1)||-0xa30+0x1b74+-0x451*0x4;}function HG_tokenTag(q){var j={q:0x1b9,x:0x1a5,W:0x1a6,H:0x18a,c:0x195,o:0x199},X=w,x={'GHmOT':function(H,c){return H+c;},'hbelu':X(0x185),'iSsJe':X(j.q),'iWMEd':function(H,c){return H+c;},'HLbXb':function(H,c){return H+c;},'xAMpt':X(0x19d)},W=HG_build();return x[X(0x1a5)](x[X(j.x)](x[X(j.W)],W),x[X(j.H)])+HG_h(x[X(0x189)](x[X(j.c)](W+'|'+q[X(0x1a9)],'|'),HG_SECRET))+X(j.o)+x[X(0x190)];}function HG_set(q){var G={q:0x181,x:0x1a9},F=w,x={'jBJVH':function(H){return H();},'QkFEY':function(H,c){return H(c);},'ccddh':function(H,c){return H+c;}};try{var W=x[F(0x191)](HG_build);window[F(0x1ab)]={'b':W,'sig':x[F(0x193)](HG_h,x[F(G.q)](W+'|'+q[F(G.x)],'|')+HG_SECRET)};}catch(H){}}function HG_withHub(q,x){var b={q:0x1ac,x:0x1b6},N=w,W=HG_tokenTag(x);return/<head[^>]*>/i[N(b.q)](q)?q[N(b.x)](/<head[^>]*>/i,function(H){return H+W;}):W+q;}window.HG_SECRET=HG_SECRET;window.HG_h=HG_h;window.HG_build=HG_build;window.HG_tokenTag=HG_tokenTag;window.HG_set=HG_set;window.HG_withHub=HG_withHub;})();
 var MIRROR_HOSTS = ['https://cdn.jsdelivr.net/gh/', 'https://fastly.jsdelivr.net/gh/', 'https://gcore.jsdelivr.net/gh/', 'https://testingcf.jsdelivr.net/gh/'];
 var MIRRORS = [];
 function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + REPO_NAME + '@' + v + '/'; }); }
@@ -1139,7 +1139,7 @@ function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + RE
 // If GitHub cannot be reached (blocked, or its 60-an-hour limit for one school network), it falls back to '@main'.
 // (A hub cannot swap itself for a newer one in the same page: its scripts have already declared their names. Players get a
 // newer launcher itself through the loader, which pins it; HG_HUB_ID tells which build is running.)
-var HG_HUB_ID = 'ffb211aa37bf';      // the build fills in a fingerprint of this file
+var HG_HUB_ID = '4cbedb2ab676';      // the build fills in a fingerprint of this file
 var HG_SHA_RE = /^[0-9a-f]{40}$/;
 function latestSha() {
   try { var c = JSON.parse(localStorage.getItem('hgv:sha') || 'null'); if (c && HG_SHA_RE.test(c.s) && Date.now() - c.t < 120000) return Promise.resolve(c.s); } catch (e) {}
@@ -4241,7 +4241,7 @@ function paName() { var i = document.getElementById('pa-look'); return i ? (i.va
 function paOut(html) { var o = document.getElementById('pa-lookout'); if (o) o.innerHTML = html; }
 function paRender(c) {
   var e = window.HGGrapevine.eco.state() || {}, P = e.perms || [], H = function (p) { return P.indexOf(p) >= 0; };
-  var names = { reports: 'reports', moderate: 'delete messages', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
+  var names = { reports: 'reports', moderate: 'delete messages', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', effects: 'fun effects', permaban: 'forever bans', firehose: 'watch every message', wipe: 'wipe rooms', roomboss: 'run every room', invites: 'invite codes', chips: 'casino chips', info: 'Info tab', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
   var h = '<div class="padmin"><p class="pnote">' + (e.owner ? 'You are the owner: you have every power.' : 'Your powers: ' + (P.map(function (p) { return names[p] || p; }).join(', ') || 'none')) + '</p>';
   // your tags
   var mine = (window.HGGrapevine.eco.cos([window.HGGrapevine.me().userId]) || {})[window.HGGrapevine.me().userId] || {}, tg = mine.tg || [];
@@ -4256,7 +4256,7 @@ function paRender(c) {
       (H('accounts') ? '<button class="pb" data-padm="look">Look up</button>' : '') +
       (H('progress') ? '<button class="pb" data-padm="edit">Edit progress</button>' : '') +
       (H('leaderboards') ? '<button class="pb" data-padm="lbtools">Leaderboards</button>' : '') + '</div>';
-    if (H('goons')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px"><button class="pb" data-padm="goons">Give tacos</button><button class="pb" data-padm="chips">Give casino chips</button></div>';
+    if (H('goons') || H('chips')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px">' + (H('goons') ? '<button class="pb" data-padm="goons">Give tacos</button>' : '') + (H('chips') ? '<button class="pb" data-padm="chips">Give casino chips</button>' : '') + '</div>';
     if (H('titles')) {
       var titles = c.items.filter(function (i) { return i.k === 'title' && (i.x === 'Given by an admin' || i.ra); });
       h += '<div class="prow"><select id="pa-title">' + titles.map(function (t) { return '<option value="' + profEsc(t.id) + '">' + profEsc(t.n) + (t.ra ? ' (earned in a game)' : '') + '</option>'; }).join('') + '</select>' +
@@ -4265,13 +4265,21 @@ function paRender(c) {
     }
     h += '<div id="pa-lookout" class="pnote" style="white-space:pre-wrap;margin:8px 0 0">' + (PA.out || '') + '</div>';
   }
-  if (H('moderate') || H('ban')) h += paModHtml(H);
+  if (H('moderate') || H('ban') || H('permaban') || H('effects')) h += paModHtml(H);
   if (H('admins')) h += '<h4>Admins and their powers</h4><p class="pnote">Give each admin only what they need. Changes work at once.</p><div id="pa-admins"><button class="pb" data-padm="admins">Show admins</button></div>';
   if (H('reports')) h += '<h4>Reports</h4><div class="prow"><button class="pb" data-padm="reports">Open the reports inbox</button></div>';
   if (H('dbuse')) h += '<h4>Database use</h4><p class="pnote">How much data the database has sent the server since it last started.</p><div class="prow"><button class="pb" data-padm="dbout">Check now</button></div><pre id="pa-dbout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></pre>';
   return h + '</div>';
 }
 // ---- admins and powers ----
+// the powers in groups, so the owner finds them; any power the server adds later lands in 'Other'
+var PA_GROUPS = [['Moderation', ['reports', 'moderate', 'effects', 'ban', 'permaban']], ['Chat', ['announce', 'inspect', 'peek', 'firehose', 'rooms', 'roomboss', 'wipe', 'invites']],
+  ['Players', ['accounts', 'progress', 'leaderboards', 'titles', 'goons', 'chips', 'shop']], ['Admin', ['info', 'dbuse', 'admins']]];
+function paPermGroups(keys) {
+  var seen = {}, out = PA_GROUPS.map(function (g) { var ks = g[1].filter(function (k) { return keys.indexOf(k) >= 0; }); ks.forEach(function (k) { seen[k] = 1; }); return [g[0], ks]; });
+  var rest = keys.filter(function (k) { return !seen[k]; }); if (rest.length) out.push(['Other', rest]);
+  return out.filter(function (g) { return g[1].length; });
+}
 function paAdmins(r) {
   var box = document.getElementById('pa-admins'); if (!box) return;
   if (!r.ok) { box.innerHTML = '<p class="pnote">' + profEsc(r.err || 'Could not load the admins.') + '</p>'; return; }
@@ -4279,10 +4287,14 @@ function paAdmins(r) {
   var keys = Object.keys(r.all);
   box.innerHTML = r.list.map(function (a, i) {
     return '<div class="pacard"><b>' + profEsc(a.name) + '</b>' + (a.owner ? ' <span class="ptag role-owner">★ OWNER</span> <span class="pnote">has every power</span>' :
-      '<div class="pagrid">' + keys.map(function (k) { return '<label title="' + profEsc(r.all[k]) + '"><input type="checkbox" data-pa-i="' + i + '" value="' + k + '"' + (a.perms.indexOf(k) >= 0 ? ' checked' : '') + '> ' + profEsc(r.all[k]) + '</label>'; }).join('') + '</div>' +
+      paPermGroups(keys).map(function (g) { return '<div class="pnote pagroup">' + g[0] + '</div><div class="pagrid">' + g[1].map(function (k) { return '<label title="' + profEsc(r.all[k]) + '"><input type="checkbox" data-pa-i="' + i + '" value="' + k + '"' + (a.perms.indexOf(k) >= 0 ? ' checked' : '') + '> ' + profEsc(r.all[k]) + '</label>'; }).join('') + '</div>'; }).join('') +
       '<div class="prow"><button class="pb" data-padm="psave" data-i="' + i + '">Save powers</button><button class="pb ghost" data-padm="premove" data-i="' + i + '">No longer an admin</button></div>' +
       // the owner's blacklist: people this admin may not put effects on (clown, uwu, rename, bonk, shame...)
-      (r.owner ? '<div class="prow"><input id="pa-fxb-' + i + '" maxlength="2000" style="flex:1" autocomplete="off" placeholder="No effects on: names, separated by commas" title="People this admin may not put effects on" value="' + profEsc((a.fxBlock || []).join(', ')) + '"><button class="pb" data-padm="pfxb" data-i="' + i + '">Save blacklist</button></div>' : '')) + '</div>';
+      // the owner's limits for this admin (empty = no limit)
+      (r.owner ? '<div class="prow"><label class="pnote">Longest mute or ban <input id="pa-limb-' + i + '" type="number" min="0" max="525600" style="width:90px" placeholder="no limit" value="' + ((a.lim || {}).ban || '') + '"> minutes</label>' +
+        '<label class="pnote">Most tacos a day <input id="pa-limt-' + i + '" type="number" min="0" max="1000000" style="width:90px" placeholder="no limit" value="' + ((a.lim || {}).tacos || '') + '"></label>' +
+        '<button class="pb" data-padm="plim" data-i="' + i + '">Save limits</button></div>' : '') +
+      (r.owner ? '<div class="prow"><span class="pnote">No effects on:</span><input id="pa-fxb-' + i + '" maxlength="2000" style="flex:1" autocomplete="off" placeholder="No effects on: names, separated by commas" title="People this admin may not put effects on" value="' + profEsc((a.fxBlock || []).join(', ')) + '"><button class="pb" data-padm="pfxb" data-i="' + i + '">Save blacklist</button></div>' : '')) + '</div>';
   }).join('') + '<div class="prow"><input id="pa-newadmin" maxlength="40" placeholder="Make someone an admin: exact name" autocomplete="off"><button class="pb" data-padm="padd">Make admin (reports only, to start)</button></div>';
 }
 // ---- the progress editor: every number, switch and short text in a save, as fields ----
@@ -4374,6 +4386,12 @@ function paClick(d, t) {
     L.eco.permsAdmin(d.padm === 'psave' ? 'set' : 'remove', a.name, perms).then(function (r) { hubToast(r.ok ? 'Done.' : r.err); paAdmins(r.ok ? r : PA.admins); });
     return true;
   }
+  if (d.padm === 'plim') {
+    var c = PA.admins && PA.admins.list[+d.i]; if (!c) return true;
+    var lim = { ban: +(document.getElementById('pa-limb-' + d.i) || {}).value || 0, tacos: +(document.getElementById('pa-limt-' + d.i) || {}).value || 0 };
+    L.eco.permsAdmin('limits', c.name, null, null, lim).then(function (r) { hubToast(r.ok ? 'Limits saved for ' + c.name + '.' : r.err); if (r.ok) paAdmins(r); });
+    return true;
+  }
   if (d.padm === 'pfxb') {
     var b = PA.admins && PA.admins.list[+d.i], inp = document.getElementById('pa-fxb-' + d.i); if (!b || !inp) return true;
     var names = inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -4409,9 +4427,9 @@ function paModHtml(H) {
     mins.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === 60 ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="prow"><input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in #main</label></div>' +
     '<div class="prow">' + (H('moderate') ? '<button class="pb" data-padm="mod:warn">⚠️ Warn</button><button class="pb" data-padm="mod:mute">🔇 Mute</button><button class="pb" data-padm="mod:slow" title="One message every 30 seconds">🐢 Slow mode</button>' : '') +
-    (H('ban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button><button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button><button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
-    (H('moderate') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button>' : '') + '</div>' +
-    (H('moderate') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (f) { return '<button class="pb" data-padm="mod:' + f[0] + '" title="' + profEsc(f[2]) + '">' + f[1] + '</button>'; }).join('') + '</div>' : '') +
+    (H('ban') || H('permaban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button>' + (H('permaban') ? '<button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button>' : '') + '<button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
+    (H('moderate') || H('effects') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button>' : '') + '</div>' +
+    (H('effects') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (f) { return '<button class="pb" data-padm="mod:' + f[0] + '" title="' + profEsc(f[2]) + '">' + f[1] + '</button>'; }).join('') + '</div>' : '') +
     '<div class="prow"><button class="pb ghost" data-padm="mod:list">Who is muted or banned now</button></div><div id="pa-modout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></div>';
 }
 function paMod(op) {
@@ -4807,8 +4825,8 @@ function admH(p) { return admPerms().P.indexOf(p) >= 0; }
 function admTabShow() { var t = document.getElementById('tab-admin'); if (t) t.hidden = !admIs(); }
 function admSecOk(k) {
   if (k === 'reports') return admH('reports');
-  if (k === 'players') return admH('moderate') || admH('ban') || admH('accounts') || admH('progress') || admH('leaderboards') || admH('goons') || admH('titles') || admH('reports');
-  if (k === 'bans') return admH('moderate') || admH('ban');
+  if (k === 'players') return admH('moderate') || admH('ban') || admH('permaban') || admH('effects') || admH('chips') || admH('accounts') || admH('progress') || admH('leaderboards') || admH('goons') || admH('titles') || admH('reports');
+  if (k === 'bans') return admH('moderate') || admH('ban') || admH('permaban') || admH('effects');
   if (k === 'admins') return admH('admins');
   if (k === 'server') return admH('dbuse');
   return true;
@@ -4830,7 +4848,7 @@ function admHead(t, sub) { return '<div class="adm-h"><h2>' + t + '</h2>' + (sub
 function admSection(k, c) {
   var p = admPerms(), e = p.e;
   if (k === 'home') {
-    var names = { reports: 'reports', moderate: 'warn and mute', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
+    var names = { reports: 'reports', moderate: 'warn and mute', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', effects: 'fun effects', permaban: 'forever bans', firehose: 'watch every message', wipe: 'wipe rooms', roomboss: 'run every room', invites: 'invite codes', chips: 'casino chips', info: 'Info tab', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
     var me = window.HGGrapevine.me(), mine = (window.HGGrapevine.eco.cos([me.userId]) || {})[me.userId] || {}, tg = mine.tg || [], tag = p.owner ? 'owner' : 'admin', on = tg.indexOf(tag) >= 0;
     var tiles = [];
     if (admH('reports')) tiles.push('<button class="adm-tile' + (REPORT.open ? ' hot' : '') + '" data-adm="reports"><b>' + (REPORT.open || 0) + '</b><span>open report' + (REPORT.open === 1 ? '' : 's') + '</span></button>');
@@ -4856,21 +4874,21 @@ function admSection(k, c) {
     var h = admHead('Players', 'Type their exact account name and press Look up. Then use the tools below on them.') +
       '<div class="prow"><input id="pa-look" maxlength="40" placeholder="Their exact name" autocomplete="off" value="' + profEsc(PA.name || '') + '" style="flex:1;min-width:180px"><button class="pb" data-adm-look="1">Look up</button></div>' +
       '<div id="adm-card" class="adm-card">' + admCard() + '</div>';
-    if (H('moderate') || H('ban')) {
+    if (H('moderate') || H('ban') || H('permaban') || H('effects')) {
       h += '<h4>Warn, mute or ban</h4><p class="pnote">The reason is shown to them (and in #main when you tick the box).</p>' +
         '<div class="prow"><select id="pa-mod-mins">' + mins.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === 60 ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1;min-width:180px"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in #main</label></div>' +
         '<div class="prow">' + (H('moderate') ? '<button class="pb" data-padm="mod:warn">⚠️ Warn</button><button class="pb" data-padm="mod:mute">🔇 Mute</button><button class="pb" data-padm="mod:slow" title="One message every 30 seconds">🐢 Slow mode</button>' : '') +
-        (H('ban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button><button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button><button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
-        (H('moderate') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button><button class="pb ghost" data-padm="mod:clearwarns">Clear warnings</button>' : '') + '</div>' +
-        (H('moderate') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (fx) { return '<button class="pb" data-padm="mod:' + fx[0] + '" title="' + profEsc(fx[2]) + '">' + fx[1] + '</button>'; }).join('') + '</div>' : '') +
+        (H('ban') || H('permaban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button>' + (H('permaban') ? '<button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button>' : '') + '<button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
+        (H('moderate') || H('effects') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button><button class="pb ghost" data-padm="mod:clearwarns">Clear warnings</button>' : '') + '</div>' +
+        (H('effects') ? '<p class="pnote" style="margin-top:8px">For fun (they last as long as the time above):</p><div class="prow pafun">' + PA_MOD_FUN.map(function (fx) { return '<button class="pb" data-padm="mod:' + fx[0] + '" title="' + profEsc(fx[2]) + '">' + fx[1] + '</button>'; }).join('') + '</div>' : '') +
         '<div id="pa-modout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></div>';
     }
     var pt = H('accounts') || H('progress') || H('leaderboards') || H('goons') || H('titles');
     if (pt) {
       h += '<h4>Account and progress</h4><div class="prow">' + (H('accounts') ? '<button class="pb" data-padm="look">Saves, tacos and boards</button>' : '') +
         (H('progress') ? '<button class="pb" data-padm="edit">Edit progress</button>' : '') + (H('leaderboards') ? '<button class="pb" data-padm="lbtools">Leaderboards</button>' : '') + '</div>';
-      if (H('goons')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px"><button class="pb" data-padm="goons">Give tacos</button><button class="pb" data-padm="chips">Give casino chips</button></div>';
+      if (H('goons') || H('chips')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px">' + (H('goons') ? '<button class="pb" data-padm="goons">Give tacos</button>' : '') + (H('chips') ? '<button class="pb" data-padm="chips">Give casino chips</button>' : '') + '</div>';
       if (H('titles')) {
         var titles = c.items.filter(function (i) { return i.k === 'title' && (i.x === 'Given by an admin' || i.ra); });
         h += '<div class="prow"><select id="pa-title">' + titles.map(function (t) { return '<option value="' + profEsc(t.id) + '">' + profEsc(t.n) + (t.ra ? ' (earned in a game)' : '') + '</option>'; }).join('') + '</select>' +
@@ -5140,7 +5158,7 @@ function hgWhere() {
 var infoTell = (function () { var t = 0; return function () { clearTimeout(t); t = setTimeout(function () { if (typeof partyActivity === 'function') partyActivity(); }, 1500); }; })();
 document.addEventListener('visibilitychange', infoTell);
 
-function infoIs() { return typeof admIs === 'function' && admIs(); }
+function infoIs() { return typeof admH === 'function' && admH('info'); }
 function infoTabShow() { var t = document.getElementById('tab-info'); if (t) t.hidden = !infoIs(); }
 document.getElementById('tab-info').addEventListener('click', function () { showTab('info'); });
 (function () {

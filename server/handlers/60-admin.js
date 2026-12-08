@@ -141,7 +141,9 @@ module.exports = function (srv) {
     else if (op === 'resolve') {
       const act = String(m.act || 'dismiss'), reason = String(m.reason || '').slice(0, 200);
       if (act !== 'dismiss' && !(r.who && r.who.u)) return ctx.send({ type: 'reports', ok: false, err: 'There is nobody to act on in this report.' });
-      if ((act === 'tempban' || act === 'ban') && !srv.can(ctx.uid, 'ban')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot ban.' });
+      if (act === 'tempban' && !srv.can(ctx.uid, 'ban') && !srv.can(ctx.uid, 'permaban')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot ban.' });
+      if (act === 'ban' && !srv.can(ctx.uid, 'permaban')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot ban forever.' });
+      if (act === 'mute' || act === 'tempban') { const no = srv.banTooLong(ctx.uid, Number(m.mins) || 60); if (no) return ctx.send({ type: 'reports', ok: false, err: no }); }
       if ((act === 'warn' || act === 'mute') && !srv.can(ctx.uid, 'moderate')) return ctx.send({ type: 'reports', ok: false, err: 'You cannot moderate.' });
       const u = r.who && r.who.u;
       if (act === 'warn') warn(ctx, u, reason || 'a report');
@@ -155,6 +157,18 @@ module.exports = function (srv) {
     } else if (op !== 'list') return ctx.send({ type: 'reports', ok: false, err: 'Unknown action.' });
     ctx.send(Object.assign({ type: 'reports' }, reportList()));
   });
+
+  // ---- each admin's limits, set by the owner (doc 'adminlim', uid -> { ban: most minutes, tacos: most a day }); none = no limit ----
+  srv.adminLim = (uid) => { const a = st.acct(uid); if (!a || a.owner || srv.cfg.admins.includes(uid)) return {}; return st.get('adminlim', uid) || {}; };
+  // the longest mute or ban this admin may give: null = fine, else the refusal
+  srv.banTooLong = (uid, minutes) => { const l = srv.adminLim(uid).ban; return l && (!minutes || minutes > l) ? 'The owner lets you mute or ban for at most ' + mins(l) + '.' : null; };
+  // tacos given or taken today, against the admin's daily limit: null = fine, else the refusal (and counts it when fine)
+  srv.tacoBudget = (uid, n) => {
+    const l = srv.adminLim(uid).tacos; if (!l) return null;
+    const d = srv.dayOf(), u = st.get('adminuse', uid); const used = u && u.d === d ? u.n : 0;
+    if (used + Math.abs(n) > l) return 'The owner lets you move at most ' + l + ' tacos a day (' + Math.max(0, l - used) + ' left today).';
+    st.put('adminuse', uid, { d, n: used + Math.abs(n) }); return null;
+  };
 
   // ---- smod ----
   function warn(ctx, uid, why) {
@@ -171,7 +185,7 @@ module.exports = function (srv) {
   const fxBlocked = (by, uid) => { const b = st.get('fxblock', by); return !!(b && b.u && b.u.includes(uid)); };
   srv.on('smod', (ctx, m) => {
     const op = String(m.op || ''), reply = (o) => ctx.send(Object.assign({ type: 'smod', op }, o));
-    const need = ['tempban', 'ban', 'unban'].includes(op) ? ['ban'] : ['list', 'info'].includes(op) ? ['moderate', 'ban'] : ['moderate'];
+    const need = op === 'ban' ? ['permaban'] : ['tempban', 'unban'].includes(op) ? ['ban', 'permaban'] : ['list', 'info'].includes(op) ? ['moderate', 'ban', 'effects'] : FX_OPS.includes(op) ? ['effects'] : op === 'clear' ? ['moderate', 'effects'] : ['moderate'];
     if (!need.some((p) => srv.can(ctx.uid, p))) return reply({ ok: false, err: 'Admins only.' });
     if (op === 'list') {
       const fx = [], bans = [];
@@ -182,6 +196,7 @@ module.exports = function (srv) {
     const a = st.byname(m.name); if (!a) return reply({ ok: false, err: 'No account called ' + String(m.name || '').slice(0, 30) + '.' });
     const uid = a.user_id, x = mod(uid), text = String(m.text || '').slice(0, 200);
     const minutes = Math.max(1, Math.min(Math.floor(Number(m.mins) || 10), 525600));
+    if (op === 'mute' || op === 'tempban') { const no = srv.banTooLong(ctx.uid, minutes); if (no) return reply({ ok: false, err: no }); }
     if (FX_OPS.includes(op) && fxBlocked(ctx.uid, uid)) return reply({ ok: false, err: 'The owner does not let you put effects on ' + a.name + '.' });
     const say = (t) => { if (m.announce) srv.announce(t); };
     switch (op) {
@@ -201,7 +216,7 @@ module.exports = function (srv) {
         x.fx = x.fx || {}; x.fx[op] = Date.now() + minutes * 60000; putMod(uid, x);
         srv.notice(uid, { kind: 'fun', text: MODE[op] + ' for ' + mins(minutes) + ': an admin made you ' + FUN[op] + '.' }); srv.fxPost(a.name + ' is ' + FUN[op] + ' for ' + mins(minutes) + '!'); return reply({ ok: true });
       case 'bonk': case 'shame': srv.toUser(uid, { type: 'modFx', fx: op }); srv.fxPost(op === 'bonk' ? '🔨 BONK! ' + a.name + ' got bonked.' : '🔔 Shame! Shame! The shame bell rings for ' + a.name + '.'); return reply({ ok: true });
-      case 'clear': { const had = Object.values(x.fx || {}).some((t) => t > Date.now()) || !!(x.nick && (!x.nick.until || x.nick.until > Date.now())); x.fx = {}; x.mute = 0; x.slow = 0; x.slowUntil = 0; x.nick = null; putMod(uid, x); srv.notice(uid, { kind: 'clear', text: 'You are back to normal now.' }); say(a.name + ' is back to normal now.'); if (had) srv.fxPost(a.name + ' is back to normal now.'); return reply({ ok: true }); }
+      case 'clear': { const had = Object.values(x.fx || {}).some((t) => t > Date.now()) || !!(x.nick && (!x.nick.until || x.nick.until > Date.now())); x.fx = {}; x.nick = null; if (srv.can(ctx.uid, 'moderate')) { x.mute = 0; x.slow = 0; x.slowUntil = 0; } /* effects only: the mute stays */ putMod(uid, x); srv.notice(uid, { kind: 'clear', text: 'You are back to normal now.' }); say(a.name + ' is back to normal now.'); if (had) srv.fxPost(a.name + ' is back to normal now.'); return reply({ ok: true }); }
       case 'tempban': { const t = srv.banAccount(uid, minutes, text, ctx.uid); say(a.name + ' is ' + t); return reply({ ok: true }); }
       case 'ban': { const t = srv.banAccount(uid, 0, text, ctx.uid); say(a.name + ' is ' + t); return reply({ ok: true }); }
       case 'unban': srv.unbanAccount(uid); srv.audit(ctx.uid, 'unban', a.name, ''); return reply({ ok: true });
@@ -222,12 +237,29 @@ module.exports = function (srv) {
       if (bad.length) return reply({ ok: false, err: 'No account called ' + bad.join(', ') + '.' });
       if (u.length) st.put('fxblock', a.user_id, { u }); else st.del('fxblock', a.user_id);
       srv.audit(ctx.uid, 'effects blacklist', a.name, u.map((x) => st.nameOf(x)).join(','));
+    } else if (op === 'limits') {
+      if (!ctx.acct.owner) return reply({ ok: false, err: 'Only the owner sets limits.' });
+      const a = st.byname(m.name); if (!a) return reply({ ok: false, err: 'No account called ' + String(m.name || '').slice(0, 30) + '.' });
+      const l = m.lim || {}, o = {}, ban = Math.floor(Number(l.ban) || 0), tacos = Math.floor(Number(l.tacos) || 0);
+      if (ban > 0) o.ban = Math.min(ban, 525600); if (tacos > 0) o.tacos = Math.min(tacos, 1000000);
+      if (Object.keys(o).length) st.put('adminlim', a.user_id, o); else st.del('adminlim', a.user_id);
+      srv.audit(ctx.uid, 'limits', a.name, JSON.stringify(o));
     } else if (op !== 'list') {
       const a = st.byname(m.name); if (!a) return reply({ ok: false, err: 'No account called ' + String(m.name || '').slice(0, 30) + '.' });
       if (a.owner) return reply({ ok: false, err: 'The owner already has everything.' });
+      // someone with 'admins' who is not the owner: never themselves, never another admin-changer, never past their own powers
+      const boss = ctx.acct.owner || srv.cfg.admins.includes(ctx.uid);
+      if (!boss && a.user_id === ctx.uid) return reply({ ok: false, err: 'Only the owner changes your powers.' });
+      if (!boss && (a.perms || []).includes('admins')) return reply({ ok: false, err: 'Only the owner changes ' + a.name + '.' });
+      if (!boss) { const over = (Array.isArray(m.perms) ? m.perms : []).map(String).filter((p) => p === 'admins' || !srv.can(ctx.uid, p)); if (over.length && op !== 'remove') return reply({ ok: false, err: 'You cannot give powers you do not have: ' + over.join(', ') + '.' }); }
       let perms = op === 'remove' ? [] : op === 'add' ? (Array.isArray(m.perms) && m.perms.length ? m.perms : ['reports']) : (m.perms || []);
       perms = Array.from(new Set(perms.map(String).filter((p) => srv.ALL_PERMS[p])));
       if (op === 'add') perms = Array.from(new Set((a.perms || []).concat(perms)));
+      if (!boss) {   // powers they do not hold themselves stay as the owner set them
+        const keep = (a.perms || []).filter((p) => !srv.can(ctx.uid, p) || p === 'admins');
+        if (op === 'remove' && keep.length) return reply({ ok: false, err: 'Only the owner can take ' + a.name + '\'s other powers away.' });
+        perms = Array.from(new Set(perms.concat(keep)));
+      }
       st.setAcct(a.user_id, { perms });
       srv.cosDirty && srv.cosDirty(a.user_id);
       srv.audit(ctx.uid, 'perms', a.name, perms.join(','));
@@ -235,7 +267,8 @@ module.exports = function (srv) {
       await srv.pushEco(a.user_id);
     }
     const list = Array.from(st.accts.values()).filter((a) => a.owner || (a.perms && a.perms.length)).map((a) => ({ name: a.name, owner: !!a.owner || undefined, perms: a.owner ? Object.keys(srv.ALL_PERMS) : a.perms,
-      fxBlock: a.owner ? undefined : ((st.get('fxblock', a.user_id) || {}).u || []).map((x) => st.nameOf(x)).filter(Boolean) }));
+      fxBlock: a.owner ? undefined : ((st.get('fxblock', a.user_id) || {}).u || []).map((x) => st.nameOf(x)).filter(Boolean),
+      lim: a.owner ? undefined : st.get('adminlim', a.user_id) || {} }));
     reply({ ok: true, list, owner: !!ctx.acct.owner });
   });
 
