@@ -202,7 +202,7 @@ function giveRewards(me, cfg, n) {
     if (cfg.mode !== 'tt' && n > 1) gain += Math.round(([20, 15, 12, 10, 8, 6, 4, 2][me.place - 1] || 0) * mult);
     s.coins += gain; s.stats.coins += gain; s.stats.races++;
     if (me.place === 1 && n > 1) s.stats.wins++;
-    // Goon Points: 1st is a win, the back half a loss, between a draw; stronger fields (class, real people) are worth more
+    // Taco Points: 1st is a win, the back half a loss, between a draw; stronger fields (class, real people) are worth more
     if (cfg.mode !== 'tt' && n > 1 && typeof mgGoonPoints === 'function')
         mgGoonPoints('zoom', me.place === 1 ? 'win' : me.place > Math.ceil(n / 2) ? 'loss' : 'draw', [900, 1100, 1300][cfg.cls] + (cfg.roster && cfg.roster.filter(r => !r.bot).length > 1 ? 150 : 0) || 1000);
     if (me.place <= 3 && n > 1) s.stats.podiums++;

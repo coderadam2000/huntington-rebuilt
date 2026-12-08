@@ -1,5 +1,5 @@
 'use strict';
-// Goon Points: one Elo-style rating for the whole platform. Games report each ranked result (gpResult { game, res,
+// Taco Points: one Elo-style rating for the whole platform. Games report each ranked result (gpResult { game, res,
 // opp }); a win against a stronger opponent is worth more. Tacos can boost it a little each week (gpBoost { n }).
 // The number is the 'hub:gp' board. docs 'gp' (uid -> { r, n, w, l, d, at: { game: last result time }, day, dayN, bw, bn }).
 const START = 1000, MIN = 100, MAX = 3000;
@@ -49,7 +49,7 @@ module.exports = function (srv) {
     const w = await srv.wallet(ctx.uid);
     if (!srv.isDev(ctx.uid)) {
       if (w.goons < n) return ctx.send(frame(ctx.uid, g, { err: `You have ${w.goons} tacos.` }));
-      await srv.ecoGive(ctx.uid, -n, 'Goon Points boost', true);
+      await srv.ecoGive(ctx.uid, -n, 'Taco Points boost', true);
     }
     g.bn += n; g.r += n * BOOST.per;
     save(ctx.uid, g);

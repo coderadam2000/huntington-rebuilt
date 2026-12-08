@@ -151,7 +151,7 @@ function mgHG() {
     if (h) return Promise.resolve(h);
     return new Promise(res => { const s = document.createElement('script'); s.src = '../../gv/vendor/hgnet.js'; s.onload = () => res(window.HGNet || null); s.onerror = () => res(null); document.head.appendChild(s); });
 }
-// Goon Points (the launcher's one rating for all games): report a ranked result. res 'win' | 'loss' | 'draw', opp = how
+// Taco Points (the launcher's one rating for all games): report a ranked result. res 'win' | 'loss' | 'draw', opp = how
 // strong the other side was (a bot's rating). Nothing happens when the game runs on its own.
 function mgGoonPoints(game, res, opp) { try { const L = window.parent && window.parent !== window && window.parent.HGGrapevine; if (L && L.gp) L.gp.result(game, res, opp); } catch (e) {} }
 function mgLauncherName() { try { const L = window.parent && window.parent.HGGrapevine, me = L && L.me(); if (me) return me.name; } catch (e) {} return ''; }
@@ -1660,7 +1660,7 @@ function giveRewards(me, cfg, n) {
     if (cfg.mode !== 'tt' && n > 1) gain += Math.round(([20, 15, 12, 10, 8, 6, 4, 2][me.place - 1] || 0) * mult);
     s.coins += gain; s.stats.coins += gain; s.stats.races++;
     if (me.place === 1 && n > 1) s.stats.wins++;
-    // Goon Points: 1st is a win, the back half a loss, between a draw; stronger fields (class, real people) are worth more
+    // Taco Points: 1st is a win, the back half a loss, between a draw; stronger fields (class, real people) are worth more
     if (cfg.mode !== 'tt' && n > 1 && typeof mgGoonPoints === 'function')
         mgGoonPoints('zoom', me.place === 1 ? 'win' : me.place > Math.ceil(n / 2) ? 'loss' : 'draw', [900, 1100, 1300][cfg.cls] + (cfg.roster && cfg.roster.filter(r => !r.bot).length > 1 ? 150 : 0) || 1000);
     if (me.place <= 3 && n > 1) s.stats.podiums++;

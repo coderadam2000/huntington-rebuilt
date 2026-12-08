@@ -686,7 +686,7 @@ body.hubbonked{animation:hbonkshake .5s}
 .gvote span:hover { background: rgba(255,255,255,.12); color: #fff; }
 .gvote span.on { background: rgba(88,166,255,.22); color: #fff; } .gvote .gv-down.on { background: rgba(248,81,73,.22); }
 .gvote b { font-weight: 600; }
-/* Goon Points (104-gp.js) */
+/* Taco Points (104-gp.js) */
 .gpbox { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .gpbig { border: 3px solid; border-radius: 16px; padding: 14px 22px; text-align: center; min-width: 160px; }
 .gpbig b { display: block; font-size: 34px; } .gpbig span { font-weight: 700; } .gpbig small { display: block; color: var(--dim); }

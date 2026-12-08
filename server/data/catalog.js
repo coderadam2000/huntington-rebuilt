@@ -72,7 +72,7 @@ B('slither:best', 'Slither', 'Longest snake'); B('slither:kills', 'Slither', 'Ki
 B('bbclassic:earned', 'Bean & Brew Classic', 'Money earned', 'money'); B('bbclassic:best', 'Bean & Brew Classic', 'Most money held', 'money'); B('ndr:best', 'Neon Dash Rebuilt', 'Best score');
 B('pulse:standard', 'Pulse // Path', 'Standard (3:00)'); B('pulse:survival', 'Pulse // Path', 'Survival (3:00)'); B('pulse:mania', 'Pulse // Path', 'Mania Rush (3:00)');
 B('casino:won', 'Casino', 'Chips won');
-B('hub:playtime', 'Taco Games', 'Time played', 'dur'); B('hub:tacos', 'Taco Games', 'Tacos earned'); B('hub:gp', 'Taco Games', 'Goon Points', 'gp');
+B('hub:playtime', 'Taco Games', 'Time played', 'dur'); B('hub:tacos', 'Taco Games', 'Tacos earned'); B('hub:gp', 'Taco Games', 'Taco Points', 'gp');
 
 // Items every server must have, also on a server whose catalog was imported from the old one (40-eco setCatalog adds
 // the ones it lacks). Ids here must never change: wallets keep them.

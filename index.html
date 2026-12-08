@@ -693,7 +693,7 @@ body.hubbonked{animation:hbonkshake .5s}
 .gvote span:hover { background: rgba(255,255,255,.12); color: #fff; }
 .gvote span.on { background: rgba(88,166,255,.22); color: #fff; } .gvote .gv-down.on { background: rgba(248,81,73,.22); }
 .gvote b { font-weight: 600; }
-/* Goon Points (104-gp.js) */
+/* Taco Points (104-gp.js) */
 .gpbox { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .gpbig { border: 3px solid; border-radius: 16px; padding: 14px 22px; text-align: center; min-width: 160px; }
 .gpbig b { display: block; font-size: 34px; } .gpbig span { font-weight: 700; } .gpbig small { display: block; color: var(--dim); }
@@ -1140,7 +1140,7 @@ function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + RE
 // If GitHub cannot be reached (blocked, or its 60-an-hour limit for one school network), it falls back to '@main'.
 // (A hub cannot swap itself for a newer one in the same page: its scripts have already declared their names. Players get a
 // newer launcher itself through the loader, which pins it; HG_HUB_ID tells which build is running.)
-var HG_HUB_ID = '5755f0e1c442';      // the build fills in a fingerprint of this file
+var HG_HUB_ID = '03d5357354a2';      // the build fills in a fingerprint of this file
 var HG_SHA_RE = /^[0-9a-f]{40}$/;
 function latestSha() {
   try { var c = JSON.parse(localStorage.getItem('hgv:sha') || 'null'); if (c && HG_SHA_RE.test(c.s) && Date.now() - c.t < 120000) return Promise.resolve(c.s); } catch (e) {}
@@ -2749,7 +2749,7 @@ function profRender() {
     ((mine.rec || []).length ? '<span class="ptag rec">🏆 Record Holder</span>' : '') +
     ranks.slice(0, 4).map(function (g) { return '<span class="ptag rank t' + mine.ranks[g] + '">R' + mine.ranks[g] + ' · ' + profEsc(g) + '</span>'; }).join('') +
     '</div><div class="pgoons"><b>' + (e.dev ? '∞' : e.goons) + '</b><span>tacos</span><small>' + profFmt(e.playSec, 'dur') + ' played</small></div></div>';
-  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(L.has && L.has('gp') ? [['gp', 'Goon Points']] : [], e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
+  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(L.has && L.has('gp') ? [['gp', 'Taco Points']] : [], e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
     return '<button data-ptab="' + t[0] + '" class="' + (PROF.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (PROF.tab === 'shop' || PROF.tab === 'locker') h += profItems(e, c, PROF.tab === 'shop');
   else if (PROF.tab === 'lb') h += profBoards(c);
@@ -5113,9 +5113,9 @@ function votesMount() {
   var m0 = profMount;
   profMount = function () { var r = m0.apply(this, arguments); try { votesMount(); } catch (e) {} return r; };
 })();
-// ===== Goon Points (2026-12-03): one more page in the Profile tab =====
+// ===== Taco Points (2026-12-03): one more page in the Profile tab =====
 // The server runs it (handlers/55-gp.js); the page appears only when it says it has it (feats).
-// Goon Points: one rating for the whole platform, raised by ranked wins (Chess, Checkers, Zoom, Sports Mix, Steel Storm Duel).
+// Taco Points: one rating for the whole platform, raised by ranked wins (Chess, Checkers, Zoom, Sports Mix, Steel Storm Duel).
 var GP_RANKS = [[0, 'Rookie', '#a3a3a3'], [800, 'Contender', '#4ade80'], [1000, 'Veteran', '#38bdf8'], [1200, 'Elite', '#a78bfa'], [1400, 'Master', '#f472b6'],
   [1700, 'Grandmaster', '#fb923c'], [2000, 'Legendary', '#facc15'], [2300, 'Unreal', '#f43f5e']];
 function gpRank(r) { var o = GP_RANKS[0]; GP_RANKS.forEach(function (x) { if (r >= x[0]) o = x; }); return o; }
@@ -5123,12 +5123,12 @@ function gpFmt(r) { var k = gpRank(r); return Math.round(r).toLocaleString() + '
 var PASSV = { gpAsked: 0, busy: false };
 function gpHtml() {
   var L = window.HGGrapevine, g = L.gp.state();
-  if (!g) { if (Date.now() - PASSV.gpAsked > 5000) { PASSV.gpAsked = Date.now(); L.gp.get().then(profRender, function () {}); } return '<div class="pempty">Loading your Goon Points...</div>'; }
+  if (!g) { if (Date.now() - PASSV.gpAsked > 5000) { PASSV.gpAsked = Date.now(); L.gp.get().then(profRender, function () {}); } return '<div class="pempty">Loading your Taco Points...</div>'; }
   var k = gpRank(g.r), nx = GP_RANKS.filter(function (x) { return x[0] > g.r; })[0], left = g.boost.max - g.boost.used;
   var h = '<div class="gpbox"><div class="gpbig" style="border-color:' + k[2] + '"><b>' + Math.round(g.r).toLocaleString() + '</b><span style="color:' + k[2] + '">' + k[1] + '</span>' +
     (g.pos ? '<small>#' + g.pos + ' of ' + g.of + '</small>' : '<small>Play a ranked game to get on the board</small>') + '</div>' +
     '<div class="gpinfo"><p>' + g.w + ' won · ' + g.l + ' lost' + (g.d ? ' · ' + g.d + ' drawn' : '') + (nx ? ' · ' + (nx[0] - Math.round(g.r)) + ' to ' + nx[1] : '') + '</p>' +
-    '<p class="pnote">Goon Points are one rating for all of Taco Games. Win ranked games to raise it: beating someone stronger is worth more, and a loss takes some away. Counts in: ' + Object.keys(g.games || {}).map(function (x) { return profEsc(g.games[x]); }).join(', ') + '.</p>' +
+    '<p class="pnote">Taco Points are one rating for all of Taco Games. Win ranked games to raise it: beating someone stronger is worth more, and a loss takes some away. Counts in: ' + Object.keys(g.games || {}).map(function (x) { return profEsc(g.games[x]); }).join(', ') + '.</p>' +
     '<div class="gpboost">Boost: ' + g.boost.per + ' points a taco, ' + left + ' taco' + (left === 1 ? '' : 's') + ' left this week ' +
     [1, 5, 10].filter(function (n) { return n <= left; }).map(function (n) { return '<button class="pb" data-gpb="' + n + '">+' + n * g.boost.per + ' (' + n + ' 🌮)</button>'; }).join('') + '</div></div></div>';
   h += '<div class="gpranks">' + GP_RANKS.map(function (x) { return '<span style="color:' + x[2] + '"' + (x === k ? ' class="on"' : '') + '>' + x[1] + '<small>' + x[0] + '+</small></span>'; }).join('') + '</div>';
@@ -5142,7 +5142,7 @@ document.addEventListener('click', function (e) {
   PASSV.busy = true; t.disabled = true;
   p.then(function (m) {
     if (m && m.err) hubToast(m.err);
-    else if (m && m.boosted) hubToast('+' + m.delta + ' Goon Points');
+    else if (m && m.boosted) hubToast('+' + m.delta + ' Taco Points');
   }, function () { hubToast('That did not work. Try again.'); }).then(function () { PASSV.busy = false; profRender(); });
 });
 (function () {
@@ -5151,7 +5151,7 @@ document.addEventListener('click', function (e) {
     var r = m0.apply(this, arguments), L = window.HGGrapevine;
     if (L && L.on && !profMount.gpOn) {
       profMount.gpOn = true;
-      L.on('gp', function (m) { if (m && m.delta && m.game) hubToast((m.delta > 0 ? '+' : '') + m.delta + ' Goon Points (' + gpRank(m.r)[1] + ')'); if (PROF.tab === 'gp') profRender(); });
+      L.on('gp', function (m) { if (m && m.delta && m.game) hubToast((m.delta > 0 ? '+' : '') + m.delta + ' Taco Points (' + gpRank(m.r)[1] + ')'); if (PROF.tab === 'gp') profRender(); });
     }
     return r;
   };

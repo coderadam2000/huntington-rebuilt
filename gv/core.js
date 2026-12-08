@@ -229,7 +229,7 @@
       case 'gchat': emit('gchat', m); return;
       case 'stats': return rpcDone('stats', m);
       case 'calIcs': return rpcDone('cal:' + m.rid, m);
-      // likes on games, Goon Points, the weekly tacos (our server: handlers 45-perks, 55-gp)
+      // likes on games, Taco Points, the weekly tacos (our server: handlers 45-perks, 55-gp)
       case 'votes': if (m.totals) st.votes = m; emit('votes', m); return rpcDone('votes', m);
       case 'gp': st.gp = m; emit('gp', m); return rpcDone('gp', m);
       case 'week': return rpcDone('week', m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
@@ -851,7 +851,7 @@
     // its text. Sent only to a server that says it can (welcome feats), so an older server never sees an unknown request.
     // who the admins are (null on a server that does not say): { owner: [names], admins: [names] }
     staff: function () { return st.staff || null; },
-    // likes and dislikes on games, Goon Points, the weekly tacos: sent only to a server that has them (feats)
+    // likes and dislikes on games, Taco Points, the weekly tacos: sent only to a server that has them (feats)
     has: has,
     votes: {
       state: function () { return st.votes || null; },

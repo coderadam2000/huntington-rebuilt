@@ -3509,7 +3509,7 @@ function finishMatch(m) {
     save.credits += cr; addRp(rp);
     const s = save.stats; s.matches++; if (win) s.wins++; s.kills += my.kills; s.deaths += my.deaths; s.caps += my.caps; s.flags = (s.flags || 0) + my.flags; if (mvp) s.mvp = (s.mvp || 0) + 1; writeSave();
     M.reward = { cr, rp, win, draw, mvp };
-    // Goon Points: a Duel counts (a bot by its difficulty, a person as 1200)
+    // Taco Points: a Duel counts (a bot by its difficulty, a person as 1200)
     if (ME && M.cfg && M.cfg.duel) try { const L = window.parent !== window && window.parent.HGGrapevine; if (L && L.gp) L.gp.result('steel', win ? 'win' : draw ? 'draw' : 'loss', M.cfg.bots.length ? ({ easy: 800, normal: 1050, hard: 1350 }[M.cfg.diff] || 1050) : 1200); } catch (e) {}
     sfx(win ? 'win' : 'lose'); engineStop();
     UI.showResult();

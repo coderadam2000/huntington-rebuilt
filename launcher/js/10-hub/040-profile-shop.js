@@ -74,7 +74,7 @@ function profRender() {
     ((mine.rec || []).length ? '<span class="ptag rec">🏆 Record Holder</span>' : '') +
     ranks.slice(0, 4).map(function (g) { return '<span class="ptag rank t' + mine.ranks[g] + '">R' + mine.ranks[g] + ' · ' + profEsc(g) + '</span>'; }).join('') +
     '</div><div class="pgoons"><b>' + (e.dev ? '∞' : e.goons) + '</b><span>tacos</span><small>' + profFmt(e.playSec, 'dur') + ' played</small></div></div>';
-  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(L.has && L.has('gp') ? [['gp', 'Goon Points']] : [], e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
+  h += '<div class="psub">' + [['locker', 'Locker'], ['shop', 'Taco Shop'], ['earn', 'Earn tacos']].concat(L.has && L.has('gp') ? [['gp', 'Taco Points']] : [], e.perms && e.perms.length ? [['admin', 'Admin tools']] : []).map(function (t) {
     return '<button data-ptab="' + t[0] + '" class="' + (PROF.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (PROF.tab === 'shop' || PROF.tab === 'locker') h += profItems(e, c, PROF.tab === 'shop');
   else if (PROF.tab === 'lb') h += profBoards(c);

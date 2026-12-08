@@ -1,4 +1,4 @@
-// In-memory check of the new handlers (no Postgres needed): staff, paycheck, weekly, votes, Goon Points.
+// In-memory check of the new handlers (no Postgres needed): staff, paycheck, weekly, votes, Taco Points.
 // Run: node test/perks-mem.js
 const S = require('path').join(__dirname, '..');
 const { EventEmitter } = require('events');
