@@ -9,7 +9,7 @@ var ADM = { sec: 'home', reps: null, repFilter: 'open', info: null };
 var ADM_SECS = [['home', '🏠', 'Overview'], ['reports', '🚩', 'Reports'], ['players', '🧑', 'Players'], ['bans', '🔇', 'Muted & banned'], ['admins', '🛡️', 'Admins'], ['server', '🖥️', 'Server']];
 function admPerms() { var L = window.HGGrapevine, e = L && L.eco && L.eco.state(); return { e: e || {}, P: (e && e.perms) || [], owner: !!(e && e.owner) }; }
 function admIs() { var p = admPerms(); return p.owner || p.P.length > 0; }
-function admH(p) { return admPerms().P.indexOf(p) >= 0; }
+function admH(p) { var a = admPerms(); return a.owner || a.P.indexOf(p) >= 0; }   // the owner has every power, even ones an older server does not list
 function admTabShow() { var t = document.getElementById('tab-admin'); if (t) t.hidden = !admIs(); }
 function admSecOk(k) {
   if (k === 'reports') return admH('reports');

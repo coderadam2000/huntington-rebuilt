@@ -1140,7 +1140,7 @@ function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + RE
 // If GitHub cannot be reached (blocked, or its 60-an-hour limit for one school network), it falls back to '@main'.
 // (A hub cannot swap itself for a newer one in the same page: its scripts have already declared their names. Players get a
 // newer launcher itself through the loader, which pins it; HG_HUB_ID tells which build is running.)
-var HG_HUB_ID = 'fc7b4b8288b8';      // the build fills in a fingerprint of this file
+var HG_HUB_ID = 'f064771c9884';      // the build fills in a fingerprint of this file
 var HG_SHA_RE = /^[0-9a-f]{40}$/;
 function latestSha() {
   try { var c = JSON.parse(localStorage.getItem('hgv:sha') || 'null'); if (c && HG_SHA_RE.test(c.s) && Date.now() - c.t < 120000) return Promise.resolve(c.s); } catch (e) {}
@@ -4237,11 +4237,11 @@ var PA_GAME = {      // a save, its game, and the leaderboards its numbers feed 
   neonScores: ['Neon Dash', ['neon:']], imposter_save: ['Imposter', ['imposter:']], elementlab_challenges: ['Element Lab (challenges)', ['elementlab:']],
   'sov.hgach': ['Sovereign (records)', ['sov:']], 'hgach:v1': ['Achievements', []]
 };
-function paHas(p) { var e = window.HGGrapevine && window.HGGrapevine.eco.state(); return !!(e && e.perms && e.perms.indexOf(p) >= 0); }
+function paHas(p) { var e = window.HGGrapevine && window.HGGrapevine.eco.state(); return !!(e && (e.owner || (e.perms && e.perms.indexOf(p) >= 0))); }
 function paName() { var i = document.getElementById('pa-look'); return i ? (i.value || '').trim() : ''; }
 function paOut(html) { var o = document.getElementById('pa-lookout'); if (o) o.innerHTML = html; }
 function paRender(c) {
-  var e = window.HGGrapevine.eco.state() || {}, P = e.perms || [], H = function (p) { return P.indexOf(p) >= 0; };
+  var e = window.HGGrapevine.eco.state() || {}, P = e.perms || [], H = function (p) { return !!e.owner || P.indexOf(p) >= 0; };
   var names = { reports: 'reports', moderate: 'delete messages', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', effects: 'fun effects', permaban: 'forever bans', firehose: 'watch every message', wipe: 'wipe rooms', roomboss: 'run every room', invites: 'invite codes', chips: 'casino chips', info: 'Info tab', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
   var h = '<div class="padmin"><p class="pnote">' + (e.owner ? 'You are the owner: you have every power.' : 'Your powers: ' + (P.map(function (p) { return names[p] || p; }).join(', ') || 'none')) + '</p>';
   // your tags
@@ -4822,7 +4822,7 @@ var ADM = { sec: 'home', reps: null, repFilter: 'open', info: null };
 var ADM_SECS = [['home', '🏠', 'Overview'], ['reports', '🚩', 'Reports'], ['players', '🧑', 'Players'], ['bans', '🔇', 'Muted & banned'], ['admins', '🛡️', 'Admins'], ['server', '🖥️', 'Server']];
 function admPerms() { var L = window.HGGrapevine, e = L && L.eco && L.eco.state(); return { e: e || {}, P: (e && e.perms) || [], owner: !!(e && e.owner) }; }
 function admIs() { var p = admPerms(); return p.owner || p.P.length > 0; }
-function admH(p) { return admPerms().P.indexOf(p) >= 0; }
+function admH(p) { var a = admPerms(); return a.owner || a.P.indexOf(p) >= 0; }   // the owner has every power, even ones an older server does not list
 function admTabShow() { var t = document.getElementById('tab-admin'); if (t) t.hidden = !admIs(); }
 function admSecOk(k) {
   if (k === 'reports') return admH('reports');
@@ -5159,7 +5159,8 @@ function hgWhere() {
 var infoTell = (function () { var t = 0; return function () { clearTimeout(t); t = setTimeout(function () { if (typeof partyActivity === 'function') partyActivity(); }, 1500); }; })();
 document.addEventListener('visibilitychange', infoTell);
 
-function infoIs() { return typeof admH === 'function' && admH('info'); }
+// the owner always; other admins with the 'info' power (a server from before the powers were split does not send it yet)
+function infoIs() { return typeof admPerms === 'function' && (admPerms().owner || admH('info')); }
 function infoTabShow() { var t = document.getElementById('tab-info'); if (t) t.hidden = !infoIs(); }
 document.getElementById('tab-info').addEventListener('click', function () { showTab('info'); });
 (function () {

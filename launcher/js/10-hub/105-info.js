@@ -20,7 +20,8 @@ function hgWhere() {
 var infoTell = (function () { var t = 0; return function () { clearTimeout(t); t = setTimeout(function () { if (typeof partyActivity === 'function') partyActivity(); }, 1500); }; })();
 document.addEventListener('visibilitychange', infoTell);
 
-function infoIs() { return typeof admH === 'function' && admH('info'); }
+// the owner always; other admins with the 'info' power (a server from before the powers were split does not send it yet)
+function infoIs() { return typeof admPerms === 'function' && (admPerms().owner || admH('info')); }
 function infoTabShow() { var t = document.getElementById('tab-info'); if (t) t.hidden = !infoIs(); }
 document.getElementById('tab-info').addEventListener('click', function () { showTab('info'); });
 (function () {

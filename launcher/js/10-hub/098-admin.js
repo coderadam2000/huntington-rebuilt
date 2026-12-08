@@ -13,11 +13,11 @@ var PA_GAME = {      // a save, its game, and the leaderboards its numbers feed 
   neonScores: ['Neon Dash', ['neon:']], imposter_save: ['Imposter', ['imposter:']], elementlab_challenges: ['Element Lab (challenges)', ['elementlab:']],
   'sov.hgach': ['Sovereign (records)', ['sov:']], 'hgach:v1': ['Achievements', []]
 };
-function paHas(p) { var e = window.HGGrapevine && window.HGGrapevine.eco.state(); return !!(e && e.perms && e.perms.indexOf(p) >= 0); }
+function paHas(p) { var e = window.HGGrapevine && window.HGGrapevine.eco.state(); return !!(e && (e.owner || (e.perms && e.perms.indexOf(p) >= 0))); }
 function paName() { var i = document.getElementById('pa-look'); return i ? (i.value || '').trim() : ''; }
 function paOut(html) { var o = document.getElementById('pa-lookout'); if (o) o.innerHTML = html; }
 function paRender(c) {
-  var e = window.HGGrapevine.eco.state() || {}, P = e.perms || [], H = function (p) { return P.indexOf(p) >= 0; };
+  var e = window.HGGrapevine.eco.state() || {}, P = e.perms || [], H = function (p) { return !!e.owner || P.indexOf(p) >= 0; };
   var names = { reports: 'reports', moderate: 'delete messages', ban: 'bans', announce: 'announcements', inspect: 'console', peek: 'read any chat', rooms: 'rooms', titles: 'titles', goons: 'goons', accounts: 'accounts', progress: 'progress', leaderboards: 'leaderboards', effects: 'fun effects', permaban: 'forever bans', firehose: 'watch every message', wipe: 'wipe rooms', roomboss: 'run every room', invites: 'invite codes', chips: 'casino chips', info: 'Info tab', shop: 'free shop', dbuse: 'database use', admins: 'manage admins' };
   var h = '<div class="padmin"><p class="pnote">' + (e.owner ? 'You are the owner: you have every power.' : 'Your powers: ' + (P.map(function (p) { return names[p] || p; }).join(', ') || 'none')) + '</p>';
   // your tags

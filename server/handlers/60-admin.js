@@ -197,7 +197,7 @@ module.exports = function (srv) {
   }
   // effects, and the owner's blacklist for each admin: who that admin may not put them on (doc 'fxblock', admin uid -> { u: [uid] })
   const FX_OPS = ['uwu', 'caps', 'backwards', 'mime', 'pirate', 'clown', 'nick', 'bonk', 'shame'];
-  const fxBlocked = (by, uid) => { const b = st.get('fxblock', by); return !!(b && b.u && b.u.includes(uid)); };
+  const fxBlocked = (by, uid) => { const a = st.acct(by); if (a && (a.owner || srv.cfg.admins.includes(by))) return false; const b = st.get('fxblock', by); return !!(b && b.u && b.u.includes(uid)); };
   srv.on('smod', (ctx, m) => {
     const op = String(m.op || ''), reply = (o) => ctx.send(Object.assign({ type: 'smod', op }, o));
     const need = op === 'ban' ? ['permaban'] : ['tempban', 'unban'].includes(op) ? ['ban', 'permaban'] : ['list', 'info'].includes(op) ? ['moderate', 'ban', 'effects'] : FX_OPS.includes(op) ? ['effects'] : op === 'clear' ? ['moderate', 'effects'] : ['moderate'];

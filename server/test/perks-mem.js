@@ -121,5 +121,11 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(o, { type: 'permsAdmin', op: 'list' }); const hl = last(o, 'permsAdmin');
   ok('every power has a description', Object.keys(hl.all).every((k) => hl.help[k] && hl.help[k].length > 40), Object.keys(hl.all).filter((k) => !hl.help[k]));
   A.perms = [];
+  // the owner has every power: no limits, no blacklist, outranks room owners
+  srv.st.put('fxblock', O.user_id, { u: [B.user_id] }); srv.st.put('adminlim', O.user_id, { ban: 1, tacos: 1 });
+  await send(o, { type: 'smod', op: 'clown', name: 'Player2', mins: 5 }); ok('owner: a blacklist never stops them', last(o, 'smod').ok === true);
+  await send(o, { type: 'smod', op: 'tempban', name: 'Player2', mins: 600 }); ok('owner: limits never apply', last(o, 'smod').ok === true);
+  await send(o, { type: 'smod', op: 'unban', name: 'Player2' }); srv.st.del('fxblock', O.user_id); srv.st.del('adminlim', O.user_id);
+  ok('owner: every power', Object.keys(srv.ALL_PERMS).every((p) => srv.can(O.user_id, p)));
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -62,10 +62,11 @@ module.exports = function (srv) {
     return false;
   }
   function standing(c, uid) {
-    const t = top(c); if (boss(uid)) return Infinity;
+    // the site owner outranks everyone, room owners included; an admin with 'roomboss' ranks with room owners
+    const t = top(c), ac = st.acct(uid); if (ac && ac.owner) return Infinity; if (boss(uid)) return 1e12;
     if (srv.can(uid, 'moderate')) return 1e6;
     const m = t && t.members[uid]; if (!m) return -1;
-    if (m.role === 'owner') return Infinity;
+    if (m.role === 'owner') return 1e12;
     let s = 0; for (const rid of m.roles || []) { const r = (t.roles || []).find((x) => x.id === rid); if (r) s = Math.max(s, (r.pos || 0) + 1); }
     if (!s && can(c, uid, 'moderate')) s = 0.25;
     return s;
