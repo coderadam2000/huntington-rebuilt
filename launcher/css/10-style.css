@@ -439,7 +439,7 @@ html.banned #hub, html.banned #player, html.banned #gate, html.banned #boot, htm
 @media (hover: none) { .gfav { opacity: .85; } }
 .gupd { position: absolute; top: 8px; left: 8px; background: var(--signal); color: #111; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; z-index: 2; }
 .gstat { color: var(--dimmer); font-size: 11px; margin-top: 6px; } .gstat:empty { display: none; }
-.galt { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--signal); color: var(--signal); font-size: 12px; font-weight: 800; }
+.galt { display: inline-block; margin: 8px 6px 0 0; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--signal); color: var(--signal); font-size: 12px; font-weight: 800; }
 .galt:hover { background: var(--signal); color: #111; }
 html.gdense .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 html.gdense .game .desc, html.gdense .game .credit { display: none; } html.gdense .game .name { font-size: 14px; }

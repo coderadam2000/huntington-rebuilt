@@ -60,7 +60,7 @@ function qolBar() {
 }
 // --- stars, play time and "updated" on the cards (run again whenever the cards are drawn) ---
 function qolDecorate() {
-  [].forEach.call(document.querySelectorAll('#grid .game, #grid-mini .game'), function (b) {
+  [].forEach.call(document.querySelectorAll('#grid .game, #grid-mini .game, #grid-ext .game'), function (b) {
     var dir = b.dataset.dir, g = qolGame(dir); if (!g) return;
     var shot = b.querySelector('.shot'), info = b.querySelector('.info'), fav = qolIsFav(dir), lg = QOL.log[dir];
     var star = b.querySelector('.gfav');
@@ -78,11 +78,16 @@ function qolDecorate() {
     var up = b.querySelector('.gupd'), changed = !!(lg && lg.ver && lg.ver !== g.name);
     if (changed && !up && shot) { up = document.createElement('span'); up.className = 'gupd'; up.textContent = 'Updated'; up.title = 'New version since you last played'; shot.appendChild(up); }
     else if (!changed && up) up.remove();
-    // a second way in (Brown E Clicker's Rebalanced beta)
-    if (g.alt && !b.querySelector('.galt') && info) {
-      var a = document.createElement('span'); a.className = 'galt'; a.setAttribute('role', 'button'); a.textContent = g.alt.label; a.title = g.alt.title || '';
-      a.onclick = function (e) { e.stopPropagation(); e.preventDefault(); try { g.alt.go(); } catch (x) {} homeRecent(g); play(g); };
-      info.appendChild(a);
+    // other ways in: alt (one button that runs go() first, like Brown E Clicker's old Rebalanced beta) or alts (several
+    // buttons, each opening another version kept in its own folder, path:, or a site in a new tab, url:, like Paper.io's versions)
+    if ((g.alt || g.alts) && !b.querySelector('.galt') && info) {
+      (g.alts || [g.alt]).forEach(function (v) {
+        var a = document.createElement('span'); a.className = 'galt'; a.setAttribute('role', 'button'); a.textContent = v.label; a.title = v.title || '';
+        a.onclick = function (e) { e.stopPropagation(); e.preventDefault(); if (v.url) { window.open(v.url, '_blank', 'noopener'); return; }
+          try { if (v.go) v.go(); } catch (x) {} homeRecent(g);
+          play(v.path ? Object.assign({}, g, { dir: v.path, name: v.name || g.name, alts: null }) : g); };
+        info.appendChild(a);
+      });
     }
   });
 }

@@ -446,7 +446,7 @@ html.banned #hub, html.banned #player, html.banned #gate, html.banned #boot, htm
 @media (hover: none) { .gfav { opacity: .85; } }
 .gupd { position: absolute; top: 8px; left: 8px; background: var(--signal); color: #111; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; z-index: 2; }
 .gstat { color: var(--dimmer); font-size: 11px; margin-top: 6px; } .gstat:empty { display: none; }
-.galt { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--signal); color: var(--signal); font-size: 12px; font-weight: 800; }
+.galt { display: inline-block; margin: 8px 6px 0 0; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--signal); color: var(--signal); font-size: 12px; font-weight: 800; }
 .galt:hover { background: var(--signal); color: #111; }
 html.gdense .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 html.gdense .game .desc, html.gdense .game .credit { display: none; } html.gdense .game .name { font-size: 14px; }
@@ -1217,7 +1217,7 @@ function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + RE
 // If GitHub cannot be reached (blocked, or its 60-an-hour limit for one school network), it falls back to '@main'.
 // (A hub cannot swap itself for a newer one in the same page: its scripts have already declared their names. Players get a
 // newer launcher itself through the loader, which pins it; HG_HUB_ID tells which build is running.)
-var HG_HUB_ID = 'a354b6bfbdd3';      // the build fills in a fingerprint of this file
+var HG_HUB_ID = '1fe4514fb96c';      // the build fills in a fingerprint of this file
 var HG_SHA_RE = /^[0-9a-f]{40}$/;
 function latestSha() {
   try { var c = JSON.parse(localStorage.getItem('hgv:sha') || 'null'); if (c && HG_SHA_RE.test(c.s) && Date.now() - c.t < 120000) return Promise.resolve(c.s); } catch (e) {}
@@ -1300,6 +1300,10 @@ var GAMES = [
   { dir: 'External Games/Deltarune', extern: true, cat: 'ext', name: 'Deltarune', img: 'ext-deltarune', credit: 'By Toby Fox', tags: ['External', 'RPG', 'Story'], desc: 'Chapters 1 and 2 of the story RPG: fall into the Dark World with Kris and Susie, talk or fight your way past every enemy. Arrow keys, Z and X. Big download the first time.' },
   { dir: 'External Games/Retro Bowl', extern: true, cat: 'ext', name: 'Retro Bowl', img: 'ext-retrobowl', credit: 'By New Star Games', tags: ['External', 'Sports'], desc: 'Run your own American football team: draft players, call the plays, throw the passes and win the Retro Bowl.' },
   { dir: 'External Games/Snow Rider 3D', extern: true, cat: 'ext', name: 'Snow Rider 3D', img: 'ext-snowrider3d', credit: 'By Vasco Games', tags: ['External', 'Racing'], desc: 'Sled down a snowy mountain, dodge trees, snowmen and rocks, and collect presents to unlock new sleds. Arrow keys.' },
+  { dir: 'External Games/Paper.io', extern: true, cat: 'ext', name: 'Paper.io', img: 'ext-paperio', credit: 'By Voodoo', tags: ['External', 'Arcade', 'Arena'], desc: 'Steer your square out of your land and loop back to claim everything you circled. Cut through enemy trails, never let anyone cross yours. Three more versions below.',
+    alts: [{ label: '\u2197 Paper.io 3D', url: 'https://paperio.site/3d/', title: 'Paper.io on a 3D planet. Opens its own site in a new tab (it cannot run inside the launcher), with that site\'s ads' },
+      { label: '\u25B6 Paper.io Mania', name: 'Paper.io Mania', path: 'External Games/Paper.io/Mania', title: 'A faster arcade take on Paper.io' },
+      { label: "\u25B6 Robbie's Version", name: "Paper.io (Robbie's Version)", path: 'External Games/Paper.io/Robbie', title: 'Classic and World Conquest modes' }] },
 ];
 var EXPERIMENTAL = [
   { dir: 'Cursed Dash', noChat: true, name: 'Cursed Dash', desc: 'Neon Dash, but cursed.' },
@@ -3806,7 +3810,7 @@ function qolBar() {
 }
 // --- stars, play time and "updated" on the cards (run again whenever the cards are drawn) ---
 function qolDecorate() {
-  [].forEach.call(document.querySelectorAll('#grid .game, #grid-mini .game'), function (b) {
+  [].forEach.call(document.querySelectorAll('#grid .game, #grid-mini .game, #grid-ext .game'), function (b) {
     var dir = b.dataset.dir, g = qolGame(dir); if (!g) return;
     var shot = b.querySelector('.shot'), info = b.querySelector('.info'), fav = qolIsFav(dir), lg = QOL.log[dir];
     var star = b.querySelector('.gfav');
@@ -3824,11 +3828,16 @@ function qolDecorate() {
     var up = b.querySelector('.gupd'), changed = !!(lg && lg.ver && lg.ver !== g.name);
     if (changed && !up && shot) { up = document.createElement('span'); up.className = 'gupd'; up.textContent = 'Updated'; up.title = 'New version since you last played'; shot.appendChild(up); }
     else if (!changed && up) up.remove();
-    // a second way in (Brown E Clicker's Rebalanced beta)
-    if (g.alt && !b.querySelector('.galt') && info) {
-      var a = document.createElement('span'); a.className = 'galt'; a.setAttribute('role', 'button'); a.textContent = g.alt.label; a.title = g.alt.title || '';
-      a.onclick = function (e) { e.stopPropagation(); e.preventDefault(); try { g.alt.go(); } catch (x) {} homeRecent(g); play(g); };
-      info.appendChild(a);
+    // other ways in: alt (one button that runs go() first, like Brown E Clicker's old Rebalanced beta) or alts (several
+    // buttons, each opening another version kept in its own folder, path:, or a site in a new tab, url:, like Paper.io's versions)
+    if ((g.alt || g.alts) && !b.querySelector('.galt') && info) {
+      (g.alts || [g.alt]).forEach(function (v) {
+        var a = document.createElement('span'); a.className = 'galt'; a.setAttribute('role', 'button'); a.textContent = v.label; a.title = v.title || '';
+        a.onclick = function (e) { e.stopPropagation(); e.preventDefault(); if (v.url) { window.open(v.url, '_blank', 'noopener'); return; }
+          try { if (v.go) v.go(); } catch (x) {} homeRecent(g);
+          play(v.path ? Object.assign({}, g, { dir: v.path, name: v.name || g.name, alts: null }) : g); };
+        info.appendChild(a);
+      });
     }
   });
 }

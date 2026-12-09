@@ -94,6 +94,10 @@ var GAMES = [
   { dir: 'External Games/Deltarune', extern: true, cat: 'ext', name: 'Deltarune', img: 'ext-deltarune', credit: 'By Toby Fox', tags: ['External', 'RPG', 'Story'], desc: 'Chapters 1 and 2 of the story RPG: fall into the Dark World with Kris and Susie, talk or fight your way past every enemy. Arrow keys, Z and X. Big download the first time.' },
   { dir: 'External Games/Retro Bowl', extern: true, cat: 'ext', name: 'Retro Bowl', img: 'ext-retrobowl', credit: 'By New Star Games', tags: ['External', 'Sports'], desc: 'Run your own American football team: draft players, call the plays, throw the passes and win the Retro Bowl.' },
   { dir: 'External Games/Snow Rider 3D', extern: true, cat: 'ext', name: 'Snow Rider 3D', img: 'ext-snowrider3d', credit: 'By Vasco Games', tags: ['External', 'Racing'], desc: 'Sled down a snowy mountain, dodge trees, snowmen and rocks, and collect presents to unlock new sleds. Arrow keys.' },
+  { dir: 'External Games/Paper.io', extern: true, cat: 'ext', name: 'Paper.io', img: 'ext-paperio', credit: 'By Voodoo', tags: ['External', 'Arcade', 'Arena'], desc: 'Steer your square out of your land and loop back to claim everything you circled. Cut through enemy trails, never let anyone cross yours. Three more versions below.',
+    alts: [{ label: '\u2197 Paper.io 3D', url: 'https://paperio.site/3d/', title: 'Paper.io on a 3D planet. Opens its own site in a new tab (it cannot run inside the launcher), with that site\'s ads' },
+      { label: '\u25B6 Paper.io Mania', name: 'Paper.io Mania', path: 'External Games/Paper.io/Mania', title: 'A faster arcade take on Paper.io' },
+      { label: "\u25B6 Robbie's Version", name: "Paper.io (Robbie's Version)", path: 'External Games/Paper.io/Robbie', title: 'Classic and World Conquest modes' }] },
 ];
 var EXPERIMENTAL = [
   { dir: 'Cursed Dash', noChat: true, name: 'Cursed Dash', desc: 'Neon Dash, but cursed.' },
