@@ -7,7 +7,9 @@
 //   Weapons: Blaster (infinite), Scattergun, Plasma Rifle, Rocket Launcher (splash, it hurts you too).
 //   Pickups drop from enemies and sit in the arena: health, armour, ammo, and a weapon the first time.
 // Units: metres. The arena is a square of 60 with cover blocks; you are a 0.4 m cylinder, eyes at 1.6 m.
-// Save (synced, prefix taco): taco.doomsday.v1 = { unlocked, best: { arena: score }, kills, deaths, cleared }
+// Save (synced, prefix taco): taco.doomsday.v1 = { unlocked, best: { arena: score }, kills, deaths, cleared, duel: { w, l } }
+// 1.1: Doom City (a big city map: streets, buildings you can climb, rooftop bridges, jump pads, meteor strikes),
+//   and 1v1 duels on it, online with a room code or against a bot (20-duel.js).
 // ==========================================
 import * as THREE from 'three';
 const KEY = 'taco.doomsday.v1';
@@ -19,7 +21,8 @@ const ARENAS = [
     { n: 'Ruined Street', sky: 0x3b0a0a, fog: 0x2a0b0b, ground: 0x6b625a, wall: 0x8a837c, accent: 0xf97316, blocks: 14, mix: [.75, .25, 0, 0], boss: 'Butcher' },
     { n: 'Reactor Core', sky: 0x061a1a, fog: 0x07201d, ground: 0x3d4f52, wall: 0x52637a, accent: 0x22d3ee, blocks: 18, mix: [.5, .3, .2, 0], boss: 'Overseer' },
     { n: 'The Crater', sky: 0x2a1405, fog: 0x2b1406, ground: 0x7a5236, wall: 0x94603a, accent: 0xfacc15, blocks: 12, mix: [.4, .25, .15, .2], boss: 'Magma Titan' },
-    { n: 'Sky Fortress', sky: 0x140a2a, fog: 0x160b2e, ground: 0x4a4560, wall: 0x6d3fc0, accent: 0xa855f7, blocks: 16, mix: [.3, .3, .2, .2], boss: 'Doombringer' }];
+    { n: 'Sky Fortress', sky: 0x140a2a, fog: 0x160b2e, ground: 0x4a4560, wall: 0x6d3fc0, accent: 0xa855f7, blocks: 16, mix: [.3, .3, .2, .2], boss: 'Doombringer' },
+    { n: 'Doom City', sky: 0x1c0b16, fog: 0x200c18, ground: 0x3f3f46, wall: 0x78716c, accent: 0xf43f5e, half: 80, city: true, mix: [.4, .3, .15, .15], boss: 'The Architect', free: true }];
 const WEPS = [
     { n: 'Blaster', dmg: 22, rate: .2, mag: 15, rel: 1, spread: .012, pellets: 1, inf: true, col: 0x38bdf8 },
     { n: 'Scattergun', dmg: 14, rate: .8, mag: 6, rel: 1.8, spread: .09, pellets: 9, col: 0xfbbf24 },
@@ -47,11 +50,12 @@ const muzzle = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.Mes
 const G = { on: false, paused: false, arena: 0, wave: 0, waveT: 0, left: 0, es: [], shots: [], pick: [], fx: [], rockets: [], blocks: [], world: null, t: 0, kills: 0, score: 0, keys: {}, boss: null, msgT: 0 };
 const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, ar: 0, w: 0, have: [true, false, false, false], mag: [15, 6, 40, 4], res: [0, 18, 80, 6], cd: 0, rel: 0, ground: true, hurtT: 0, bob: 0 };
 window.__doom = { G, P };
-const HALF = 30;
+let HALF = 30;
 function buildArena(A) {
     if (G.world) scene.remove(G.world);
-    const W = G.world = new THREE.Group(); scene.add(W); G.blocks = [];
-    scene.background = new THREE.Color(A.sky); scene.fog = new THREE.Fog(A.fog, 18, 70);
+    const W = G.world = new THREE.Group(); scene.add(W); G.blocks = []; G.pads = []; G.strikes = []; G.strikeT = 8;
+    HALF = A.half || 30;
+    scene.background = new THREE.Color(A.sky); scene.fog = A.city ? new THREE.Fog(A.fog, 30, 150) : new THREE.Fog(A.fog, 18, 70);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, HALF * 2, 30, 30), new THREE.MeshStandardMaterial({ color: A.ground, roughness: .95, flatShading: true }));
     const fp = floor.geometry.attributes.position; for (let i = 0; i < fp.count; i++) fp.setZ(i, (Math.random() - .5) * .08); floor.geometry.computeVertexNormals();
     floor.rotation.x = -Math.PI / 2; W.add(floor);
@@ -61,7 +65,8 @@ function buildArena(A) {
     for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 2, 7, 1), wm); w.position.set(k < 2 ? 0 : (k === 2 ? -1 : 1) * (HALF + .5), 3.5, k < 2 ? (k ? -1 : 1) * (HALF + .5) : 0); if (k >= 2) w.rotation.y = Math.PI / 2; W.add(w);
         const s = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, .15, .2), glow); s.position.copy(w.position); s.position.y = 2.5; s.rotation.y = w.rotation.y; s.position.x *= .985; s.position.z *= .985; W.add(s); }
     // cover: blocks, pillars and crates (no blocks in the middle where you start)
-    for (let i = 0; i < A.blocks; i++) {
+    if (A.city) buildCity(W, A, wm, glow);
+    for (let i = 0; i < (A.blocks || 0); i++) {
         let x, z; do { x = rnd(-HALF + 4, HALF - 4); z = rnd(-HALF + 4, HALF - 4); } while (Math.hypot(x, z) < 7);
         const big = Math.random() < .35, sx = big ? rnd(3, 6) : rnd(1.2, 2.2), sz = big ? rnd(1, 2) : rnd(1.2, 2.2), sy = big ? rnd(1.2, 2.2) : rnd(2.5, 5);
         const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wm); b.position.set(x, sy / 2, z); b.rotation.y = 0; W.add(b);
@@ -73,12 +78,13 @@ function buildArena(A) {
     hemi.color.setHex(0xffd0b0); sun.color.setHex(A.accent === 0x22d3ee ? 0x9be7ff : 0xffb070);
 }
 // ---- collisions ----
-function blocked(x, z, r, y) { if (Math.abs(x) > HALF - r || Math.abs(z) > HALF - r) return true; for (const b of G.blocks) if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && (y === undefined || y < b.h)) return true; return false; }
+// a block may float (y0: a roof or a bridge). With no y (enemies) only blocks near the ground count.
+function blocked(x, z, r, y) { if (Math.abs(x) > HALF - r || Math.abs(z) > HALF - r) return true; for (const b of G.blocks) if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && (y === undefined ? !(b.y0 > 2) : y < b.h && y + 1.3 > (b.y0 || 0))) return true; return false; }
 function slide(o, dx, dz, r, y) { if (!blocked(o.x + dx, o.z, r, y)) o.x += dx; if (!blocked(o.x, o.z + dz, r, y)) o.z += dz; }
 function rayBlock(ox, oy, oz, dx, dy, dz, max) {      // distance to the first wall or block along a ray (slab test)
     let best = max;
     const test = (x0, x1, y0, y1, z0, z1) => { let t0 = 0, t1 = best; for (const [o, d, a, b] of [[ox, dx, x0, x1], [oy, dy, y0, y1], [oz, dz, z0, z1]]) { if (Math.abs(d) < 1e-9) { if (o < a || o > b) return; continue; } let ta = (a - o) / d, tb = (b - o) / d; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return; } if (t0 < best) best = t0; };
-    for (const b of G.blocks) test(b.x0, b.x1, 0, b.h, b.z0, b.z1);
+    for (const b of G.blocks) test(b.x0, b.x1, b.y0 || 0, b.h, b.z0, b.z1);
     if (dy < 0) best = Math.min(best, -oy / dy);
     for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const d = ax ? dx * ax : dz * az; if (d > 0) best = Math.min(best, ((HALF) - (ax ? ox * ax : oz * az)) / d); }
     return best;
@@ -103,13 +109,13 @@ function mkEnemy(t, x, z, boss) {
     return { t, x, z, y: D.fly ? 2.5 : 0, hp: D.hp * hpk, max: D.hp * hpk, m: grp, cd: rnd(.5, 2), boss: !!boss, k, r: D.r * k, h: D.h * k, hit: 0, dive: 0, strafe: rnd(-1, 1), dead: 0 };
 }
 function spawnWave() {
-    G.wave++; const A = ARENAS[G.arena], boss = G.wave === 5, n = boss ? 6 : 6 + G.wave * 3 + G.arena * 2;
+    G.wave++; const A = ARENAS[G.arena], boss = G.wave === 5, n = boss ? 6 : Math.round((6 + G.wave * 3 + Math.min(3, G.arena) * 2) * (A.city ? 1.4 : 1));
     for (let i = 0; i < n; i++) {
-        let x, z; do { const a = rnd(0, Math.PI * 2), d = rnd(18, HALF - 2); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (blocked(x, z, 1) || Math.hypot(x - P.x, z - P.z) < 14);
+        let x, z, tries = 0; do { const a = rnd(0, Math.PI * 2); if (A.city) { const d = rnd(18, 45); x = clamp(P.x + Math.cos(a) * d, -HALF + 3, HALF - 3); z = clamp(P.z + Math.sin(a) * d, -HALF + 3, HALF - 3); } else { const d = rnd(18, HALF - 2); x = Math.cos(a) * d; z = Math.sin(a) * d; } } while ((blocked(x, z, 1) || Math.hypot(x - P.x, z - P.z) < 14) && ++tries < 200);
         const r = Math.random(); let t = 0, acc = 0; for (let k = 0; k < 4; k++) { acc += A.mix[k]; if (r < acc) { t = k; break; } }
         G.es.push(mkEnemy(t, x, z));
     }
-    if (boss) { const b = mkEnemy(G.arena === 1 ? 1 : G.arena === 3 ? 1 : 3, 0, -HALF + 6, true); b.name = A.boss; G.es.push(b); G.boss = b; say(A.boss.toUpperCase() + ' HAS COME', 3); sfx('boss'); }
+    if (boss) { let bx = 0, bz = -HALF + 6; if (A.city) { bx = clamp(P.x, -HALF + 8, HALF - 8); bz = clamp(P.z - 28, -HALF + 8, HALF - 8); while (blocked(bx, bz, 2)) bz += 3; } const b = mkEnemy(G.arena === 1 ? 1 : G.arena === 3 ? 1 : 3, bx, bz, true); b.name = A.boss; G.es.push(b); G.boss = b; say(A.boss.toUpperCase() + ' HAS COME', 3); sfx('boss'); }
     else say('WAVE ' + G.wave, 2);
     G.left = G.es.length;
 }
@@ -125,7 +131,9 @@ function fire() {
         const d = dir.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(W.spread)).normalize();
         const o = cam.getWorldPosition(new THREE.Vector3()); let end = rayBlock(o.x, o.y, o.z, d.x, d.y, d.z, 120), target = null;
         for (const e of G.es) { if (e.dead) continue; const cx = e.x - o.x, cy = e.y + e.h * .55 - o.y, cz = e.z - o.z, along = cx * d.x + cy * d.y + cz * d.z; if (along < 0 || along > end) continue; const px = cx - d.x * along, py = cy - d.y * along, pz = cz - d.z * along, rr = Math.max(e.r, e.h * .5); if (px * px + py * py * .7 + pz * pz < rr * rr) { end = along; target = e; } }
-        if (target) { hurtE(target, W.dmg * (1 - end / 160)); hitAny = true; }
+        const dh = DUEL.on && duelRay(o, d, end); if (dh) { end = dh; target = 'opp'; }
+        if (target === 'opp') { duelHit(W.dmg * (1 - end / 160)); hitAny = true; }
+        else if (target) { hurtE(target, W.dmg * (1 - end / 160)); hitAny = true; }
         tracer(o.clone().add(new THREE.Vector3(.2, -.15, 0).applyEuler(cam.rotation)), o.clone().add(d.multiplyScalar(end)), W.col);
     }
     if (hitAny) { $('cross').classList.add('hit'); setTimeout(() => $('cross').classList.remove('hit'), 90); }
@@ -135,6 +143,7 @@ function boom(p, r, dmg) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: .85 })); m.position.copy(p); G.world.add(m); G.fx.push({ o: m, t: .35, grow: 1 });
     for (const e of G.es) { const d = Math.hypot(e.x - p.x, e.y + 1 - p.y, e.z - p.z); if (d < r + e.r) hurtE(e, dmg * (1 - d / (r + e.r)) + 20); }
     const dp = Math.hypot(P.x - p.x, P.y + 1 - p.y, P.z - p.z); if (dp < r) hurtP(40 * (1 - dp / r));
+    if (DUEL.on && dmg > 0) duelBoom(p, r, dmg);
     sfx('boom'); G.shake = .35;
 }
 function hurtE(e, d) {
@@ -162,9 +171,10 @@ function step(dt) {
     slide(P, (-s * fx + c * sx) * sp, (-c * fx - s * sx) * sp, .4, P.y + .5);
     if (fx || sx) P.bob += dt * (k.ShiftLeft ? 13 : 9);
     P.vy -= 22 * dt; P.y += P.vy * dt;
-    let floorY = 0; for (const b of G.blocks) if (P.x > b.x0 - .3 && P.x < b.x1 + .3 && P.z > b.z0 - .3 && P.z < b.z1 + .3 && P.y >= b.h - .3) floorY = Math.max(floorY, b.h);
+    let floorY = 0; for (const b of G.blocks) if (P.x > b.x0 - .3 && P.x < b.x1 + .3 && P.z > b.z0 - .3 && P.z < b.z1 + .3 && P.y >= b.h - .55) floorY = Math.max(floorY, b.h);
     if (P.y <= floorY) { P.y = floorY; P.vy = 0; P.ground = true; } else P.ground = false;
     if (k.Space && P.ground) { P.vy = 8; P.ground = false; }
+    for (const pd of G.pads) if (P.ground && Math.hypot(P.x - pd.x, P.z - pd.z) < 1.3 && Math.abs(P.y - pd.y) < .3) { P.vy = 17; P.ground = false; sfx('pad'); }
     cam.position.set(P.x, P.y + 1.6 + Math.sin(P.bob) * .05, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
     gun.position.set(.2 + Math.cos(P.bob) * .006, -.17 + Math.abs(Math.sin(P.bob)) * .01 + (P.rel > 0 ? -.1 : 0), -.42 + (G.kick || 0) * .6); G.kick = Math.max(0, (G.kick || 0) - dt * .8);
     if (G.shake > 0) { cam.rotation.x += rnd(-1, 1) * G.shake * .04; G.shake -= dt; }
@@ -197,7 +207,7 @@ function step(dt) {
     for (const s2 of G.shots) { s2.p.addScaledVector(s2.v, dt); s2.m.position.copy(s2.p); s2.life -= dt; if (Math.hypot(s2.p.x - P.x, s2.p.y - P.y - 1, s2.p.z - P.z) < .7) { hurtP(s2.dmg); s2.life = 0; } if (blocked(s2.p.x, s2.p.z, .1, s2.p.y) || s2.p.y < 0) s2.life = 0; if (s2.life <= 0) G.world.remove(s2.m); }
     G.shots = G.shots.filter(s2 => s2.life > 0);
     // rockets
-    for (const r of G.rockets) { r.p.addScaledVector(r.v, dt); r.m.position.copy(r.p); r.life -= dt; let hit = r.p.y < .1 || blocked(r.p.x, r.p.z, .1, r.p.y); for (const e of G.es) if (Math.hypot(e.x - r.p.x, e.y + e.h * .5 - r.p.y, e.z - r.p.z) < e.r + .5) hit = true; if (hit || r.life <= 0) { r.life = 0; G.world.remove(r.m); boom(r.p, 4, WEPS[3].dmg); } }
+    for (const r of G.rockets) { r.p.addScaledVector(r.v, dt); r.m.position.copy(r.p); r.life -= dt; let hit = r.p.y < .1 || blocked(r.p.x, r.p.z, .1, r.p.y); for (const e of G.es) if (Math.hypot(e.x - r.p.x, e.y + e.h * .5 - r.p.y, e.z - r.p.z) < e.r + .5) hit = true; if (DUEL.on && duelNear(r.p, .9)) hit = true; if (hit || r.life <= 0) { r.life = 0; G.world.remove(r.m); boom(r.p, 4, WEPS[3].dmg); } }
     G.rockets = G.rockets.filter(r => r.life > 0);
     // pickups
     for (const p of G.pick) { p.m.rotation.y += dt * 2; p.m.position.y = .6 + Math.sin(G.t * 3 + p.x) * .15; if (Math.hypot(p.x - P.x, p.z - P.z) < 1.2) take(p); }
@@ -205,6 +215,8 @@ function step(dt) {
     for (const f of G.fx) { f.t -= dt; if (f.grow) f.o.scale.multiplyScalar(1 + dt * 4); if (f.die) { f.o.rotation.x += dt * 4; f.o.position.y -= dt * 2; } if (f.t <= 0) G.world.remove(f.o); }
     G.fx = G.fx.filter(f => f.t > 0);
     for (const m of G.meteors) { m.m.position.addScaledVector(m.v, dt); if (m.m.position.y < 20) m.m.position.set(rnd(-150, 150), rnd(90, 130), rnd(-150, 150)); }
+    if (ARENAS[G.arena].city) strikes(dt);
+    if (DUEL.on) { duelStep(dt); G.msgT -= dt; return; }
     // waves
     if (!G.es.length) {
         if (G.wave >= 5) return clearArena();
@@ -228,14 +240,17 @@ function clearArena() {
     const b = $('d-next'); if (b) b.onclick = () => begin(G.arena + 1, true); $('d-menu').onclick = mainMenu;
 }
 function die() {
+    if (DUEL.on) return duelDied();
     if (!G.on) return; G.on = false; SV.deaths++; save(); sfx('die'); document.exitPointerLock && document.exitPointerLock();
     menu(`<h1 style="font-size:70px">YOU DIED</h1><p>${ARENAS[G.arena].n} · wave ${G.wave} · score ${G.score} · ${G.kills} kills</p><button class="db" id="d-retry">Try again</button><button class="db alt" id="d-menu">Menu</button>`);
     $('d-retry').onclick = () => begin(G.arena); $('d-menu').onclick = mainMenu;
 }
 function begin(a, keep) {
+    if (DUEL.on && !keep) duelEnd(true);
     G.arena = a; buildArena(ARENAS[a]);
     Object.assign(G, { on: true, paused: false, wave: 0, waveT: 1.5, es: [], shots: [], pick: [], fx: [], rockets: [], kills: 0, score: 0, boss: null, mouse: false });
     Object.assign(P, { x: 0, y: 0, z: 6, vy: 0, yaw: 0, pitch: 0, hp: 100, ar: keep ? P.ar : 0, cd: 0, rel: 0 });
+    if (ARENAS[a].city) { P.z = 4; P.x = 0; }
     if (!keep) { P.have = [true, a >= 1, a >= 2, a >= 3]; P.mag = [15, 6, 40, 4]; P.res = [0, 18, 80, 6]; P.w = 0; }
     placeWeapons();
     $('menu').classList.add('hidden'); lock();
@@ -245,6 +260,8 @@ let AC = null;
 function noise(len, vol, f) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const n = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), v = AC.createGain(); fl.type = 'lowpass'; fl.frequency.value = f; v.gain.value = vol; s.buffer = n; s.connect(fl); fl.connect(v); v.connect(AC.destination); s.start(); } catch (e) {} }
 function tone(f, len, type, f2, vol) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), v = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + len); v.gain.setValueAtTime(vol || .05, AC.currentTime); v.gain.exponentialRampToValueAtTime(.0005, AC.currentTime + len); o.connect(v); v.connect(AC.destination); o.start(); o.stop(AC.currentTime + len); } catch (e) {} }
 function sfx(k) {
+    if (k === 'pad') { tone(200, .35, 'sine', 900, .07); return; }
+    if (k === 'warn') { tone(1200, .15, 'square', 900, .03); return; }
     if (k === 0) tone(900, .12, 'square', 200, .04); else if (k === 1) noise(.35, .4, 1400); else if (k === 2) tone(600, .06, 'sawtooth', 300, .03); else if (k === 3) noise(.4, .3, 600);
     else if (k === 'boom') noise(.8, .55, 500); else if (k === 'hurt') tone(160, .2, 'sawtooth', 80, .07); else if (k === 'pick') tone(700, .12, 'triangle', 1200); else if (k === 'reload') { tone(300, .05, 'square', 0, .03); setTimeout(() => tone(520, .05, 'square', 0, .03), 300); }
     else if (k === 'boss') { tone(60, 2, 'sawtooth', 40, .08); tone(90, 2, 'sawtooth', 50, .06); } else if (k === 'win') [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .3, 'square', 0, .04), i * 140)); else if (k === 'die') tone(200, 1.5, 'sawtooth', 30, .08);
@@ -255,18 +272,19 @@ function hud() {
     $('hp').innerHTML = Math.max(0, Math.ceil(P.hp)) + '<small>HEALTH</small>'; $('ar').innerHTML = Math.ceil(P.ar) + '<small>ARMOUR</small>';
     const W = WEPS[P.w]; $('am').innerHTML = (P.rel > 0 ? 'RELOAD' : P.mag[P.w] + ' <span style="font-size:22px">/ ' + (W.inf ? '∞' : P.res[P.w]) + '</span>') + '<small>' + W.n.toUpperCase() + '</small>';
     $('weps').innerHTML = WEPS.map((w, i) => P.have[i] ? `<div class="${i === P.w ? 'on' : ''}">${i + 1} ${w.n}</div>` : '').join('');
-    $('top').innerHTML = `${ARENAS[G.arena].n.toUpperCase()}<small>wave ${G.wave} of 5 · ${G.es.length} left · score ${G.score}</small>`;
+    $('top').innerHTML = DUEL.on ? duelTop() : `${ARENAS[G.arena].n.toUpperCase()}<small>wave ${G.wave} of 5 · ${G.es.length} left · score ${G.score}</small>`;
     $('msg').textContent = G.msgT > 0 ? G.msg : ''; $('msg').style.opacity = G.msgT > 0 ? 1 : 0;
     $('hurt').style.opacity = P.hurtT > 0 ? .9 : P.hp < 30 ? .35 : 0;
     $('bossbar').classList.toggle('hidden', !G.boss); if (G.boss) $('bossbar').firstChild.style.width = (G.boss.hp / G.boss.max * 100) + '%';
 }
 function menu(html) { $('menu').innerHTML = '<div class="mbox">' + html + '</div>'; $('menu').classList.remove('hidden'); }
 function mainMenu() {
+    if (DUEL.on) duelEnd(true);
     G.on = false;
     menu(`<h1>DOOMSDAY</h1><p>The sky is on fire and they are coming. Clear four arenas, five waves each, and the thing waiting at the end of each.</p>
-      <div class="ar">${ARENAS.map((A, i) => `<button data-a="${i}" ${i < SV.unlocked ? '' : 'disabled'}><b>${i + 1}</b>${A.n}${SV.best[i] ? '<br>best ' + SV.best[i] : ''}</button>`).join('')}</div>
-      <button class="db" id="d-play">PLAY</button><div class="keys">Click to look around (Esc to pause) · WASD move · SPACE jump · SHIFT sprint · click shoot · 1-4 / wheel weapons · R reload<br>Kills ${SV.kills} · arenas cleared ${SV.cleared}</div>`);
-    $('d-play').onclick = () => begin(Math.min(SV.unlocked, 4) - 1); document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => begin(+b.dataset.a));
+      <div class="ar">${ARENAS.map((A, i) => `<button data-a="${i}" ${i < SV.unlocked || A.free ? '' : 'disabled'}><b>${A.city ? 'NEW' : i + 1}</b>${A.n}${SV.best[i] ? '<br>best ' + SV.best[i] : ''}</button>`).join('')}</div>
+      <button class="db" id="d-play">PLAY</button><button class="db alt" id="d-duel">1v1 DUEL</button><div class="keys">Click to look around (Esc to pause) · WASD move · SPACE jump · SHIFT sprint · click shoot · 1-4 / wheel weapons · R reload<br>Kills ${SV.kills} · arenas cleared ${SV.cleared}</div>`);
+    $('d-play').onclick = () => begin(Math.min(SV.unlocked, 4) - 1); $('d-duel').onclick = duelMenu; document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => begin(+b.dataset.a));
 }
 document.body.insertAdjacentHTML('beforeend', `<div id="hud"><div id="hurt"></div><div id="cross"></div><div id="top"></div><div id="bossbar" class="hidden"><i></i></div><div id="msg"></div><div id="hp" class="hstat"></div><div id="ar" class="hstat"></div><div id="am" class="hstat"></div><div id="weps"></div></div><div id="menu"></div>`);
 // ---- input ----
@@ -280,6 +298,4 @@ addEventListener('keyup', e => { G.keys[e.code] = false; });
 addEventListener('wheel', e => { if (!G.on) return; let n = P.w; for (let i = 0; i < 4; i++) { n = (n + (e.deltaY > 0 ? 1 : 3)) % 4; if (P.have[n]) break; } P.w = n; P.rel = 0; gunGlow.material.color.setHex(WEPS[n].col); }, { passive: true });
 let last = performance.now();
 function frame(now) { requestAnimationFrame(frame); let dt = Math.min(.05, (now - last) / 1000); last = now; while (dt > 0) { const h = Math.min(1 / 60, dt); step(h); dt -= h; } if (G.on) hud(); if (G.world) R.render(scene, cam); }
-buildArena(ARENAS[0]); cam.position.set(0, 3, 12); cam.lookAt(0, 1, 0); mainMenu(); requestAnimationFrame(frame);
-// tests
-Object.assign(window.__doom, { begin, step, fire, hurtE, spawnWave, save: () => SV });
+// (the game starts at the end of 20-duel.js, once everything is defined)

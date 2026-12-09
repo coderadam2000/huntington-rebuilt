@@ -15,8 +15,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 .mbox { text-align: center; width: min(620px, 92vw); font-family: system-ui, sans-serif; }
 .mbox h1 { font: 96px Impact, 'Arial Black', sans-serif; margin: 0; letter-spacing: 4px; color: #f97316; text-shadow: 0 0 30px #dc2626, 0 6px 0 #450a0a; line-height: 1; }
 .mbox p { color: #e7e5e4; }
-.ar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+.ar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 16px 0; }
 .ar button { background: rgba(0,0,0,.5); border: 2px solid #7f1d1d; color: #fff; padding: 12px 6px; border-radius: 6px; cursor: pointer; font: 13px system-ui; } .ar button b { display: block; font: 20px Impact, sans-serif; color: #fb923c; margin-bottom: 4px; } .ar button:disabled { opacity: .3; cursor: default; } .ar button:not(:disabled):hover { background: #450a0a; }
 .db { font: 24px Impact, sans-serif; letter-spacing: 1px; background: #dc2626; color: #fff; border: 0; border-radius: 6px; padding: 12px 32px; cursor: pointer; margin: 6px; box-shadow: 0 5px 0 #450a0a; } .db.alt { background: #44403c; box-shadow: 0 5px 0 #1c1917; }
 .keys { font-size: 13px; color: #a8a29e; line-height: 1.6; }
 .hidden { display: none !important; }
+/* 1.1: the duel menu */
+.drow { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0; flex-wrap: wrap; } .drow span { color: #a8a29e; }
+.drow input { background: rgba(0,0,0,.5); border: 2px solid #7f1d1d; color: #fff; padding: 10px 12px; border-radius: 6px; font: 18px monospace; width: 140px; text-align: center; letter-spacing: .2em; }
+.ar button:last-child { border-color: #f43f5e; }
