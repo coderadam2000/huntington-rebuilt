@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NOVA SWARM // Neon Arcade Space Shooter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style><!--@inline css/10-style.css--></style>
+</head>
+<body>
+  <!-- Full-Viewport Interactive Neon Arena Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Live Heads-Up Display -->
+  <div id="hud">
+    <div class="hud-top">
+      <!-- Vitals: Hull, Shield, Phase-Dash Cooldown -->
+      <div class="vitals-panel">
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>HULL INTEGRITY</span>
+            <span id="hull-val">100%</span>
+          </div>
+          <div class="bar-track"><div id="hull-fill" class="bar-fill"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>AEGIS SHIELD</span>
+            <span id="shield-val">0%</span>
+          </div>
+          <div class="bar-track"><div id="shield-fill" class="bar-fill"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>PHASE DASH</span>
+            <span id="dash-val">READY</span>
+          </div>
+          <div class="bar-track"><div id="dash-fill" class="bar-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Wave Indicator & Boss Health Bar -->
+      <div class="center-status">
+        <div id="wave-pill" class="wave-pill">WAVE 01</div>
+        <div id="boss-hud">
+          <div id="boss-name">OMEGA DREADNOUGHT</div>
+          <div class="boss-track"><div id="boss-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Score, Combo & Utility Toggles -->
+      <div class="score-panel">
+        <div class="score-card">
+          <div id="score-val" class="score-main">0</div>
+          <div class="score-sub">BEST <span id="highscore-val">0</span></div>
+        </div>
+        <div id="combo-box" class="combo-box">
+          <span id="combo-text">x1</span>
+          <div class="combo-timer-track"><div id="combo-timer-fill"></div></div>
+        </div>
+        <div class="hud-actions">
+          <button id="autofire-btn" class="hud-btn" title="Toggle Auto-Fire (F)">AUTO: OFF</button>
+          <button id="mute-btn" class="hud-btn" title="Toggle Audio (M)">SFX: ON</button>
+          <button id="pause-btn" class="hud-btn" title="Pause Game (P / Esc)">PAUSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Power-Up Timers -->
+    <div class="hud-bottom">
+      <div id="powerup-timers"></div>
+    </div>
+  </div>
+
+  <!-- Wave / Boss Announcement Banner -->
+  <div id="banner-overlay">
+    <div id="banner-title">WAVE 01</div>
+    <div id="banner-sub">HOSTILE SWARM APPROACHING</div>
+  </div>
+
+  <!-- Mobile / Tablet Virtual Touch Controls -->
+  <div id="touch-ui">
+    <button id="mobile-dash-btn" aria-label="Phase Dash">DASH</button>
+  </div>
+
+  <!-- Start Screen Overlay -->
+  <div id="start-screen" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="game-kicker">SECTOR 09 // SURVIVAL PROTOCOL</div>
+      <h1 class="game-title">NOVA SWARM</h1>
+      <p class="game-desc">
+        Pilot your experimental vector interceptor against endless cybernetic fleets. Chain kills to build multipliers, harvest power cores, and survive dreadnought boss waves.
+      </p>
+
+      <div class="guide-grid">
+        <div class="guide-item">
+          <h4>FLIGHT &amp; AIM</h4>
+          <p><span class="key-badge">WASD</span> / <span class="key-badge">ARROWS</span> to thrust. Aim with <span class="key-badge">MOUSE</span> or dual touch sticks.</p>
+        </div>
+        <div class="guide-item">
+          <h4>WEAPONS &amp; DASH</h4>
+          <p><span class="key-badge">CLICK</span> or <span class="key-badge">F</span> Auto-Fire. <span class="key-badge">SPACE</span> / <span class="key-badge">R-CLICK</span> to Phase-Dash (invulnerable).</p>
+        </div>
+        <div class="guide-item">
+          <h4>HOSTILE CLASSES</h4>
+          <p><strong style="color:#ff2a6d">Darts</strong> swarm fast, <strong style="color:#ffb703">Orbiters</strong> snipe at range, <strong style="color:#05ffa1">Splitters</strong> fracture on death.</p>
+        </div>
+        <div class="guide-item">
+          <h4>POWER CORES</h4>
+          <p>Collect <strong style="color:#00f5ff">[T]</strong> Triple Shot, <strong style="color:#ffb703">[R]</strong> Rapid Fire, <strong style="color:#38bdf8">[S]</strong> Shield, and <strong style="color:#ff2a6d">[N]</strong> Nova Bomb.</p>
+        </div>
+      </div>
+
+      <div class="score-sub" style="margin-bottom: 14px; font-size: 13px;">
+        ALL-TIME HIGH SCORE: <strong id="start-highscore" style="color: #00f5ff; font-family: 'Orbitron', sans-serif;">0</strong>
+      </div>
+
+      <button id="start-btn" class="primary-btn">LAUNCH INTERCEPTOR</button>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-screen" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 400px;">
+      <div class="game-kicker">SYSTEM SUSPENDED</div>
+      <h2 class="game-title" style="font-size: 34px;">PAUSED</h2>
+      <p class="game-desc" style="margin-bottom: 22px;">Tactical telemetry frozen. Ready to re-engage?</p>
+      <button id="resume-btn" class="primary-btn">RESUME COMBAT</button>
+      <button id="restart-pause-btn" class="secondary-btn">ABORT &amp; RESTART</button>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-screen" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="new-record-badge" class="new-record-badge" style="display: none;">NEW HIGH SCORE!</div>
+      <div class="game-kicker">HULL BREACHED // SIGNAL LOST</div>
+      <h2 class="game-title" style="font-size: 38px;">MISSION FAILED</h2>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">FINAL SCORE</div>
+          <div id="final-score" class="stat-val" style="color: #00f5ff;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">BEST SCORE</div>
+          <div id="final-best" class="stat-val" style="color: #ffb703;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">WAVE REACHED</div>
+          <div id="final-wave" class="stat-val">1</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">HOSTILES PURGED</div>
+          <div id="final-kills" class="stat-val" style="color: #05ffa1;">0</div>
+        </div>
+      </div>
+
+      <button id="play-again-btn" class="primary-btn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script><!--@inline js/10-game/--></script>
+</body>
+</html>
+

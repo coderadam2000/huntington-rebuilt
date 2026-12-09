@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bella Napoli: First-Person Pizzeria</title>
+  <style><!--@inline css/10-style.css--></style>
+</head>
+<body>
+
+  <!-- TOP HUD -->
+  <header id="top-hud">
+    <div class="hud-group">
+      <div class="brand-badge">
+        <div class="tricolor-dot"><span></span><span></span><span></span></div>
+        <span class="brand-title">Bella Napoli</span>
+      </div>
+      <div class="stat-pill" id="pill-day" title="Current Shift Day">
+        <span class="ui-ico" id="ico-day"></span>
+        <span class="stat-day" id="hud-day">Day 1</span>
+      </div>
+      <div class="stat-pill" id="pill-cash" title="Register Cash">
+        <span class="ui-ico" id="ico-cash"></span>
+        <span class="stat-cash" id="hud-cash">$50.00</span>
+      </div>
+      <div class="stat-pill" id="pill-stars" title="Shop Rating">
+        <span class="ui-ico" id="ico-star"></span>
+        <span class="stat-stars" id="hud-stars">5.0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn hud-btn-shop" id="btn-open-shop" title="Open Supply Shop (S)">
+        <span class="ui-ico" id="ico-shop"></span>
+        <span>Supply Shop</span>
+        <span class="shop-badge" id="shop-affordable-badge" style="display:none;">NEW</span>
+      </button>
+      <button class="hud-btn" id="btn-toggle-audio" title="Toggle Sound Effects">
+        <span class="ui-ico" id="ico-audio"></span>
+      </button>
+      <button class="hud-btn" id="btn-open-settings" title="Settings & Save">
+        <span class="ui-ico" id="ico-settings"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- PERSISTENT TOP-RIGHT PINNED ORDER TICKET -->
+  <aside id="ticket-rail-container">
+    <div class="metal-clip-bar"></div>
+    <div id="pinned-ticket" class="hidden">
+      <div class="ticket-header" id="ticket-header-toggle">
+        <span class="ticket-num" id="ticket-order-id">ORDER #101 • Marco</span>
+        <span class="ticket-toggle-hint" id="ticket-toggle-label">Hide</span>
+      </div>
+      <div class="ticket-body">
+        <ul class="ticket-list" id="ticket-items-list"></ul>
+        <div class="ticket-meta">
+          <span id="ticket-bake-req">Bake: Golden Crisp</span>
+          <span id="ticket-cut-req">Cut: 6 Slices</span>
+        </div>
+        <div class="ticket-patience-track" title="Customer Patience">
+          <div class="ticket-patience-fill" id="ticket-patience-bar"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CELEBRATION PARTICLE CANVAS -->
+  <canvas id="celebration-canvas"></canvas>
+
+  <!-- FLOATING TOAST -->
+  <div id="toast-banner"></div>
+
+  <!-- FIRST-PERSON CONTEXTUAL HAND / TOOL CURSOR -->
+  <div id="fp-cursor">
+    <div class="fp-tool-icon" id="fp-tool-svg"></div>
+    <div class="fp-tool-tag" id="fp-tool-label">Chef Hand</div>
+  </div>
+
+  <!-- PANORAMIC 4-STATION FIRST-PERSON VIEWPORT -->
+  <main id="viewport">
+    <div id="camera-track">
+
+      <!-- =====================================
+           STATION 1: ORDER COUNTER
+      ====================================== -->
+      <section class="station" id="station-counter">
+        <div class="wall-backdrop"></div>
+        <div class="tile-dado"></div>
+
+        <div class="storefront-window">
+          <div class="window-sign">BELLA NAPOLI • PIZZERIA</div>
+          <div class="street-scenery"></div>
+          <div class="window-panes">
+            <div class="window-pane"></div>
+            <div class="window-pane"></div>
+            <div class="window-pane"></div>
+          </div>
+        </div>
+
+        <div id="customer-stage">
+          <div id="customer-entity" class="waiting-empty">
+            <div class="speech-bubble" id="customer-bubble">
+              <div class="customer-name-tag" id="customer-name">Marco</div>
+              <div class="speech-text" id="customer-speech">Buongiorno! Ready to order!</div>
+              <div class="patience-wrap">
+                <div class="patience-fill" id="customer-patience-bar"></div>
+              </div>
+            </div>
+            <div class="customer-bob" id="customer-avatar-wrap"></div>
+          </div>
+        </div>
+
+        <div class="front-counter-desk">
+          <div class="counter-surface-items">
+            <div class="counter-prop-card" id="tip-jar-display">
+              <span class="ui-ico" id="ico-tipjar" style="width:22px;height:22px;"></span>
+              <span>TIP JAR: <span id="tip-bonus-label">Standard</span></span>
+            </div>
+
+            <button class="counter-action-btn" id="btn-counter-primary" style="display:none;">
+              <span class="ui-ico" id="ico-counter-btn"></span>
+              <span id="counter-btn-text">Take Order</span>
+            </button>
+
+            <div class="counter-prop-card" id="counter-status-card" style="min-width: 185px;">
+              <span>FRONT COUNTER</span>
+              <span id="door-status-text" style="color:#fde68a;">Waiting for guests...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           STATION 2: PREP STATION
+      ====================================== -->
+      <section class="station" id="station-prep">
+        <!-- Stainless Steel Gastronorm Ingredient Bins -->
+        <div class="ingredient-rail" id="ingredient-rail">
+          <div class="rail-row" id="rail-row-base"></div>
+          <div class="rail-row" id="rail-row-toppings"></div>
+        </div>
+
+        <!-- Flour-Dusted Butcher Block & Wooden Peel Canvas -->
+        <div class="prep-table-surface">
+          <div class="prep-workspace">
+            <div class="prep-canvas-wrap">
+              <canvas id="prep-canvas"></canvas>
+            </div>
+
+            <div class="prep-side-panel">
+              <div>
+                <div class="prep-step-badge" id="prep-step-badge">Step 1 • Dough</div>
+                <div class="prep-instruction" id="prep-instruction">Click the dough ball to stretch it into a round crust.</div>
+              </div>
+
+              <div class="prep-stats-list">
+                <div class="prep-stat-row"><span>Dough Stretch:</span><span id="stat-dough">0%</span></div>
+                <div class="prep-stat-row"><span>Sauce Coverage:</span><span id="stat-sauce">None</span></div>
+                <div class="prep-stat-row"><span>Cheese Coverage:</span><span id="stat-cheese">None</span></div>
+                <div class="prep-stat-row"><span>Toppings Placed:</span><span id="stat-toppings">0 pcs</span></div>
+              </div>
+
+              <button class="action-primary-btn" id="btn-to-oven" disabled>
+                <span class="ui-ico" id="ico-to-oven"></span>
+                <span>Slide into Oven</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           STATION 3: BRICK OVEN
+      ====================================== -->
+      <section class="station" id="station-oven">
+        <div class="wall-backdrop"></div>
+        <div class="oven-facade">
+          <div class="oven-hearth-arch">
+            <canvas id="oven-canvas"></canvas>
+          </div>
+
+          <div class="oven-controls-bar">
+            <div class="radial-gauge-box">
+              <svg id="radial-bake-svg" viewBox="0 0 120 72">
+                <!-- Background Gauge Arc -->
+                <path d="M 14 62 A 46 46 0 0 1 106 62" fill="none" stroke="#334155" stroke-width="11" stroke-linecap="round" />
+                <!-- Undercooked Zone (Blue-Yellow) -->
+                <path d="M 14 62 A 46 46 0 0 1 42 19" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round" />
+                <!-- Golden Crisp Sweet Spot (Green) -->
+                <path id="gauge-sweet-arc" d="M 42 19 A 46 46 0 0 1 82 22" fill="none" stroke="#22c55e" stroke-width="11" />
+                <!-- Burnt Zone (Red) -->
+                <path d="M 82 22 A 46 46 0 0 1 106 62" fill="none" stroke="#ef4444" stroke-width="11" stroke-linecap="round" />
+                <!-- Needle -->
+                <g id="radial-needle" transform="rotate(-90 60 62)">
+                  <line x1="60" y1="62" x2="60" y2="20" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+                  <circle cx="60" cy="62" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
+                </g>
+              </svg>
+
+              <div class="oven-readout">
+                <div class="oven-stage-title" id="oven-stage-title">Hearth Ready (850 F)</div>
+                <div class="oven-stage-sub" id="oven-stage-sub">Waiting for pizza from Prep Station</div>
+              </div>
+            </div>
+
+            <button class="action-primary-btn" id="btn-oven-action" disabled>
+              <span class="ui-ico" id="ico-oven-btn"></span>
+              <span id="oven-btn-text">Slide Pizza In</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           STATION 4: CUTTING & BOX STATION
+      ====================================== -->
+      <section class="station" id="station-cut">
+        <div class="cut-workspace">
+          <div class="cut-board-wrap">
+            <canvas id="cut-canvas"></canvas>
+          </div>
+
+          <div class="prep-side-panel">
+            <div>
+              <div class="prep-step-badge">Station 4 • Cut & Box</div>
+              <div class="prep-instruction" id="cut-instruction">Drag the rotary cutter across the pizza to slice it!</div>
+            </div>
+
+            <div class="prep-stats-list">
+              <div class="prep-stat-row"><span>Current Slices:</span><span id="stat-slices">1 (Uncut)</span></div>
+              <div class="prep-stat-row"><span>Requested:</span><span id="stat-target-slices">--</span></div>
+            </div>
+
+            <button class="hud-btn" id="btn-reset-cuts" style="justify-content:center; font-size:12px;" disabled>
+              Undo Cuts
+            </button>
+
+            <button class="action-primary-btn" id="btn-pack-box" disabled>
+              <span class="ui-ico" id="ico-pack-box"></span>
+              <span>Box It Up</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- BOTTOM STATION SWITCHER -->
+  <nav id="bottom-nav">
+    <button class="nav-station-btn active" data-station="0">
+      <span class="ui-ico" id="nav-ico-0"></span>
+      <span class="nav-text">Order Counter</span>
+      <span class="nav-hotkey">1</span>
+      <span class="nav-alert-dot" id="badge-station-0">!</span>
+    </button>
+    <button class="nav-station-btn" data-station="1">
+      <span class="ui-ico" id="nav-ico-1"></span>
+      <span class="nav-text">Prep Station</span>
+      <span class="nav-hotkey">2</span>
+      <span class="nav-alert-dot" id="badge-station-1">*</span>
+    </button>
+    <button class="nav-station-btn" data-station="2">
+      <span class="ui-ico" id="nav-ico-2"></span>
+      <span class="nav-text">Brick Oven</span>
+      <span class="nav-hotkey">3</span>
+      <span class="nav-alert-dot" id="badge-station-2">!</span>
+    </button>
+    <button class="nav-station-btn" data-station="3">
+      <span class="ui-ico" id="nav-ico-3"></span>
+      <span class="nav-text">Cut & Box</span>
+      <span class="nav-hotkey">4</span>
+      <span class="nav-alert-dot" id="badge-station-3">!</span>
+    </button>
+  </nav>
+
+  <!-- SUPPLY SHOP MODAL -->
+  <div class="modal-backdrop" id="shop-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">
+          <span class="ui-ico" id="modal-shop-ico" style="width:22px;height:22px;"></span>
+          <span>Bella Napoli Supply Shop</span>
+        </span>
+        <button class="modal-close" id="btn-close-shop">X</button>
+      </div>
+      <div class="modal-body" id="shop-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ORDER GRADE / RECEIPT MODAL -->
+  <div class="modal-backdrop" id="receipt-modal">
+    <div class="receipt-card">
+      <div style="text-align:center;">
+        <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:1px;">ORDER RECEIPT</div>
+        <div class="receipt-stars" id="receipt-stars"></div>
+      </div>
+      <div class="receipt-quote" id="receipt-quote">"Bellissimo! Best slice in town!"</div>
+      <div class="receipt-rows" id="receipt-breakdown"></div>
+      <div class="receipt-total">
+        <span>TOTAL PAID</span>
+        <span id="receipt-total-cash">+$18.50</span>
+      </div>
+      <button class="counter-action-btn" id="btn-receipt-continue" style="width:100%; justify-content:center;">
+        Continue Shift
+      </button>
+    </div>
+  </div>
+
+  <!-- END OF DAY SHIFT SUMMARY MODAL -->
+  <div class="modal-backdrop" id="day-modal">
+    <div class="receipt-card" style="border-top-color: #d97706;">
+      <div style="text-align:center;">
+        <div style="font-size:11px; font-weight:800; color:#b45309; letter-spacing:1px;">SHIFT COMPLETE</div>
+        <div style="font-family:var(--font-display); font-size:24px; font-weight:700; color:#1f1712; margin-top:4px;" id="day-modal-heading">Day 1 Summary</div>
+      </div>
+      <div class="receipt-rows" id="day-modal-stats"></div>
+      <div style="display:flex; gap:10px;">
+        <button class="hud-btn hud-btn-shop" id="btn-day-shop" style="flex:1; justify-content:center; padding:12px;">
+          Supply Shop
+        </button>
+        <button class="counter-action-btn" id="btn-day-next" style="flex:1.3; justify-content:center; padding:12px; font-size:14px;">
+          Start Next Day
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS / RESET MODAL -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <span class="modal-title">Kitchen Controls & Save</span>
+        <button class="modal-close" id="btn-close-settings">X</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px; line-height:1.6; color:#334155;">
+          <strong>Keyboard Shortcuts:</strong><br>
+          - <strong>1 to 4</strong> or <strong>Tab</strong>: Switch Pizzeria Stations<br>
+          - <strong>S</strong>: Open or Close Supply Shop<br>
+          - <strong>Esc</strong>: Close Open Windows
+        </div>
+        <div style="border-top: 1px solid #e2d6c1; padding-top: 12px;">
+          <p style="font-size:12px; color:#64748b; margin-bottom:10px;">
+            Your cash, day progress, unlocked ingredients, and kitchen upgrades save automatically in your browser.
+          </p>
+          <button class="hud-btn" id="btn-reset-save" style="background:#fee2e2; border-color:#ef4444; color:#991b1b; width:100%; justify-content:center;">
+            Reset Save Data
+          </button>
+          <div id="reset-confirm-box" style="display:none; margin-top:10px; background:#fef2f2; padding:10px; border-radius:10px; border:1px solid #fca5a5;">
+            <div style="font-size:12px; font-weight:700; color:#991b1b; margin-bottom:8px;">Reset cash to $50 and lock all purchased items?</div>
+            <div style="display:flex; gap:8px;">
+              <button class="hud-btn" id="btn-confirm-reset-yes" style="background:#dc2626; color:#fff; border-color:#991b1b; flex:1; justify-content:center;">Yes, Reset</button>
+              <button class="hud-btn" id="btn-confirm-reset-no" style="flex:1; justify-content:center;">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script><!--@inline js/10-game/--></script>
+</body>
+</html>
+
+
