@@ -544,6 +544,8 @@ const GVLink = (() => {
       // likes on games, Taco Points, the weekly tacos (our server: handlers 45-perks, 55-gp)
       case 'votes': if (m.totals) st.votes = m; emit('votes', m); return rpcDone('votes', m);
       case 'gp': st.gp = m; emit('gp', m); return rpcDone('gp', m);
+      // the Battle Pass and the Christmas event (handlers 57-pass)
+      case 'pass': st.pass = m; emit('pass', m); return rpcDone('pass', m);
       case 'week': return rpcDone('week', m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
       case 'song': return rpcDone('song', m);      // the game chat over a running game (launcher 097-gamechat.js)
       case 'modNotice': case 'modFx': emit(m.type, m); return;      // an admin's warning or mute, or a bonk (the launcher shows them)
@@ -1176,6 +1178,12 @@ const GVLink = (() => {
       // a ranked result from a game: res 'win' | 'loss' | 'draw', opp = the opponent's rating (a bot's strength)
       result: function (game, res, opp) { if (has('gp')) paced({ type: 'gpResult', game: String(game || ''), res: String(res || ''), opp: Number(opp) || 0 }); },
       boost: function (n) { return has('gp') ? rpc0({ type: 'gpBoost', n: n }, 'gp') : Promise.reject(new Error('server')); }
+    },
+    pass: {
+      state: function () { return st.pass || null; },
+      get: function () { return has('pass') ? rpc0({ type: 'passGet' }, 'pass') : Promise.reject(new Error('server')); },
+      buy: function () { return has('pass') ? rpc0({ type: 'passBuy' }, 'pass') : Promise.reject(new Error('server')); },
+      xmas: function () { return has('xmas') ? rpc0({ type: 'xmasClaim' }, 'pass') : Promise.reject(new Error('server')); }
     },
     week: function () { return has('week') ? rpc0({ type: 'weekGet' }, 'week') : Promise.reject(new Error('server')); },
     cal: {

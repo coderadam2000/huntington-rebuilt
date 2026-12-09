@@ -89,5 +89,8 @@ const X = (k, name, r, o) => { const it = Object.assign({ id: k + ':' + name, k,
 [['adm-admin', 'Admin'], ['adm-moderator', 'Moderator'], ['adm-staff', 'Taco Staff'], ['adm-guardian', 'Guardian']]
   .forEach(([n, label]) => X('title', n, 'secret', { n: label, p: 0, adm: 1, x: 'Admins only' }));
 
+// Battle Pass and Christmas event rewards (not for sale)
+for (const it of require('./seasons').items) { extra.push(it); items.push(it); }
+
 const prices = { crate: 6, giftMax: 20, chipsPerGoon: 100 };
 module.exports = { items, boards, prices, extra };

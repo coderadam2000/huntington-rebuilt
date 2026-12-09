@@ -64,7 +64,7 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n
   await send(b, { type: 'gpBoost', n: 2 }); g = last(b, 'gp'); ok('boost: 2 tacos = 10 points', g.delta === 10 && wb.goons === 15, { g, w: wb.goons });
   await send(b, { type: 'gpBoost', n: 19 }); ok('weekly boost cap', /more tacos/.test(last(b, 'gp').err || ''));
   await send(b, { type: 'lbBatch', items: [{ b: 'hub:gp', s: 99999 }] }); ok('players cannot write hub:gp', srv.lbGetValue(B.user_id, 'hub:gp') === g.r);
-  ok('welcome feats', ['votes', 'week', 'gp', 'calIcs'].every((f) => cfg.feats.includes(f)) && !cfg.feats.includes('pass'), cfg.feats);
+  ok('welcome feats', ['votes', 'week', 'gp', 'calIcs', 'pass', 'xmas'].every((f) => cfg.feats.includes(f)), cfg.feats);
   // effects: #effects room, and the owner's blacklist for each admin
   A.perms = ['moderate', 'effects'];
   const fxLog = []; const sp = srv.serverPost; srv.serverPost = (id, t) => { fxLog.push(id); sp(id, t); };
