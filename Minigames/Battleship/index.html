@@ -152,7 +152,7 @@ function mgHumans() {
 function mgRosterNow() { const h = mgHumans().slice(0, MG.cfg.max); return h.concat(mgBotsFor(h.length, MG.bots)).map((r, i) => Object.assign(r, { col: mgCol(i) })); }
 function mgSolo() {
     MG.solo = true; MG.host = true; MG.me = 0; MG.name = mgMyName();
-    const bots = Math.max(MG.cfg.min - 1, MG.bots || 1);
+    const bots = Math.max(MG.cfg.min - 1, MG.cfg.min <= 1 ? MG.bots : MG.bots || 1);   // a game that can be played alone (min 1) may pick 0 bots
     MG.roster = [{ id: 0, name: MG.name }].concat(mgBotsFor(1, bots)).map((r, i) => Object.assign(r, { col: mgCol(i) }));
     mgBegin({ roster: MG.roster, seed: (Math.random() * 1e9) | 0 });
 }

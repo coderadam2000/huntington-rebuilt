@@ -1,0 +1,16 @@
+#sd { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 26px; padding: 16px; flex-wrap: wrap; }
+#sd-board { display: grid; grid-template-columns: repeat(9, 1fr); width: min(560px, 92vw, 78vh); aspect-ratio: 1; background: #0f172a; border: 3px solid #94a3b8; border-radius: 10px; overflow: hidden; user-select: none; }
+.sc { position: relative; display: grid; place-items: center; font: 700 clamp(18px, 3.6vmin, 32px) system-ui; color: #e2e8f0; border-right: 1px solid #334155; border-bottom: 1px solid #334155; cursor: pointer; }
+.sc:nth-child(9n) { border-right: 0; } .sc.c3, .sc.c6 { border-left: 2px solid #94a3b8; } .sc.r3, .sc.r6 { border-top: 2px solid #94a3b8; }
+.sc.giv { color: #94a3b8; } .sc.usr { color: #7dd3fc; } .sc.bad { color: #f87171; background: rgba(239,68,68,.15); }
+.sc.peer { background: rgba(148,163,184,.08); } .sc.same { background: rgba(56,189,248,.18); } .sc.sel { background: rgba(56,189,248,.38); }
+.sc .nt { position: absolute; inset: 2px; display: grid; grid-template-columns: repeat(3, 1fr); font: 600 clamp(8px, 1.3vmin, 12px) system-ui; color: #94a3b8; }
+.sc .nt i { display: grid; place-items: center; font-style: normal; }
+#sd-side { display: flex; flex-direction: column; gap: 12px; width: min(300px, 92vw); }
+#sd-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } #sd-pad button, .sd-tool { font: 800 22px system-ui; padding: 10px 0; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; cursor: pointer; }
+#sd-pad button:hover, .sd-tool:hover { border-color: var(--mg); } #sd-pad button.done { opacity: .3; }
+.sd-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .sd-tool { font-size: 14px; } .sd-tool.on { background: var(--mg); color: #111; }
+#sd-msg { font: 900 22px system-ui; color: var(--mg); min-height: 28px; text-align: center; } #sd-info { font: 600 13px system-ui; color: #94a3b8; text-align: center; }
+#sd-race { display: flex; flex-direction: column; gap: 5px; } .sd-lane { display: grid; grid-template-columns: 96px 1fr 40px; gap: 6px; align-items: center; font: 700 12px system-ui; }
+.sd-lane span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sd-bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; } .sd-bar i { display: block; height: 100%; }
+#sd-diff { display: flex; gap: 6px; justify-content: center; margin-top: 8px; } #sd-diff button { padding: 6px 12px; border-radius: 8px; border: 1px solid #475569; background: transparent; color: #e2e8f0; font: 700 13px system-ui; cursor: pointer; } #sd-diff button.on { background: var(--mg); color: #111; border-color: var(--mg); }
