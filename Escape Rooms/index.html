@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f17; fon
 .hub h1 { margin: 0 0 4px; text-align: center; font-size: clamp(32px, 5vw, 54px); letter-spacing: .08em; color: #fbbf24; text-shadow: 0 3px 0 #78350f; }
 .hub .sub { text-align: center; color: #9ca3af; margin-bottom: 18px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; max-width: 1180px; margin: 0 auto; }
-.rc { background: #111827; border: 2px solid #374151; border-radius: 14px; padding: 12px; cursor: pointer; transition: transform .1s, border-color .1s; }
+.rc { font: inherit; color: inherit; text-align: left; background: #111827; border: 2px solid #374151; border-radius: 14px; padding: 12px; cursor: pointer; transition: transform .1s, border-color .1s; }
 .rc:hover { transform: translateY(-2px); border-color: #fbbf24; }
 .rc .ic { font-size: 38px; } .rc b { display: block; font-size: 16px; margin: 4px 0; color: #f9fafb; } .rc small { color: #9ca3af; font-size: 12px; line-height: 1.35; display: block; }
 .rc .st { margin-top: 6px; font-size: 13px; color: #fbbf24; } .rc.lock { opacity: .4; cursor: default; } .rc.done { border-color: #16a34a; } .rc.cur { border-color: #60a5fa; }
@@ -649,7 +649,7 @@ function drawHub() {
     const n = Object.keys(SV.done).length;
     UI.innerHTML = `<div class="hub"><h1>ESCAPE ROOMS</h1><div class="sub">20 rooms, 20 stories. ${n} escaped. Medium difficulty. Your progress is saved if you leave; hints cost a star.</div><div class="grid">` +
         ROOMS.map((r, i) => { const d = SV.done[r.id], u = unlocked(i), cur = SV.cur && SV.cur.id === r.id;
-            return `<div class="rc ${d ? 'done' : ''} ${u ? '' : 'lock'} ${cur ? 'cur' : ''}" ${u ? `data-r="${r.id}"` : ''}><div class="ic">${u ? r.e : '🔒'}</div><b>${i + 1}. ${u ? esc(r.n) : 'Locked'}</b><small>${u ? esc(r.tag) : 'Escape the room before it to open this one.'}</small><div class="st">${d ? '⭐'.repeat(stars(d.h)) + ' best ' + fmt(d.t) : cur ? '▶ In progress ' + fmt(SV.cur.t) : ''}</div></div>`; }).join('') + '</div></div>';
+            return `<button class="rc ${d ? 'done' : ''} ${u ? '' : 'lock'} ${cur ? 'cur' : ''}" ${u ? `data-r="${r.id}"` : 'disabled'}><div class="ic">${u ? r.e : '🔒'}</div><b>${i + 1}. ${u ? esc(r.n) : 'Locked'}</b><small>${u ? esc(r.tag) : 'Escape the room before it to open this one.'}</small><div class="st">${d ? '⭐'.repeat(stars(d.h)) + ' best ' + fmt(d.t) : cur ? '▶ In progress ' + fmt(SV.cur.t) : ''}</div></button>`; }).join('') + '</div></div>';
 }
 UI.addEventListener('click', e => {
     const t = e.target;

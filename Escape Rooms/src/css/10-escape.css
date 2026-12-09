@@ -4,7 +4,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f17; fon
 .hub h1 { margin: 0 0 4px; text-align: center; font-size: clamp(32px, 5vw, 54px); letter-spacing: .08em; color: #fbbf24; text-shadow: 0 3px 0 #78350f; }
 .hub .sub { text-align: center; color: #9ca3af; margin-bottom: 18px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; max-width: 1180px; margin: 0 auto; }
-.rc { background: #111827; border: 2px solid #374151; border-radius: 14px; padding: 12px; cursor: pointer; transition: transform .1s, border-color .1s; }
+.rc { font: inherit; color: inherit; text-align: left; background: #111827; border: 2px solid #374151; border-radius: 14px; padding: 12px; cursor: pointer; transition: transform .1s, border-color .1s; }
 .rc:hover { transform: translateY(-2px); border-color: #fbbf24; }
 .rc .ic { font-size: 38px; } .rc b { display: block; font-size: 16px; margin: 4px 0; color: #f9fafb; } .rc small { color: #9ca3af; font-size: 12px; line-height: 1.35; display: block; }
 .rc .st { margin-top: 6px; font-size: 13px; color: #fbbf24; } .rc.lock { opacity: .4; cursor: default; } .rc.done { border-color: #16a34a; } .rc.cur { border-color: #60a5fa; }

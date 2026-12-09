@@ -159,7 +159,7 @@ function drawHub() {
     const n = Object.keys(SV.done).length;
     UI.innerHTML = `<div class="hub"><h1>ESCAPE ROOMS</h1><div class="sub">20 rooms, 20 stories. ${n} escaped. Medium difficulty. Your progress is saved if you leave; hints cost a star.</div><div class="grid">` +
         ROOMS.map((r, i) => { const d = SV.done[r.id], u = unlocked(i), cur = SV.cur && SV.cur.id === r.id;
-            return `<div class="rc ${d ? 'done' : ''} ${u ? '' : 'lock'} ${cur ? 'cur' : ''}" ${u ? `data-r="${r.id}"` : ''}><div class="ic">${u ? r.e : '🔒'}</div><b>${i + 1}. ${u ? esc(r.n) : 'Locked'}</b><small>${u ? esc(r.tag) : 'Escape the room before it to open this one.'}</small><div class="st">${d ? '⭐'.repeat(stars(d.h)) + ' best ' + fmt(d.t) : cur ? '▶ In progress ' + fmt(SV.cur.t) : ''}</div></div>`; }).join('') + '</div></div>';
+            return `<button class="rc ${d ? 'done' : ''} ${u ? '' : 'lock'} ${cur ? 'cur' : ''}" ${u ? `data-r="${r.id}"` : 'disabled'}><div class="ic">${u ? r.e : '🔒'}</div><b>${i + 1}. ${u ? esc(r.n) : 'Locked'}</b><small>${u ? esc(r.tag) : 'Escape the room before it to open this one.'}</small><div class="st">${d ? '⭐'.repeat(stars(d.h)) + ' best ' + fmt(d.t) : cur ? '▶ In progress ' + fmt(SV.cur.t) : ''}</div></button>`; }).join('') + '</div></div>';
 }
 UI.addEventListener('click', e => {
     const t = e.target;
