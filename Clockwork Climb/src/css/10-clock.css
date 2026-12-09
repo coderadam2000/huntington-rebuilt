@@ -1,0 +1,38 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #120c06; font-family: Georgia, 'Times New Roman', serif; color: #f6e7c8; user-select: none; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+.hidden { display: none !important; }
+.panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: auto; background: radial-gradient(ellipse at center, rgba(20,12,4,.55), rgba(8,5,2,.88)); }
+.panel h1 { margin: 0; font-size: clamp(40px, 7vw, 76px); letter-spacing: .06em; color: #ffd98a; text-shadow: 0 3px 0 #6b3f12, 0 0 30px rgba(255,190,90,.35); }
+.panel h2 { margin: 0; font-size: 28px; color: #ffd98a; letter-spacing: .05em; }
+.panel .tag { font-style: italic; color: #d9c29a; margin-top: -6px; }
+.btn { font: 700 18px Georgia, serif; color: #2a1806; background: linear-gradient(#ffe2a0, #d9a346); border: 2px solid #7a4a14; border-radius: 12px; padding: 10px 26px; cursor: pointer; box-shadow: 0 4px 0 #6b3f12; min-width: 200px; }
+.btn:hover { filter: brightness(1.08); } .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #6b3f12; }
+.btn.small { min-width: 0; font-size: 14px; padding: 6px 14px; }
+.btn:disabled { filter: grayscale(1) brightness(.7); cursor: default; }
+.worlds { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; padding: 4px 10px; }
+.wrow { display: grid; grid-template-columns: 190px repeat(6, 92px); gap: 8px; align-items: center; }
+.wrow .wn { font-weight: 700; color: #ffd98a; } .wrow .wn small { display: block; color: #bfa77c; font-weight: 400; font-size: 12px; }
+.lv { border: 2px solid #7a4a14; border-radius: 10px; background: rgba(60,36,12,.85); color: #f6e7c8; padding: 6px 4px; font: 700 15px Georgia, serif; cursor: pointer; text-align: center; }
+.lv small { display: block; font-size: 11px; font-weight: 400; color: #e2c895; } .lv.done { background: rgba(110,74,20,.9); border-color: #ffd98a; }
+.lv.lock { opacity: .35; cursor: default; }
+.story { max-width: 640px; font-size: 22px; line-height: 1.5; text-align: center; padding: 0 24px; text-shadow: 0 2px 4px #000; }
+.story .hint { font-size: 14px; color: #bfa77c; margin-top: 18px; }
+.journal { max-width: 720px; max-height: 64vh; overflow-y: auto; display: grid; gap: 8px; padding: 6px 12px; }
+.pg { background: #f3e6c8; color: #3a2610; border-radius: 6px; padding: 8px 12px; font-style: italic; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.pg b { font-style: normal; color: #7a4a14; margin-right: 6px; } .pg.miss { background: rgba(243,230,200,.12); color: #8a7656; }
+#hud { position: absolute; left: 12px; top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { background: rgba(30,18,6,.78); border: 1px solid rgba(255,217,138,.4); border-radius: 999px; padding: 5px 14px; font-size: 15px; font-weight: 700; }
+.pill b { color: #ffd98a; }
+#abil { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; }
+#abil span { background: rgba(30,18,6,.78); border: 1px solid rgba(255,217,138,.4); border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+#abil span.off { opacity: .35; }
+#pauseB { position: absolute; right: 12px; top: 10px; pointer-events: auto; }
+#toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: 26px; font-weight: 700; color: #ffd98a; text-shadow: 0 2px 6px #000; transition: opacity .4s; text-align: center; max-width: 80vw; }
+#note { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); max-width: min(620px, 86vw); background: #f3e6c8; color: #3a2610; font-style: italic; border-radius: 8px; padding: 10px 16px; box-shadow: 0 4px 0 rgba(0,0,0,.4); font-size: 17px; transition: opacity .4s; }
+.res { display: grid; grid-template-columns: auto auto; gap: 4px 22px; font-size: 19px; }
+.res b { color: #ffd98a; text-align: right; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#touch { position: absolute; inset: auto 0 0 0; height: 140px; pointer-events: none; }
+#touch div { position: absolute; bottom: 18px; width: 74px; height: 74px; border-radius: 50%; background: rgba(255,217,138,.22); border: 2px solid rgba(255,217,138,.55); pointer-events: auto; display: grid; place-items: center; font: 700 22px Georgia, serif; color: #ffd98a; touch-action: none; }
+@media (max-width: 860px) { .wrow { grid-template-columns: 120px repeat(6, 1fr); } .lv { font-size: 13px; } }
