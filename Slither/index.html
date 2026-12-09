@@ -30,6 +30,215 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f17; fon
 <canvas id="cv"></canvas>
 <div id="ui"></div>
 <script type="module">
+// ---- 05-online.js ----
+// ==========================================
+// SLITHER 1.1 ONLINE: every human player joins the same arena (HGNet, the launcher's multiplayer).
+//   Everyone tries the one public room code. If nobody is serving it, that player becomes the host; when the host
+//   leaves, the next player to notice takes over (the snakes keep going: each player runs their own snake).
+//   Each player runs their own snake and reports it to the host 10 times a second; the host runs the bots and sends one
+//   snapshot of every snake to everyone. A snake dies when its owner says so ('d'), with the points its orbs go on.
+//   The orbs on the floor are the same for everyone: a fixed field (cells seeded by position) plus death orbs with ids.
+//   Eating one is told to the host, which tells everyone; an eaten floor orb grows back after a while.
+// (Defined before 10-slither.js: only functions here touch the game, and they are called once it has loaded.)
+// ==========================================
+const ON = (function () {
+    let CODE = '738465';                     // the public arena's room code (fixed: everyone meets there)
+    try { const t = localStorage.getItem('hgq:slitherRoom'); if (/^\d{6}$/.test(t || '')) CODE = t; } catch (e) {}   // tests use their own room
+    const CELL_O = 400, PER_CELL = 7, REGROW = 25000, SNAP_MS = 100, STALE = 3000, MAXP = 40;
+    const st = { net: null, host: false, guest: false, myId: 0, state: 'off', name: '', snaps: new Map(), eatQ: [], eatOut: [], regrow: [], deathN: 0,
+        stop: null, lastSnap: 0, lastSend: 0, field: false, tries: 0, lastEatSend: 0 };
+    const live = () => st.host || st.guest;
+    function getHG() {
+        try { if (window.HGNet) return window.HGNet; } catch (e) {}
+        try { if (window.parent && window.parent.HGNet) return window.parent.HGNet; } catch (e) {}
+        return null;
+    }
+    function loadHG() {
+        const have = getHG(); if (have) return Promise.resolve(have);
+        return new Promise(res => {
+            const s = document.createElement('script'); s.src = '../gv/vendor/hgnet.js';
+            s.onload = () => res(getHG()); s.onerror = () => res(null); document.head.appendChild(s);
+            setTimeout(() => res(getHG()), 6000);
+        });
+    }
+    function setState(x) { st.state = x; const e = document.getElementById('sl-net'); if (e) e.innerHTML = statusText(); const b = document.getElementById('sl-play'); if (b && !W.on) b.textContent = label(); }
+    function humans() { return W.snakes.filter(s => !s.dead && !s.bot).length; }
+    function statusText() {
+        if (st.state === 'off') return 'Offline: you play against bots.';
+        if (st.state === 'connecting') return '🌐 Finding the online arena...';
+        const n = Math.max(1, humans() + (W.on ? 0 : 1));
+        return '🌐 Online arena · <b>' + n + '</b> player' + (n === 1 ? '' : 's') + ' here' + (st.host ? ' (you keep the bots running)' : '');
+    }
+    const label = () => live() ? 'Play online' : st.state === 'connecting' ? 'Play (connecting...)' : 'Play';
+    // ---- the orb field: the same for everyone ----
+    function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function makeField() {
+        W.orbs = W.orbs.filter(o => o.id && o.id[0] === 'd');
+        const n = Math.ceil(R / CELL_O);
+        for (let cx = -n; cx < n; cx++) for (let cy = -n; cy < n; cy++) {
+            const r = seeded(cx * 7919 + cy * 104729 + 1);
+            for (let i = 0; i < PER_CELL; i++) {
+                const x = (cx + r()) * CELL_O, y = (cy + r()) * CELL_O, v = 1 + r() * 1.4, hue = Math.floor(r() * 360);
+                if (x * x + y * y > (R - 40) * (R - 40)) continue;
+                addOrb(x, y, v, `hsl(${hue},90%,62%)`, 'a' + cx + ',' + cy + ',' + i);
+            }
+        }
+        st.field = true;
+    }
+    // an orb was eaten here (by my snake, or by one of my bots if I am the host)
+    function ate(o) {
+        st.eatOut.push(o.id);
+        if (o.id[0] === 'a') st.regrow.push({ o, at: Date.now() + REGROW });
+    }
+    // someone else ate these
+    function gone(ids) {
+        const set = new Set(ids);
+        for (const o of W.orbs) if (!o.eaten && set.has(o.id)) { o.eaten = 1; if (o.id[0] === 'a') st.regrow.push({ o, at: Date.now() + REGROW }); }
+    }
+    function orbTick() {
+        const now = Date.now();
+        if (st.regrow.length && st.regrow[0].at <= now) {
+            const back = st.regrow.filter(r => r.at <= now); st.regrow = st.regrow.filter(r => r.at > now);
+            for (const r of back) { r.o.eaten = 0; if (!W.orbs.includes(r.o)) W.orbs.push(r.o); }
+        }
+        // death orbs fade after a minute so the floor does not fill up
+        if (W.orbs.length > 2600) { const cut = now - 60000; W.orbs = W.orbs.filter(o => !(o.id && o.id[0] === 'd' && o.at < cut)); }
+        flushEats();
+    }
+    function flushEats() {
+        const now = Date.now(); if (!st.eatOut.length || now - st.lastEatSend < 150 || !st.net) return;
+        st.lastEatSend = now;
+        const ids = st.eatOut.splice(0, 300);
+        if (st.host) st.net.send('all', { t: 'e', ids }); else st.net.send('host', { t: 'e', ids });
+    }
+    // ---- deaths ----
+    function died(s, by) {
+        if (!st.net) return;
+        const n = Math.min(s.pts.length, 80), each = Math.max(1, s.mass * .8 / n), p = [];
+        for (let i = 0; i < n; i++) { const q = s.pts[Math.floor(i * s.pts.length / n)]; p.push(Math.round(q.x + rnd(-8, 8)), Math.round(q.y + rnd(-8, 8))); }
+        const m = { t: 'd', id: s.nid, by: by ? by.nid || '' : '', bn: by ? by.name : '', k: s.skin, v: Math.round(each * 10) / 10, p, n: ++st.deathN };
+        dropOrbs(m);
+        st.net.send('all', m);
+    }
+    function dropOrbs(m) {
+        const cols = SKINS[m.k] ? SKINS[m.k].c : ['#fff'], now = Date.now();
+        for (let i = 0; i < m.p.length; i += 2) { const o = addOrb(m.p[i], m.p[i + 1], m.v, cols[(i / 2) % cols.length], 'd' + m.id + '.' + m.n + '.' + i); o.at = now; }
+    }
+    function onDie(m) {
+        const s = W.snakes.find(x => x.nid === m.id && x.remote);
+        dropOrbs(m);
+        if (s) { s.dead = true; W.snakes = W.snakes.filter(x => x !== s); }
+        const by = m.by && W.snakes.find(x => x.nid === m.by && !x.remote);   // my snake or my bot got the kill
+        if (by) { by.kills++; if (by === W.me) { W.kills++; SV.kills++; save(); tone(880, .18, 'triangle', 1320); } }
+    }
+    // ---- other snakes: drawn from their owner's reports ----
+    function myNid() { return 'p' + st.myId + '.' + st.name.length + Math.floor(Math.random() * 1e6); }
+    function snakeOf(e) {
+        let s = W.snakes.find(x => x.nid === e[0]);
+        if (s && !s.remote) return null;            // that is mine
+        if (!s) { s = mkSnake(e[7] || '...', e[1], e[2], e[6] || 0, e[0][0] === 'b'); s.nid = e[0]; s.remote = true; s.pts = [{ x: e[1], y: e[2] }]; W.snakes.push(s); }
+        return s;
+    }
+    function applySnap(list) {
+        const now = performance.now();
+        for (const e of list) {
+            const s = snakeOf(e); if (!s) continue;
+            s.sx = e[1]; s.sy = e[2]; s.a = s.ta = e[3] / 100; s.mass = e[4] / 10; s.boost = !!e[5]; s.skin = e[6] || 0; if (e[7]) s.name = e[7]; s.seen = now; s.sAt = now;
+        }
+        W.snakes = W.snakes.filter(s => !s.remote || now - (s.seen || 0) < STALE);
+    }
+    // a remote snake: slide toward where its owner says it is, a little ahead in time, and let the body follow
+    function remoteStep(s, dt) {
+        const h = s.pts[0], v = s.boost ? BOOST_V : BASE_V, ahead = Math.min(.25, (performance.now() - (s.sAt || 0)) / 1000);
+        const tx = s.sx + Math.cos(s.a) * v * ahead, ty = s.sy + Math.sin(s.a) * v * ahead;
+        const k = Math.min(1, dt * 10), nx = h.x + (tx - h.x) * k, ny = h.y + (ty - h.y) * k;
+        if (Math.hypot(tx - h.x, ty - h.y) > 600) { s.pts = [{ x: tx, y: ty }]; return; }   // too far behind: jump
+        follow(s, nx, ny);
+    }
+    const ent = (s) => [s.nid, Math.round(s.pts[0].x), Math.round(s.pts[0].y), Math.round(s.a * 100), Math.round(s.mass * 10), s.boost && s.mass > 12 ? 1 : 0, s.skin, s.name];
+    // the host's snapshot: my snake, my bots, and every player's last report
+    function hostSnap() {
+        const list = [];
+        for (const s of W.snakes) {
+            if (s.dead) continue;
+            if (!s.remote) list.push(ent(s));
+            else if (s.sx !== undefined) list.push([s.nid, Math.round(s.sx), Math.round(s.sy), Math.round(s.a * 100), Math.round(s.mass * 10), s.boost ? 1 : 0, s.skin, s.name]);
+        }
+        st.net.send('all', { t: 's', l: list }, { fast: true });
+    }
+    // ---- connecting: join the public room, or open it ----
+    function connect() {
+        if (st.state === 'connecting') return;
+        setState('connecting');
+        loadHG().then(HG => {
+            if (!HG) return setState('off');
+            const net = HG.create({ game: 'slither' }); st.net = net; wire(net);
+            net.join(CODE, { name: st.name || SV.name || 'Player' }).then(() => {
+                st.guest = true; st.myId = net.id; afterLink();
+            }, (e) => {
+                if (st.net !== net) return;
+                try { net.close(); } catch (x) {}
+                st.net = null;
+                if (e && e.code === 'not-found') return hostIt(HG);
+                if (e && e.code === 'full') { setState('off'); return; }
+                retry();
+            });
+        });
+    }
+    function hostIt(HG) {
+        const net = HG.create({ game: 'slither' }); st.net = net; wire(net);
+        net.host({ name: st.name || SV.name || 'Host', maxPlayers: MAXP, code: CODE, accept: () => true }).then((r) => {
+            if (r.code !== CODE) { try { net.close(); } catch (x) {} st.net = null; return retry(); }   // someone else opened it first: join them
+            st.host = true; st.myId = 0; afterLink();
+            st.stop = HG.every(33, (ms) => { step(Math.min(.05, ms / 1000)); if (Date.now() - st.lastSnap >= SNAP_MS) { st.lastSnap = Date.now(); hostSnap(); } });
+        }, () => { if (st.net === net) st.net = null; retry(); });
+    }
+    function retry() { st.host = st.guest = false; setState('connecting'); st.state = 'wait'; if (++st.tries > 6) return setState('off'); setTimeout(() => { st.state = 'off'; connect(); }, 800 + Math.random() * 2500); }
+    function afterLink() {
+        st.tries = 0;
+        // bots from the offline demo go; the shared floor comes in
+        W.snakes = W.snakes.filter(s => s === W.me || s.remote || (st.host && s.bot));
+        if (!st.field) makeField();
+        if (W.me) W.me.nid = W.me.nid || myNid();
+        setState('on');
+    }
+    function lost() {
+        if (st.stop) { try { st.stop(); } catch (e) {} st.stop = null; }
+        st.net = null; st.host = st.guest = false;
+        // the others vanish; my own snake keeps going while we find (or become) the new host
+        W.snakes = W.snakes.filter(s => !s.remote);
+        st.state = 'off'; setState('connecting'); st.state = 'off';
+        setTimeout(connect, 300 + Math.random() * 2200);
+    }
+    function wire(net) {
+        net.on('message', (peer, m) => {
+            if (!m || typeof m !== 'object' || st.net !== net) return;
+            if (m.t === 's' && st.guest) applySnap(m.l || []);
+            else if (m.t === 'p' && st.host && Array.isArray(m.e)) applySnap([m.e]);
+            else if (m.t === 'e' && Array.isArray(m.ids)) { gone(m.ids); if (st.host) { st.eatOut.push(...m.ids.slice(0, 300)); } }
+            else if (m.t === 'd' && m.id && Array.isArray(m.p)) onDie(m);
+        });
+        net.on('closed', () => { if (st.net === net) lost(); });
+        net.on('join', () => setState('on'));
+        net.on('leave', () => setTimeout(() => setState('on'), 50));
+    }
+    // a player's own snake, 10 times a second (the host puts its own in the snapshot)
+    setInterval(() => {
+        if (!st.guest || !st.net || !W.me || W.me.dead || !W.on) return;
+        st.net.send('host', { t: 'p', e: ent(W.me) }, { fast: true });
+        flushEats();
+    }, SNAP_MS);
+    setInterval(() => { if (live() && !W.on) setState('on'); }, 2000);
+    return {
+        live, ate, died, orbTick, remoteStep, label, statusText, myNid,
+        hostDrives: () => st.host && !!st.stop,
+        botsWanted: () => st.host ? Math.max(6, 16 - humans()) : 0,
+        wantName: (n) => { st.name = n; },
+        start: () => { st.name = SV.name || ''; if (getHG() || /^https?:/.test(location.protocol)) connect(); },
+        st
+    };
+})();
+
 // ---- 10-slither.js ----
 // ==========================================
 // SLITHER: a big round arena of glowing orbs and hungry snakes. Eat to grow; if your head touches another snake's
@@ -39,6 +248,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f17; fon
 //   The ring around the arena is deadly. Skins unlock as your best length grows.
 // World units: the arena is a circle of radius 3200 around (0,0).
 // Save (synced, prefix taco): taco.slither.v1 = { best, kills, games, skin, name, topRank }
+// 1.1: online, everyone in the same arena (20-online.js). Offline (no launcher) it is the bots-only game it was.
 // ==========================================
 const R = 3200, SEG = 9, BASE_V = 190, BOOST_V = 380;
 const cv = document.getElementById('cv'), g = cv.getContext('2d'), ui = document.getElementById('ui');
@@ -54,22 +264,24 @@ const BOT_NAMES = ['Noodle', 'Sir Hiss', 'Zigzag', 'Pretzel', 'Spaghetti', 'Mamb
     'Python 3', 'Kaa-boom', 'Shoelace', 'Hose', 'Cable', 'Rope-a-dope', 'Viper', 'Coily', 'Long Boi', 'Garter', 'Squiggle', 'Lasso'];
 const rnd = (a, b) => a + Math.random() * (b - a);
 // ---- the world ----
-const W = { snakes: [], orbs: [], t: 0, me: null, on: false, cam: { x: 0, y: 0, z: 1 }, steer: { x: 1, y: 0 }, boost: false, keys: {}, killer: '', rank: 0, kills: 0 };
+const W = { snakes: [], orbs: [], t: 0, me: null, on: false, botSeq: 0, cam: { x: 0, y: 0, z: 1 }, steer: { x: 1, y: 0 }, boost: false, keys: {}, killer: '', rank: 0, kills: 0 };
 window.__slither = W;
 function mkSnake(name, x, y, skin, bot) {
     const a = rnd(0, Math.PI * 2), pts = []; for (let i = 0; i < 18; i++) pts.push({ x: x - Math.cos(a) * i * SEG, y: y - Math.sin(a) * i * SEG });
-    return { name, pts, a, ta: a, mass: 20, skin, bot, dead: false, boost: false, mode: 'feed', target: null, think: 0, kills: 0, id: Math.random() };
+    return { name, pts, a, ta: a, mass: 20, skin, bot, dead: false, boost: false, mode: 'feed', target: null, think: 0, kills: 0, id: Math.random(), nid: bot ? 'b' + (++W.botSeq) : '' };
 }
 const lenOf = s => Math.floor(10 + s.mass * .9);           // the number of body points
 const widthOf = s => 9 + Math.sqrt(s.mass) * 1.1;          // body radius
-function addOrb(x, y, v, c) { W.orbs.push({ x, y, v: v || rnd(1, 2.4), c: c || `hsl(${rnd(0, 360)},90%,62%)`, r: 0, ph: rnd(0, 6) }); }
+function addOrb(x, y, v, c, id) { const o = { x, y, v: v || rnd(1, 2.4), c: c || `hsl(${rnd(0, 360)},90%,62%)`, r: 0, ph: rnd(0, 6), id }; W.orbs.push(o); return o; }
 function spawnBot() {
     let x, y; for (let k = 0; k < 20; k++) { const a = rnd(0, 6.28), d = rnd(300, R - 300); x = Math.cos(a) * d; y = Math.sin(a) * d; if (!W.me || Math.hypot(x - W.me.pts[0].x, y - W.me.pts[0].y) > 700) break; }
     const s = mkSnake(BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)], x, y, Math.floor(Math.random() * SKINS.length), true);
     s.mass = rnd(10, Math.random() < .2 ? 600 : 160); s.aggr = Math.random(); W.snakes.push(s);
 }
 function newGame() {
-    W.snakes = []; W.orbs = []; W.t = 0; W.kills = 0; W.killer = '';
+    W.kills = 0; W.killer = ''; W.rank = 0;
+    if (ON.live()) { W.snakes = W.snakes.filter(s => s !== W.me); W.me = mkSnake(SV.name || 'You', rnd(-R * .6, R * .6), rnd(-R * .6, R * .6), SV.skin, false); W.me.nid = ON.myNid(); W.snakes.push(W.me); W.on = true; SV.games++; save(); hud(); return; }
+    W.snakes = []; W.orbs = []; W.t = 0;
     for (let i = 0; i < 1400; i++) { const a = rnd(0, 6.28), d = Math.sqrt(Math.random()) * (R - 40); addOrb(Math.cos(a) * d, Math.sin(a) * d); }
     W.me = mkSnake(SV.name || 'You', rnd(-300, 300), rnd(-300, 300), SV.skin, false); W.snakes.push(W.me);
     for (let i = 0; i < 22; i++) spawnBot();
@@ -116,6 +328,7 @@ function step(dt) {
     buildGrid();
     for (const s of W.snakes) {
         if (s.dead) continue;
+        if (s.remote) { ON.remoteStep(s, dt); continue; }
         if (s.bot) botThink(s, dt);
         else if (!s.dead) { const k = W.keys; if (k.ArrowLeft || k.KeyA) s.ta = s.a - 2; else if (k.ArrowRight || k.KeyD) s.ta = s.a + 2; else s.ta = Math.atan2(W.steer.y, W.steer.x); s.boost = W.boost || k.Space || k.ArrowUp || k.KeyW; }
         // turn toward the wanted angle; bigger snakes turn slower
@@ -124,31 +337,39 @@ function step(dt) {
         const boosting = s.boost && s.mass > 12, v = boosting ? BOOST_V : BASE_V;
         if (boosting) { s.mass -= dt * (2 + s.mass * .012); if (Math.random() < dt * 8) { const t = s.pts[s.pts.length - 1]; addOrb(t.x, t.y, .9, SKINS[s.skin].c[0]); } }
         const h = s.pts[0], nx = h.x + Math.cos(s.a) * v * dt, ny = h.y + Math.sin(s.a) * v * dt;
-        s.pts.unshift({ x: nx, y: ny });
-        // the body follows: keep points SEG apart, as many as the mass allows
-        const want = lenOf(s); let acc = 0, out = [s.pts[0]];
-        for (let i = 1; i < s.pts.length && out.length < want; i++) { const a = out[out.length - 1], b = s.pts[i], dd = Math.hypot(b.x - a.x, b.y - a.y); if (dd >= SEG) { const k = SEG / dd; out.push({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }); i--; if (out.length > 4000) break; } }
-        while (out.length < want && out.length < s.pts.length) out.push(s.pts[out.length]);
-        s.pts = out;
+        follow(s, nx, ny);
         // eat
         const w = widthOf(s), rr = (w + 18) * (w + 18);
-        for (const o of W.orbs) if (!o.eaten) { const dx = o.x - nx, dy = o.y - ny; if (dx * dx + dy * dy < rr) { o.eaten = 1; s.mass += o.v; } }
+        for (const o of W.orbs) if (!o.eaten) { const dx = o.x - nx, dy = o.y - ny; if (dx * dx + dy * dy < rr) { o.eaten = 1; s.mass += o.v; if (o.id) ON.ate(o); } }
         // crash: the wall, or someone else's body
         if (nx * nx + ny * ny > R * R) { kill(s, null); continue; }
         const hit = bodyHit(nx, ny, w * .7, s); if (hit) kill(s, hit);
     }
     W.orbs = W.orbs.filter(o => !o.eaten);
     if (W.orbs.length > 4000) W.orbs.splice(0, W.orbs.length - 4000);      // the oldest go first (deaths keep adding)
-    while (W.orbs.length < 1300) { const a = rnd(0, 6.28), d = Math.sqrt(Math.random()) * (R - 40); addOrb(Math.cos(a) * d, Math.sin(a) * d); }
+    if (ON.live()) ON.orbTick(); else while (W.orbs.length < 1300) { const a = rnd(0, 6.28), d = Math.sqrt(Math.random()) * (R - 40); addOrb(Math.cos(a) * d, Math.sin(a) * d); }
     W.snakes = W.snakes.filter(s => !s.dead || s === W.me);
-    while (W.snakes.filter(s => s.bot).length < 22) spawnBot();
+    const nb = ON.live() ? ON.botsWanted() : 22;
+    while (W.snakes.filter(s => s.bot && !s.remote).length < nb) spawnBot();
+    if (ON.live()) { const mine = W.snakes.filter(s => s.bot && !s.remote); for (let i = nb; i < mine.length; i++) mine[i].dead = true; W.snakes = W.snakes.filter(s => !s.dead || s === W.me); }
     if (W.me && !W.me.dead) { const h = W.me.pts[0]; W.cam.x += (h.x - W.cam.x) * Math.min(1, dt * 8); W.cam.y += (h.y - W.cam.y) * Math.min(1, dt * 8); const z = 1 / (1 + Math.sqrt(W.me.mass) * .018); W.cam.z += (z - W.cam.z) * dt * 2; }
 }
-function kill(s, by) {
-    if (s.dead) return; s.dead = true;
+// the body follows the head: keep points SEG apart, as many as the mass allows
+function follow(s, nx, ny) {
+    s.pts.unshift({ x: nx, y: ny });
+    const want = lenOf(s); let out = [s.pts[0]];
+    for (let i = 1; i < s.pts.length && out.length < want; i++) { const a = out[out.length - 1], b = s.pts[i], dd = Math.hypot(b.x - a.x, b.y - a.y); if (dd >= SEG) { const k = SEG / dd; out.push({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }); i--; if (out.length > 4000) break; } }
+    while (out.length < want && out.length < s.pts.length) out.push(s.pts[out.length]);
+    s.pts = out;
+}
+function kill(s, by, fromNet) {
+    if (s.dead) return;
+    if (s.remote && !fromNet) return;          // another player's snake (or the host's bot) dies when its owner says so
+    s.dead = true;
+    if (!fromNet && ON.live()) ON.died(s, by);
     // burst into orbs worth most of the mass, along the body
     const n = Math.min(s.pts.length, 200), each = s.mass * .8 / n;
-    for (let i = 0; i < n; i++) { const p = s.pts[Math.floor(i * s.pts.length / n)]; addOrb(p.x + rnd(-8, 8), p.y + rnd(-8, 8), Math.max(1, each), SKINS[s.skin].c[i % SKINS[s.skin].c.length]); }
+    if (!ON.live()) for (let i = 0; i < n; i++) { const p = s.pts[Math.floor(i * s.pts.length / n)]; addOrb(p.x + rnd(-8, 8), p.y + rnd(-8, 8), Math.max(1, each), SKINS[s.skin].c[i % SKINS[s.skin].c.length]); }
     if (by) by.kills++;
     if (by === W.me) { W.kills++; SV.kills++; tone(880, .18, 'triangle', 1320); }
     if (s === W.me) {
@@ -211,15 +432,15 @@ function paintHud() {
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function skinsHtml() { return '<div class="sl-skins">' + SKINS.map((s, i) => `<div class="sl-skin ${SV.skin === i ? 'on' : ''} ${SV.best >= s.need ? '' : 'lock'}" data-i="${i}" title="${SV.best >= s.need ? 'Use this skin' : 'Reach a length of ' + s.need}" style="background:conic-gradient(${s.c.concat(s.c[0]).join(',')})"></div>`).join('') + '</div>'; }
 function showMenu() {
-    ui.innerHTML = `<div class="sl-panel"><h1>Slither</h1><div class="sl-small">Eat orbs. Grow long. Make them crash into you.</div>
+    ui.innerHTML = `<div class="sl-panel"><h1>Slither</h1><div class="sl-small">1.1 · Eat orbs. Grow long. Make them crash into you. Everyone online plays in the same arena!</div>
       <input id="sl-name" maxlength="16" placeholder="Your name" value="${esc(SV.name || mgName())}">${skinsHtml()}
-      <button class="sl-btn" id="sl-play">Play</button>
+      <button class="sl-btn" id="sl-play">${ON.label()}</button><div class="sl-small" id="sl-net">${ON.statusText()}</div>
       <div class="sl-small">Mouse to steer · hold the mouse button or SPACE to boost (it burns length)<br>Best length <b>${SV.best}</b> · total kills <b>${SV.kills}</b>${SV.topRank ? ' · best rank #' + SV.topRank : ''}</div></div>`;
     wireMenu();
 }
 function showOver() {
     const len = W.me ? Math.floor(W.me.mass * 10) : 0;
-    ui.innerHTML = `<div class="sl-panel"><h1 style="font-size:40px">Popped!</h1><p>Hit by <b>${esc(W.killer)}</b></p><p style="font-size:30px;margin:6px 0"><b>${len}</b> long</p><p class="sl-small">${W.kills} kill${W.kills === 1 ? '' : 's'} · best rank this game #${W.rank || '-'} · best ever ${SV.best}</p>${skinsHtml()}<button class="sl-btn" id="sl-play">Play again</button></div>`;
+    ui.innerHTML = `<div class="sl-panel"><h1 style="font-size:40px">Popped!</h1><p>Hit by <b>${esc(W.killer)}</b></p><p style="font-size:30px;margin:6px 0"><b>${len}</b> long</p><p class="sl-small">${W.kills} kill${W.kills === 1 ? '' : 's'} · best rank this game #${W.rank || '-'} · best ever ${SV.best}</p>${skinsHtml()}<button class="sl-btn" id="sl-play">Play again</button><div class="sl-small" id="sl-net">${ON.statusText()}</div></div>`;
     wireMenu();
 }
 function wireMenu() {
@@ -227,7 +448,7 @@ function wireMenu() {
     const n = $('#sl-name'); if (n) n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') play(); };
     $('#sl-play').onclick = play;
 }
-function play() { const n = $('#sl-name'); if (n) SV.name = n.value.trim().slice(0, 16) || 'You'; save(); newGame(); }
+function play() { const n = $('#sl-name'); if (n) SV.name = n.value.trim().slice(0, 16) || 'You'; save(); ON.wantName(SV.name); newGame(); }
 function mgName() { try { const L = window.parent && window.parent.HGGrapevine, me = L && L.me(); if (me) return me.name; } catch (e) {} return ''; }
 // ---- input ----
 cv.addEventListener('pointermove', e => { W.steer = { x: e.clientX - innerWidth / 2, y: e.clientY - innerHeight / 2 }; });
@@ -240,17 +461,17 @@ let last = performance.now(), hudT = 0;
 function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (W.me) step(dt);
+    if (ON.live() ? !ON.hostDrives() : W.me) step(dt);
     draw();
     if (W.on && (hudT -= dt) <= 0) { hudT = .3; paintHud(); }
 }
 // the menu sits over a game of bots
 W.me = null; (function demo() { W.snakes = []; W.orbs = []; for (let i = 0; i < 900; i++) { const a = rnd(0, 6.28), d = Math.sqrt(Math.random()) * (R - 40); addOrb(Math.cos(a) * d, Math.sin(a) * d); } for (let i = 0; i < 14; i++) spawnBot(); W.cam.z = .8; })();
-const demoStep = () => { if (W.me) return; step(1 / 60); };
+const demoStep = () => { if (W.me || ON.live()) return; step(1 / 60); };
 setInterval(demoStep, 1000 / 60);
-showMenu(); requestAnimationFrame(frame);
+showMenu(); requestAnimationFrame(frame); ON.start();
 // tests
-W.step = step; W.newGame = newGame; W.kill = kill; W.save = () => SV;
+W.step = step; W.newGame = newGame; W.kill = kill; W.save = () => SV; W.ON = ON;
 
 </script>
 </body>
