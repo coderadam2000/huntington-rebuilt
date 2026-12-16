@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+
+
+<!-- Ultimate Game Stash file--> 
+<!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
+
+
+<html lang="en">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/crossy-road/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>Crossy Road</title>
+
+  <!-- In the launcher's sandbox navigator.serviceWorker throws, which stops the SDK: hide it -->
+  <script>try { delete Navigator.prototype.serviceWorker; } catch (e) {}</script>
+  <!-- Load the YouTube Playables SDK as the first script -->
+  <!-- The SDK thinks a framed page is on YouTube and sets localStorage to null, so nothing was ever saved: put it back -->
+  <script>var hgKeep = { localStorage: window.localStorage, sessionStorage: window.sessionStorage, indexedDB: window.indexedDB };</script>
+  <script src="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ytgame.js" nonce="2KHli9LrFFijH2jCb5SkMw"></script>
+  <script>for (var k in hgKeep) try { Object.defineProperty(window, k, { value: hgKeep[k], configurable: true, writable: true }); } catch (e) {}
+  // The game keeps its progress (top score, coins, characters) in YouTube's cloud (ytgame.game.saveData/loadData); here
+  // there is no YouTube to answer, so it was all lost. Keep that "cloud" in localStorage instead (the launcher saves and syncs
+  // it), merging each save as the game sends only the fields that changed. Each field also goes where the game's own
+  // no-YouTube loader reads it (crossyStorage), in case the SDK ever says it is not on YouTube.
+  (function () { var g = window.ytgame && ytgame.game; if (!g) return; var K = 'hgYTCloud';
+    var rd = function () { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } };
+    g.saveData = function (s) {
+      try { var o = JSON.parse(s), all = rd(); for (var k in o) { if (o[k] === undefined) continue; all[k] = k === 'topScore' ? Math.max(+all[k] || 0, +o[k] || 0) : o[k]; if (k === 'topScore') o[k] = all[k];
+        var v = o[k] !== null && typeof o[k] === 'object' ? JSON.stringify(o[k]) : String(o[k]);
+        localStorage.setItem(k, v); if (window.crossyStorage && crossyStorage.data) crossyStorage.data[k] = v; }
+        localStorage.setItem(K, JSON.stringify(all)); } catch (e) {}
+      return Promise.resolve(); };
+    g.loadData = function () { var t = localStorage.getItem(K); return Promise.resolve(t && t !== '{}' ? t : ''); }; })();</script>
+
+  <!-- Load game's CSS file. -->
+  <link rel="stylesheet" href="style.css" nonce="2KHli9LrFFijH2jCb5SkMw">
+
+   <!-- Core libraries like Three.js -->
+  <script src="scripts/three.min.js" nonce="2KHli9LrFFijH2jCb5SkMw"></script>
+
+  <!-- Main game script -->
+  <script src="scripts/game.min.js" nonce="2KHli9LrFFijH2jCb5SkMw"></script>
+  <!-- The game never calls its own loader (commented out in init), so a fresh start saved zeros over your progress: load it first -->
+  <script>try { if (typeof loadYTCloudGameData === 'function') loadYTCloudGameData().catch(function () {}); } catch (e) {}</script>
+
+  <!-- Additional scripts -->
+  <script src="scripts/extra.min.js" nonce="2KHli9LrFFijH2jCb5SkMw"></script>
+  <script src="scripts/bootstrap.min.js" nonce="2KHli9LrFFijH2jCb5SkMw"></script>
+</head>
+
+<body>
+  <canvas id="canvas"></canvas>
+  <div id="build-number"></div>  <!-- delete this when not in testing -->
+
+  
+</body>
+</html>
+
+

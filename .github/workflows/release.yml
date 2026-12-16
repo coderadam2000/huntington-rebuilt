@@ -1,0 +1,56 @@
+# The PUBLIC repo's workflow (coderadam2000/huntington-rebuilt holds only what players download; the sources are
+# private). tools/export-public.sh copies this file to .github/workflows/release.yml there, and tools/cdn-release.py
+# to .github/cdn-release.py. Release on push: anything pushed to main is live (the loader downloads @main through jsDelivr).
+# This makes it show up straight away instead of after jsDelivr's 12-hour cache:
+#   1. purge jsDelivr for every served file the push changed, then check the CDN really serves the new copies
+#      (tools/cdn-release.py: it waits for jsDelivr to see the commit, and re-purges after any throttle)
+#   2. tag rN when latest.json names a release that has no tag yet (tools/release.sh waits for that tag)
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: 'Purge every served file, not only the changed ones'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Files that changed
+        id: files
+        run: |
+          before="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.all }}" = "true" ]; then
+            git ls-files > changed.txt
+          elif [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+            git ls-files > changed.txt          # first push or a rewritten history: purge everything
+          else
+            git diff --name-only --diff-filter=d "$before" "${{ github.sha }}" > changed.txt      # (deleted files are left out)
+          fi
+          # this repo holds only what players download (not this folder)
+          grep -vE '(^|/)\.' changed.txt | grep -E '\.(html|js|css|json|jpg|jpeg|png|svg|gif|webp|mp3|ogg|wav|woff2?)$' > purge.txt || true
+          echo "count=$(wc -l < purge.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          echo "Files to purge:"; cat purge.txt
+      - name: Tag the release
+        run: |
+          n=$(python3 -c 'import json; print(int(json.load(open("latest.json"))["release"]))' 2>/dev/null || echo "")
+          if [ -n "$n" ] && ! git rev-parse -q --verify "refs/tags/r$n" >/dev/null; then
+            git tag "r$n" "${{ github.sha }}" && git push origin "r$n" && echo "tagged r$n"
+          else
+            echo "no new release number in latest.json (r$n already tagged)"
+          fi
+      - name: Purge jsDelivr (and check the CDN serves the new files)
+        if: steps.files.outputs.count != '0'
+        run: python3 .github/cdn-release.py "${{ github.sha }}" purge.txt

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Paper.io — Classic & World Conquest Edition</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1a1d24;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* UI Overlay */
+  #ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px;
+    z-index: 10;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .stats-box {
+    background: rgba(20, 24, 34, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 12px 18px;
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+
+  .stats-box h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #9aa5b8;
+    margin-bottom: 4px;
+  }
+
+  .big-stat {
+    font-size: 28px;
+    font-weight: 800;
+    color: #4ade80;
+  }
+
+  .sub-stat {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+
+  /* Leaderboard */
+  .leaderboard {
+    background: rgba(20, 24, 34, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 12px 16px;
+    width: 220px;
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+
+  .leaderboard h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #9aa5b8;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .lb-row:last-child {
+    border-bottom: none;
+  }
+
+  .lb-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lb-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Kill feed */
+  #kill-feed {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .kill-msg {
+    background: rgba(15, 23, 42, 0.85);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.15);
+    animation: fadeUp 2.5s forwards;
+  }
+
+  @keyframes fadeUp {
+    0% { opacity: 0; transform: translateY(8px); }
+    15% { opacity: 1; transform: translateY(0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-10px); }
+  }
+
+  /* Minimap */
+  .hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  #minimap-container {
+    background: rgba(20, 24, 34, 0.82);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 4px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+
+  #minimap {
+    display: block;
+    border-radius: 8px;
+  }
+
+  .controls-hint {
+    background: rgba(20, 24, 34, 0.65);
+    color: #94a3b8;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+
+  /* Start / Game Over Modal */
+  #menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 15, 25, 0.78);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    pointer-events: auto;
+  }
+
+  .menu-card {
+    background: #1e2433;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 36px 40px;
+    width: 92%;
+    max-width: 460px;
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+
+  .logo-title {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+
+  .logo-sub {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: #131722;
+    padding: 6px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+  }
+
+  .mode-btn {
+    padding: 12px 10px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn.active {
+    background: #3b82f6;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  }
+
+  .mode-btn.world.active {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+  }
+
+  .mode-desc {
+    font-size: 13px;
+    color: #cbd5e1;
+    background: rgba(255,255,255,0.04);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .input-group {
+    margin-bottom: 20px;
+  }
+
+  .input-group input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 2px solid #2e374d;
+    background: #131722;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-group input:focus {
+    border-color: #38bdf8;
+  }
+
+  .color-picker {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .color-swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform 0.15s;
+  }
+
+  .color-swatch:hover {
+    transform: scale(1.12);
+  }
+
+  .color-swatch.selected {
+    border-color: #fff;
+    transform: scale(1.15);
+  }
+
+  .play-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+    transition: transform 0.15s, filter 0.15s;
+  }
+
+  .play-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+  }
+
+  .play-btn:active {
+    transform: translateY(0);
+  }
+
+  #gameover-stats {
+    display: none;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+
+  #gameover-stats h2 {
+    color: #f87171;
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  #gameover-stats p {
+    font-size: 14px;
+    color: #e2e8f0;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui-layer">
+  <div class="hud-top">
+    <div class="stats-box">
+      <h3 id="mode-label">CLASSIC ARENA</h3>
+      <div class="big-stat" id="score-pct">0.0%</div>
+      <div class="sub-stat">Kills: <span id="kill-count">0</span> &bull; Best: <span id="best-pct">0.0%</span></div>
+    </div>
+
+    <div class="leaderboard">
+      <h3><span>Leaderboard</span><span id="lb-metric">%</span></h3>
+      <div id="lb-list"></div>
+    </div>
+  </div>
+
+  <div id="kill-feed"></div>
+
+  <div class="hud-bottom">
+    <div class="controls-hint">
+      Move: <b>Mouse / Touch</b> or <b>WASD / Arrows</b> &bull; Loop back to your territory to capture!
+    </div>
+    <div id="minimap-container">
+      <canvas id="minimap" width="160" height="120"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="menu-overlay">
+  <div class="menu-card">
+    <div class="logo-title">PAPER.IO</div>
+    <div class="logo-sub">Capture territory. Cut enemy trails. Rule the map.</div>
+
+    <div id="gameover-stats">
+      <h2 id="death-reason">Eliminated!</h2>
+      <p id="final-summary">You captured 0.0% of the map.</p>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btn-classic" onclick="selectMode('classic')">🟦 Classic Arena</button>
+      <button class="mode-btn world" id="btn-world" onclick="selectMode('world')">🌍 World Conquest</button>
+    </div>
+
+    <div class="mode-desc" id="mode-desc">
+      Standard square arena. Expand your block territory and outmaneuver rival bots.
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="player-name" placeholder="Enter your name / nation..." maxlength="16" value="Player">
+    </div>
+
+    <div class="color-picker" id="color-picker"></div>
+
+    <button class="play-btn" onclick="startGame()">PLAY NOW</button>
+  </div>
+</div>
+
+<script>
+/**
+ * PAPER.IO — CLASSIC & WORLD CONQUEST EDITION
+ * Single-file HTML5 Canvas implementation with grid flood-fill capture,
+ * smooth steering, AI opponents, and a World Continents map mode.
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const miniCanvas = document.getElementById('minimap');
+const miniCtx = miniCanvas.getContext('2d');
+
+// Game Configuration
+let GAME_MODE = 'classic'; // 'classic' or 'world'
+const CELL_SIZE = 24;
+let GRID_W = 90;
+let GRID_H = 90;
+const BASE_SPEED = 215; // pixels per second
+const TURN_SPEED = 6.2; // radians per second
+const BOT_COUNT = 9;
+
+// Color Palette
+const PALETTE = [
+  { name: 'Crimson',  main: '#ef4444', dark: '#b91c1c', trail: 'rgba(239, 68, 68, 0.45)' },
+  { name: 'Azure',    main: '#3b82f6', dark: '#1d4ed8', trail: 'rgba(59, 130, 246, 0.45)' },
+  { name: 'Emerald',  main: '#10b981', dark: '#047857', trail: 'rgba(16, 185, 129, 0.45)' },
+  { name: 'Amber',    main: '#f59e0b', dark: '#b45309', trail: 'rgba(245, 158, 11, 0.45)' },
+  { name: 'Violet',   main: '#8b5cf6', dark: '#6d28d9', trail: 'rgba(139, 92, 246, 0.45)' },
+  { name: 'Pink',     main: '#ec4899', dark: '#be185d', trail: 'rgba(236, 72, 153, 0.45)' },
+  { name: 'Cyan',     main: '#06b6d4', dark: '#0e7490', trail: 'rgba(6, 182, 212, 0.45)' },
+  { name: 'Lime',     main: '#84cc16', dark: '#4d7c0f', trail: 'rgba(132, 204, 22, 0.45)' },
+  { name: 'Orange',   main: '#f97316', dark: '#c2410c', trail: 'rgba(249, 115, 22, 0.45)' },
+  { name: 'Teal',     main: '#14b8a6', dark: '#0f766e', trail: 'rgba(20, 184, 166, 0.45)' }
+];
+
+const CLASSIC_BOT_NAMES = [
+  'Vortex', 'PixelKing', 'Shadow', 'Nova', 'Blaze', 'Frost', 'Titan', 'Echo', 'Cipher', 'Zenith'
+];
+
+const WORLD_NATIONS = [
+  { name: 'USA', region: 'North America' },
+  { name: 'Brazil', region: 'South America' },
+  { name: 'Germany', region: 'Europe' },
+  { name: 'Japan', region: 'Asia' },
+  { name: 'Egypt', region: 'Africa' },
+  { name: 'Australia', region: 'Oceania' },
+  { name: 'India', region: 'Asia' },
+  { name: 'Canada', region: 'North America' },
+  { name: 'UK', region: 'Europe' },
+  { name: 'Argentina', region: 'South America' }
+];
+
+// Continents labels for World Mode visual flavor
+const CONTINENT_LABELS = [
+  { name: 'NORTH AMERICA', gx: 22, gy: 24 },
+  { name: 'SOUTH AMERICA', gx: 33, gy: 54 },
+  { name: 'EUROPE',        gx: 58, gy: 21 },
+  { name: 'AFRICA',        gx: 59, gy: 44 },
+  { name: 'ASIA',          gx: 83, gy: 26 },
+  { name: 'AUSTRALIA',     gx: 94, gy: 56 }
+];
+
+let selectedColorIdx = 1;
+let bestPct = 0;
+
+// Grid Arrays:
+// terrainGrid: 0 = ocean/void (unplayable in world mode), 1 = playable land
+// ownerGrid: 0 = unclaimed, >0 = entity id
+// trailGrid: 0 = none, >0 = entity id currently drawing trail there
+let terrainGrid = [];
+let ownerGrid = [];
+let trailGrid = [];
+let totalPlayableCells = 1;
+
+let entities = [];
+let player = null;
+let particles = [];
+let running = false;
+let lastTime = 0;
+
+// Input State
+const keys = {};
+let pointerActive = false;
+let pointerX = 0;
+let pointerY = 0;
+let useKeyboard = false;
+
+// Setup Color Swatches
+const pickerEl = document.getElementById('color-picker');
+PALETTE.forEach((c, idx) => {
+  const sw = document.createElement('div');
+  sw.className = 'color-swatch' + (idx === selectedColorIdx ? ' selected' : '');
+  sw.style.backgroundColor = c.main;
+  sw.onclick = () => {
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    sw.classList.add('selected');
+    selectedColorIdx = idx;
+  };
+  pickerEl.appendChild(sw);
+});
+
+function selectMode(mode) {
+  GAME_MODE = mode;
+  document.getElementById('btn-classic').classList.toggle('active', mode === 'classic');
+  document.getElementById('btn-world').classList.toggle('active', mode === 'world');
+  const desc = document.getElementById('mode-desc');
+  const nameInput = document.getElementById('player-name');
+
+  if (mode === 'classic') {
+    desc.textContent = 'Standard square arena. Expand your block territory and outmaneuver rival bots.';
+    if (nameInput.value === 'Empire') nameInput.value = 'Player';
+  } else {
+    desc.textContent = 'Conquer Earth! Battle across North America, South America, Europe, Africa, Asia & Australia surrounded by deep oceans.';
+    if (nameInput.value === 'Player') nameInput.value = 'Empire';
+  }
+}
+
+// Resize handling
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Input Listeners
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())) {
+    useKeyboard = true;
+  }
+});
+window.addEventListener('keyup', e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+window.addEventListener('mousemove', e => {
+  pointerX = e.clientX;
+  pointerY = e.clientY;
+  pointerActive = true;
+  useKeyboard = false;
+});
+
+window.addEventListener('touchstart', e => {
+  if (e.touches.length > 0) {
+    pointerX = e.touches[0].clientX;
+    pointerY = e.touches[0].clientY;
+    pointerActive = true;
+    useKeyboard = false;
+  }
+}, { passive: true });
+
+window.addEventListener('touchmove', e => {
+  if (e.touches.length > 0) {
+    pointerX = e.touches[0].clientX;
+    pointerY = e.touches[0].clientY;
+    pointerActive = true;
+    useKeyboard = false;
+  }
+}, { passive: true });
+
+// World Map Generator (Polygonal Continents on a 116x72 grid)
+function buildMapGrid() {
+  if (GAME_MODE === 'classic') {
+    GRID_W = 86;
+    GRID_H = 86;
+    terrainGrid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(1));
+  } else {
+    GRID_W = 116;
+    GRID_H = 72;
+    terrainGrid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+
+    // Stylized continent polygons (normalized 0..1 coordinates)
+    const continents = [
+      // North America
+      [[0.07,0.14],[0.27,0.10],[0.33,0.22],[0.27,0.36],[0.22,0.44],[0.25,0.49],[0.21,0.50],[0.15,0.38],[0.11,0.26]],
+      // Greenland
+      [[0.33,0.06],[0.42,0.06],[0.40,0.16],[0.34,0.15]],
+      // South America
+      [[0.25,0.50],[0.34,0.53],[0.38,0.64],[0.33,0.82],[0.28,0.92],[0.25,0.86],[0.23,0.66]],
+      // Europe
+      [[0.44,0.14],[0.58,0.11],[0.61,0.24],[0.56,0.33],[0.45,0.33],[0.43,0.24]],
+      // UK / Ireland
+      [[0.41,0.19],[0.44,0.19],[0.44,0.24],[0.41,0.24]],
+      // Africa
+      [[0.44,0.36],[0.57,0.36],[0.63,0.47],[0.58,0.68],[0.53,0.82],[0.48,0.78],[0.46,0.56],[0.41,0.48]],
+      // Madagascar
+      [[0.61,0.68],[0.64,0.68],[0.63,0.77],[0.60,0.77]],
+      // Asia
+      [[0.58,0.11],[0.88,0.13],[0.93,0.25],[0.86,0.42],[0.78,0.49],[0.71,0.47],[0.66,0.41],[0.59,0.35]],
+      // Japan / SE Asia Islands
+      [[0.89,0.26],[0.92,0.26],[0.91,0.36],[0.88,0.36]],
+      [[0.76,0.51],[0.86,0.51],[0.86,0.56],[0.76,0.56]],
+      // Australia
+      [[0.76,0.62],[0.89,0.61],[0.91,0.76],[0.82,0.82],[0.75,0.75]],
+      // New Zealand
+      [[0.92,0.81],[0.95,0.81],[0.94,0.88],[0.91,0.88]]
+    ];
+
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const nx = (x + 0.5) / GRID_W;
+        const ny = (y + 0.5) / GRID_H;
+        for (const poly of continents) {
+          if (pointInPoly(nx, ny, poly)) {
+            terrainGrid[y][x] = 1;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  ownerGrid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+  trailGrid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+
+  totalPlayableCells = 0;
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (terrainGrid[y][x] === 1) totalPlayableCells++;
+    }
+  }
+}
+
+function pointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1];
+    const xj = poly[j][0], yj = poly[j][1];
+    const intersect = ((yi > y) !== (yj > y)) &&
+      (x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function findSpawnPoint() {
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const gx = 4 + Math.floor(Math.random() * (GRID_W - 8));
+    const gy = 4 + Math.floor(Math.random() * (GRID_H - 8));
+    let valid = true;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (terrainGrid[gy + dy][gx + dx] !== 1 || ownerGrid[gy + dy][gx + dx] !== 0) {
+          valid = false;
+          break;
+        }
+      }
+      if (!valid) break;
+    }
+    if (valid) return { gx, gy };
+  }
+  // Fallback: any valid land cell
+  for (let y = 2; y < GRID_H - 2; y++) {
+    for (let x = 2; x < GRID_W - 2; x++) {
+      if (terrainGrid[y][x] === 1 && ownerGrid[y][x] === 0) return { gx: x, gy: y };
+    }
+  }
+  return { gx: Math.floor(GRID_W / 2), gy: Math.floor(GRID_H / 2) };
+}
+
+function createEntity(id, name, colorObj, isPlayer) {
+  const spawn = findSpawnPoint();
+  const ent = {
+    id,
+    name,
+    color: colorObj,
+    isPlayer,
+    x: (spawn.gx + 0.5) * CELL_SIZE,
+    y: (spawn.gy + 0.5) * CELL_SIZE,
+    angle: Math.random() * Math.PI * 2,
+    targetAngle: 0,
+    alive: true,
+    kills: 0,
+    cellsCount: 0,
+    trailCells: [], // array of {gx, gy}
+    outside: false,
+    // AI fields
+    aiTimer: 0,
+    aiState: 'expand', // 'expand' or 'return'
+    aiOutSteps: 0
+  };
+  ent.targetAngle = ent.angle;
+
+  // Claim 3x3 starting base
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = spawn.gx + dx;
+      const ny = spawn.gy + dy;
+      if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H && terrainGrid[ny][nx] === 1) {
+        ownerGrid[ny][nx] = id;
+      }
+    }
+  }
+  return ent;
+}
+
+function startGame() {
+  document.getElementById('menu-overlay').style.display = 'none';
+  document.getElementById('gameover-stats').style.display = 'none';
+  document.getElementById('mode-label').textContent =
+    GAME_MODE === 'classic' ? 'CLASSIC ARENA' : 'WORLD CONQUEST';
+
+  // Resize minimap ratio to match map
+  miniCanvas.width = GAME_MODE === 'classic' ? 140 : 185;
+  miniCanvas.height = GAME_MODE === 'classic' ? 140 : 115;
+
+  buildMapGrid();
+  entities = [];
+  particles = [];
+
+  const rawName = document.getElementById('player-name').value.trim() || (GAME_MODE === 'world' ? 'Empire' : 'Player');
+  player = createEntity(1, rawName, PALETTE[selectedColorIdx], true);
+  entities.push(player);
+
+  // Create Bots
+  let colorIdx = (selectedColorIdx + 1) % PALETTE.length;
+  for (let i = 0; i < BOT_COUNT; i++) {
+    const botName = GAME_MODE === 'world'
+      ? WORLD_NATIONS[i % WORLD_NATIONS.length].name
+      : CLASSIC_BOT_NAMES[i % CLASSIC_BOT_NAMES.length];
+    entities.push(createEntity(i + 2, botName, PALETTE[colorIdx], false));
+    colorIdx = (colorIdx + 1) % PALETTE.length;
+  }
+
+  recountTerritories();
+  running = true;
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function addKillFeed(text) {
+  const feed = document.getElementById('kill-feed');
+  const div = document.createElement('div');
+  div.className = 'kill-msg';
+  div.textContent = text;
+  feed.appendChild(div);
+  setTimeout(() => div.remove(), 2500);
+}
+
+function spawnParticles(x, y, color, count = 18) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 40 + Math.random() * 160;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      life: 0.5 + Math.random() * 0.4,
+      maxLife: 0.9,
+      color,
+      size: 3 + Math.random() * 4
+    });
+  }
+}
+
+function killEntity(victim, killer, reasonText) {
+  if (!victim.alive) return;
+  victim.alive = false;
+  spawnParticles(victim.x, victim.y, victim.color.main, 28);
+
+  // Clear victim's territory and trail
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (ownerGrid[y][x] === victim.id) {
+        ownerGrid[y][x] = killer ? killer.id : 0;
+      }
+      if (trailGrid[y][x] === victim.id) {
+        trailGrid[y][x] = 0;
+      }
+    }
+  }
+  victim.trailCells = [];
+
+  if (killer && killer.id !== victim.id) {
+    killer.kills++;
+    addKillFeed(`${killer.name} conquered ${victim.name}!`);
+  } else {
+    addKillFeed(`${victim.name} ${reasonText}`);
+  }
+
+  if (victim.isPlayer) {
+    recountTerritories();
+    const pct = ((victim.cellsCount / totalPlayableCells) * 100).toFixed(1);
+    document.getElementById('death-reason').textContent = killer
+      ? `Conquered by ${killer.name}!`
+      : `Eliminated (${reasonText})`;
+    document.getElementById('final-summary').textContent =
+      `Peak Territory: ${bestPct.toFixed(1)}% • Eliminations: ${victim.kills}`;
+    document.getElementById('gameover-stats').style.display = 'block';
+    setTimeout(() => {
+      document.getElementById('menu-overlay').style.display = 'flex';
+    }, 650);
+  } else {
+    // Respawn bot after short delay
+    setTimeout(() => {
+      if (!running) return;
+      const idx = entities.indexOf(victim);
+      if (idx !== -1) {
+        entities[idx] = createEntity(victim.id, victim.name, victim.color, false);
+        recountTerritories();
+      }
+    }, 2000);
+  }
+}
+
+/**
+ * Flood-Fill Territory Capture Algorithm
+ * When a player returns to their owned territory with a trail:
+ * 1. Convert all trail cells into owned cells.
+ * 2. Flood-fill from all border playable cells (and any cell adjacent to ocean in world mode)
+ *    that are NOT owned by this entity.
+ * 3. Any playable cell NOT reached by the exterior flood fill is enclosed inside the loop
+ *    and becomes owned by this entity!
+ */
+function captureTerritory(ent) {
+  if (ent.trailCells.length === 0) return;
+
+  // Convert trail to owned territory
+  for (const cell of ent.trailCells) {
+    if (terrainGrid[cell.gy][cell.gx] === 1) {
+      ownerGrid[cell.gy][cell.gx] = ent.id;
+    }
+    if (trailGrid[cell.gy][cell.gx] === ent.id) {
+      trailGrid[cell.gy][cell.gx] = 0;
+    }
+  }
+  ent.trailCells = [];
+  ent.outside = false;
+
+  // Exterior flood fill
+  const visited = Array.from({ length: GRID_H }, () => Uint8Array.from({ length: GRID_W }));
+  const queue = [];
+
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (ownerGrid[y][x] === ent.id) continue;
+      // Start flood fill from map edges OR ocean tiles (in World Mode, ocean acts as exterior boundary)
+      const isEdge = (x === 0 || y === 0 || x === GRID_W - 1 || y === GRID_H - 1);
+      const isOcean = (terrainGrid[y][x] === 0);
+      if (isEdge || isOcean) {
+        visited[y][x] = 1;
+        queue.push(x, y);
+      }
+    }
+  }
+
+  let head = 0;
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  while (head < queue.length) {
+    const cx = queue[head++];
+    const cy = queue[head++];
+
+    for (let i = 0; i < 4; i++) {
+      const nx = cx + dirs[i][0];
+      const ny = cy + dirs[i][1];
+      if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H) {
+        if (!visited[ny][nx] && ownerGrid[ny][nx] !== ent.id) {
+          visited[ny][nx] = 1;
+          queue.push(nx, ny);
+        }
+      }
+    }
+  }
+
+  // Claim enclosed land cells
+  let newlyCaptured = 0;
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (terrainGrid[y][x] === 1 && !visited[y][x] && ownerGrid[y][x] !== ent.id) {
+        ownerGrid[y][x] = ent.id;
+        newlyCaptured++;
+      }
+    }
+  }
+
+  if (newlyCaptured > 0) {
+    spawnParticles(ent.x, ent.y, ent.color.main, Math.min(30, 8 + newlyCaptured));
+  }
+  recountTerritories();
+}
+
+function recountTerritories() {
+  const counts = {};
+  for (const e of entities) counts[e.id] = 0;
+
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      const oid = ownerGrid[y][x];
+      if (oid && counts[oid] !== undefined) {
+        counts[oid]++;
+      }
+    }
+  }
+
+  for (const e of entities) {
+    e.cellsCount = counts[e.id] || 0;
+  }
+
+  if (player && player.alive) {
+    const pct = (player.cellsCount / totalPlayableCells) * 100;
+    if (pct > bestPct) bestPct = pct;
+    document.getElementById('score-pct').textContent = pct.toFixed(1) + '%';
+    document.getElementById('best-pct').textContent = bestPct.toFixed(1) + '%';
+    document.getElementById('kill-count').textContent = player.kills;
+  }
+
+  updateLeaderboard();
+}
+
+function updateLeaderboard() {
+  const sorted = [...entities]
+    .filter(e => e.alive)
+    .sort((a, b) => b.cellsCount - a.cellsCount)
+    .slice(0, 5);
+
+  const lbEl = document.getElementById('lb-list');
+  lbEl.innerHTML = sorted.map((e, idx) => {
+    const pct = ((e.cellsCount / totalPlayableCells) * 100).toFixed(1);
+    return `
+      <div class="lb-row" style="${e.isPlayer ? 'color:#4ade80;' : ''}">
+        <div class="lb-name">
+          <span class="lb-dot" style="background:${e.color.main}"></span>
+          <span>${idx + 1}. ${escapeHtml(e.name)}</span>
+        </div>
+        <span>${pct}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function normalizeAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function updateAI(bot, dt) {
+  bot.aiTimer -= dt;
+  const gx = Math.floor(bot.x / CELL_SIZE);
+  const gy = Math.floor(bot.y / CELL_SIZE);
+
+  // Check if near edge or ocean -> turn sharply toward safe land
+  const lookAhead = 3;
+  const aheadX = Math.floor((bot.x + Math.cos(bot.angle) * CELL_SIZE * lookAhead) / CELL_SIZE);
+  const aheadY = Math.floor((bot.y + Math.sin(bot.angle) * CELL_SIZE * lookAhead) / CELL_SIZE);
+
+  const dangerAhead =
+    aheadX < 1 || aheadX >= GRID_W - 1 ||
+    aheadY < 1 || aheadY >= GRID_H - 1 ||
+    terrainGrid[aheadY]?.[aheadX] !== 1 ||
+    trailGrid[aheadY]?.[aheadX] === bot.id;
+
+  if (dangerAhead) {
+    bot.targetAngle = normalizeAngle(bot.angle + Math.PI * 0.75);
+    bot.aiTimer = 0.35;
+    return;
+  }
+
+  if (bot.aiTimer <= 0) {
+    bot.aiTimer = 0.35 + Math.random() * 0.45;
+
+    if (bot.trailCells.length > 14) {
+      // Head back to own territory
+      let bestDist = Infinity;
+      let targetX = bot.x, targetY = bot.y;
+      for (let sample = 0; sample < 25; sample++) {
+        const rx = Math.floor(Math.random() * GRID_W);
+        const ry = Math.floor(Math.random() * GRID_H);
+        if (ownerGrid[ry][rx] === bot.id) {
+          const d = Math.hypot(rx - gx, ry - gy);
+          if (d < bestDist) {
+            bestDist = d;
+            targetX = (rx + 0.5) * CELL_SIZE;
+            targetY = (ry + 0.5) * CELL_SIZE;
+          }
+        }
+      }
+      bot.targetAngle = Math.atan2(targetY - bot.y, targetX - bot.x);
+    } else {
+      // Wander / expand smoothly
+      bot.targetAngle = normalizeAngle(bot.angle + (Math.random() - 0.5) * 1.6);
+    }
+  }
+}
+
+function updatePlayerControls(p) {
+  if (useKeyboard) {
+    let dx = 0, dy = 0;
+    if (keys['w'] || keys['arrowup']) dy -= 1;
+    if (keys['s'] || keys['arrowdown']) dy += 1;
+    if (keys['a'] || keys['arrowleft']) dx -= 1;
+    if (keys['d'] || keys['arrowright']) dx += 1;
+    if (dx !== 0 || dy !== 0) {
+      p.targetAngle = Math.atan2(dy, dx);
+    }
+  } else if (pointerActive) {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const dx = pointerX - cx;
+    const dy = pointerY - cy;
+    if (Math.hypot(dx, dy) > 12) {
+      p.targetAngle = Math.atan2(dy, dx);
+    }
+  }
+}
+
+function updateEntity(ent, dt) {
+  if (!ent.alive) return;
+
+  if (ent.isPlayer) {
+    updatePlayerControls(ent);
+  } else {
+    updateAI(ent, dt);
+  }
+
+  // Smooth turning
+  const diff = normalizeAngle(ent.targetAngle - ent.angle);
+  const maxTurn = TURN_SPEED * dt;
+  if (Math.abs(diff) <= maxTurn) {
+    ent.angle = ent.targetAngle;
+  } else {
+    ent.angle += Math.sign(diff) * maxTurn;
+  }
+
+  // Move
+  ent.x += Math.cos(ent.angle) * BASE_SPEED * dt;
+  ent.y += Math.sin(ent.angle) * BASE_SPEED * dt;
+
+  const gx = Math.floor(ent.x / CELL_SIZE);
+  const gy = Math.floor(ent.y / CELL_SIZE);
+
+  // Boundary & Ocean check
+  if (gx < 0 || gx >= GRID_W || gy < 0 || gy >= GRID_H) {
+    killEntity(ent, null, 'hit the border');
+    return;
+  }
+
+  if (terrainGrid[gy][gx] === 0) {
+    killEntity(ent, null, 'sank in the ocean');
+    return;
+  }
+
+  // Check if hitting any trail
+  const trailOwnerId = trailGrid[gy][gx];
+  if (trailOwnerId !== 0) {
+    if (trailOwnerId === ent.id) {
+      // Allow grace on the last 2 trail cells so sharp turns don't unfairly self-kill
+      const len = ent.trailCells.length;
+      const last = ent.trailCells[len - 1];
+      const prev = ent.trailCells[len - 2];
+      const isRecent = (last && last.gx === gx && last.gy === gy) ||
+                       (prev && prev.gx === gx && prev.gy === gy);
+      if (!isRecent) {
+        killEntity(ent, null, 'crossed their own trail');
+        return;
+      }
+    } else {
+      const victim = entities.find(e => e.id === trailOwnerId);
+      if (victim && victim.alive) {
+        killEntity(victim, ent, '');
+      }
+    }
+  }
+
+  // Territory & Trail Logic
+  const cellOwner = ownerGrid[gy][gx];
+  if (cellOwner === ent.id) {
+    if (ent.outside && ent.trailCells.length > 0) {
+      captureTerritory(ent);
+    }
+    ent.outside = false;
+  } else {
+    ent.outside = true;
+    const last = ent.trailCells[ent.trailCells.length - 1];
+    if (!last || last.gx !== gx || last.gy !== gy) {
+      ent.trailCells.push({ gx, gy });
+      trailGrid[gy][gx] = ent.id;
+    }
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.94;
+    p.vy *= 0.94;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function render() {
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // Camera centered on player (or map center if dead)
+  const camX = player ? player.x : (GRID_W * CELL_SIZE) / 2;
+  const camY = player ? player.y : (GRID_H * CELL_SIZE) / 2;
+
+  // Background
+  ctx.fillStyle = GAME_MODE === 'world' ? '#0b192c' : '#161922';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.translate(w / 2 - camX, h / 2 - camY);
+
+  // Visible cell bounds for performance
+  const startGX = Math.max(0, Math.floor((camX - w / 2) / CELL_SIZE) - 1);
+  const endGX   = Math.min(GRID_W - 1, Math.ceil((camX + w / 2) / CELL_SIZE) + 1);
+  const startGY = Math.max(0, Math.floor((camY - h / 2) / CELL_SIZE) - 1);
+  const endGY   = Math.min(GRID_H - 1, Math.ceil((camY + h / 2) / CELL_SIZE) + 1);
+
+  // Build quick lookup map for entity colors
+  const entMap = {};
+  for (const e of entities) entMap[e.id] = e;
+
+  // Draw Grid Cells
+  for (let y = startGY; y <= endGY; y++) {
+    for (let x = startGX; x <= endGX; x++) {
+      const px = x * CELL_SIZE;
+      const py = y * CELL_SIZE;
+
+      if (terrainGrid[y][x] === 0) {
+        // Subtle ocean wave grid in World Mode
+        ctx.fillStyle = ((x + y) % 2 === 0) ? '#0d2137' : '#0f253e';
+        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+        continue;
+      }
+
+      const ownerId = ownerGrid[y][x];
+      if (ownerId && entMap[ownerId]) {
+        ctx.fillStyle = entMap[ownerId].color.main;
+        ctx.fillRect(px, py, CELL_SIZE + 0.5, CELL_SIZE + 0.5);
+      } else {
+        // Unclaimed land
+        if (GAME_MODE === 'world') {
+          ctx.fillStyle = ((x + y) % 2 === 0) ? '#2b3a4a' : '#314254';
+        } else {
+          ctx.fillStyle = ((x + y) % 2 === 0) ? '#222736' : '#262c3d';
+        }
+        ctx.fillRect(px, py, CELL_SIZE + 0.5, CELL_SIZE + 0.5);
+      }
+
+      // Draw active trails
+      const tId = trailGrid[y][x];
+      if (tId && entMap[tId]) {
+        ctx.fillStyle = entMap[tId].color.trail;
+        ctx.fillRect(px + 2, py + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+      }
+    }
+  }
+
+  // Continent Labels in World Mode
+  if (GAME_MODE === 'world') {
+    ctx.font = '800 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    for (const lbl of CONTINENT_LABELS) {
+      ctx.fillText(lbl.name, lbl.gx * CELL_SIZE, lbl.gy * CELL_SIZE);
+    }
+  }
+
+  // Arena Border
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, GRID_W * CELL_SIZE, GRID_H * CELL_SIZE);
+
+  // Draw Particles
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Draw Entities (Players / Bots)
+  for (const ent of entities) {
+    if (!ent.alive) continue;
+
+    // Smooth ribbon connecting trail centers to current position
+    if (ent.trailCells.length > 0) {
+      ctx.strokeStyle = ent.color.main;
+      ctx.lineWidth = CELL_SIZE * 0.62;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < ent.trailCells.length; i++) {
+        const c = ent.trailCells[i];
+        const cx = (c.gx + 0.5) * CELL_SIZE;
+        const cy = (c.gy + 0.5) * CELL_SIZE;
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      }
+      ctx.lineTo(ent.x, ent.y);
+      ctx.stroke();
+    }
+
+    // Player Avatar Block
+    ctx.save();
+    ctx.translate(ent.x, ent.y);
+    ctx.rotate(ent.angle);
+
+    // Drop shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.roundRect(-12, -10, 26, 26, 6);
+    ctx.fill();
+
+    // Main body
+    ctx.fillStyle = ent.color.dark;
+    ctx.beginPath();
+    ctx.roundRect(-13, -13, 26, 26, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(-10, -10, 20, 20, 4);
+    ctx.fill();
+
+    ctx.fillStyle = ent.color.main;
+    ctx.beginPath();
+    ctx.roundRect(-7, -7, 14, 14, 3);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Name Tag
+    ctx.font = '700 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 4;
+    ctx.fillText(ent.name, ent.x, ent.y - 20);
+    ctx.shadowBlur = 0;
+  }
+
+  ctx.restore();
+
+  renderMinimap(entMap);
+}
+
+function renderMinimap(entMap) {
+  const mw = miniCanvas.width;
+  const mh = miniCanvas.height;
+  const cw = mw / GRID_W;
+  const ch = mh / GRID_H;
+
+  miniCtx.fillStyle = GAME_MODE === 'world' ? '#081424' : '#11151f';
+  miniCtx.fillRect(0, 0, mw, mh);
+
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (terrainGrid[y][x] === 0) continue;
+      const oid = ownerGrid[y][x];
+      if (oid && entMap[oid]) {
+        miniCtx.fillStyle = entMap[oid].color.main;
+      } else {
+        miniCtx.fillStyle = GAME_MODE === 'world' ? '#334155' : '#1e2433';
+      }
+      miniCtx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+    }
+  }
+
+  // Player dot on minimap
+  if (player && player.alive) {
+    const px = (player.x / (GRID_W * CELL_SIZE)) * mw;
+    const py = (player.y / (GRID_H * CELL_SIZE)) * mh;
+    miniCtx.fillStyle = '#ffffff';
+    miniCtx.beginPath();
+    miniCtx.arc(px, py, 3.5, 0, Math.PI * 2);
+    miniCtx.fill();
+  }
+}
+
+function gameLoop(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  for (const ent of entities) {
+    updateEntity(ent, dt);
+  }
+  updateParticles(dt);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
+
