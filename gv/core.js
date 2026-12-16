@@ -329,13 +329,35 @@
       throw e;
     }
   }
-  // A recovery key lives on one of the two servers: try this device's one first, then the other.
-  function beginEither(key, signup, name, invite, soft) {
-    return begin(key, signup, name, invite, soft).catch(function (e) {
+  // A recovery key lives on one of the two servers. Our server is tried FIRST on a device that is not on it yet, then
+  // the old one. A moved account is still on the old server too, with only its saves from before the move, and the
+  // "moved" note never reaches the old server; so a device that had never seen the account (a new site such as Google
+  // Sites keeps its own storage) used to sign in there and show old or empty saves (2026-12-16).
+  // A device that switches over this way drops its sync record, so its first sync on our server is a first sync: the
+  // account's copy wins ties and the copy with more progress wins conflicts (the overwritten value is kept as hgv:bak:).
+  // An account that is only on the old server is remembered ('oldonly'), so it does not try ours on every load.
+  async function beginEither(key, signup, name, invite, soft) {
+    var id = hasNext() && !onNext() ? (await sha256hex('gv-old|' + String(key || '').trim())).slice(0, 16) : '';
+    var tryNext = !!id && store.get('oldonly') !== id, meta0 = null;
+    if (tryNext) { meta0 = [store.get('sync'), store.get('syncat')]; setEndpoint('next'); store.del('sync'); store.del('syncat'); sy.at = 0; sy.synced = false; }
+    var back = function () {             // the account is not on our server (or it is unreachable): the old one, as before
+      setEndpoint('old');
+      if (meta0) { if (meta0[0] != null) store.set('sync', meta0[0]); if (meta0[1] != null) { store.set('syncat', meta0[1]); sy.at = Number(meta0[1]) || 0; } }
+    };
+    try {
+      var r = await begin(key, signup, name, invite, soft);
+      if (tryNext && r === null && soft) { back(); return await begin(key, signup, name, invite, soft); }  // ours did not answer
+      return r;
+    } catch (e) {
+      var fatal = e && (e.fatal || (e.code && FATAL[e.code]));
+      if (tryNext && (e.code === 'no-account' || !fatal)) {
+        if (e.code === 'no-account') store.set('oldonly', id);
+        back(); return await begin(key, signup, name, invite, soft);
+      }
       if (!(e && e.code === 'no-account' && hasNext()) || st.flipped) throw e;
       st.flipped = true; setEndpoint(onNext() ? 'old' : 'next');
-      return begin(key, signup, name, invite, soft);
-    }).then(function (r) { st.flipped = false; return r; }, function (e) { st.flipped = false; throw e; });
+      try { return await begin(key, signup, name, invite, soft); } finally { st.flipped = false; }
+    }
   }
   function signIn(key) { return beginEither(key, false); }
   function signUp(key, name, invite) { if (hasNext()) setEndpoint('next'); return begin(key, true, name, invite); }   // new accounts start on our server
