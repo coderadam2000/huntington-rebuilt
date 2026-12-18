@@ -1250,7 +1250,7 @@ const GVLink = (() => {
       lbBatch: function (items) {
         if (!st.ready) return Promise.reject(new Error('Not connected to Grapevine.'));
         var parts = []; for (var i = 0; i < items.length; i += 80) parts.push(items.slice(i, i + 80));
-        return parts.reduce(function (p, part) { return p.then(function (acc) { return rpc({ type: 'lbBatch', items: part }, 'lbAck').then(function (m) { Object.assign(acc.best, (m && m.best) || {}); return acc; }); }); }, Promise.resolve({ best: {} }));
+        return parts.reduce(function (p, part, n) { return p.then(function (acc) { return (n ? new Promise(function (r) { setTimeout(r, 1500); }) : Promise.resolve()).then(function () { var go = function () { return rpc({ type: 'lbBatch', items: part }, 'lbAck'); }; return go().catch(function () { return new Promise(function (r) { setTimeout(r, 3000); }).then(go); }); }).then(function (m) { Object.assign(acc.best, (m && m.best) || {}); return acc; }); }); }, Promise.resolve({ best: {} }));
       },
       lbLeave: function (board) { if (st.ready) paced({ type: 'lbLeave', board: board }); },
       lbGet: function (board) { return st.ready ? rpc0({ type: 'lbGet', board: board }, 'lb:' + board) : Promise.reject(new Error('Not connected to Grapevine.')); },
