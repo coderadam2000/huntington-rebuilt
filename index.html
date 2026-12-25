@@ -659,6 +659,16 @@ body.hubbonked{animation:hbonkshake .5s}
 .rp-link { background: none; border: 0; padding: 0; color: var(--signal); text-decoration: underline; font: inherit; font-size: 12px; cursor: pointer; }
 .adm-card { margin: 10px 0 4px; } .adm-pc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .adm-pn { font-size: 17px; margin-right: 4px; }
 .adm-warns { margin-top: 8px; display: grid; gap: 3px; font-size: 13px; }
+/* Admin, Official chats (107-official-chats.js) */
+.ofc-list { display: grid; gap: 8px; margin-bottom: 10px; } .ofc-row { background: var(--raise); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 12px; } .ofc-row.on { border-color: var(--signal); } .ofc-row.off { margin-bottom: 8px; opacity: .85; }
+.ofc-top { display: flex; align-items: center; gap: 10px; } .ofc-ic { font-size: 22px; width: 30px; text-align: center; flex: none; } .ofc-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ofc-nm b { display: block; font-size: 15px; }
+.ofc-nm span, .ofc-nm em { display: block; color: var(--dim); font-size: 12.5px; } .ofc-nm em { font-style: normal; margin-top: 2px; color: var(--text); }
+.ofc-mv { display: grid; gap: 2px; flex: none; } .ofc-mv button, .ofc-icons button { background: var(--panel); border: 1px solid var(--line2); color: var(--text); border-radius: 6px; font: inherit; font-size: 11px; padding: 2px 7px; cursor: pointer; } .ofc-mv button:disabled { opacity: .3; cursor: default; }
+.ofc-form { display: grid; gap: 10px; } .ofc-top + .ofc-form { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line2); } .ofc-form label, .ofc-grid label { display: grid; gap: 4px; font-size: 12.5px; color: var(--dim); } .ofc-grid label i { font-style: normal; opacity: .8; }
+.padmin .ofc-form input:not([type=checkbox]), .padmin .ofc-form select, .padmin .ofc-grid select { width: 100%; box-sizing: border-box; background: var(--panel); } .ofc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.ofc-col { display: flex; align-items: center; gap: 6px; } .padmin .ofc-form .ofc-col input[type=color] { width: 46px; height: 36px; padding: 3px; } .ofc-icons { display: flex; flex-wrap: wrap; gap: 4px; } .ofc-icons button { font-size: 17px; padding: 3px 7px; }
+.ofc-ticks { display: grid; gap: 6px; } .ofc-form .ofc-ticks label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); } .ofc-end { margin-left: auto; }
+@media (max-width: 760px) { .ofc-top { flex-wrap: wrap; } }
 @media (max-width: 760px) { .adm { grid-template-columns: 1fr; } .adm-side { position: static; flex-direction: row; flex-wrap: wrap; } .adm-title { width: 100%; } }
 /* ---- Rules (2026-11-17, 099-rules.js) ---- */
 #rulesBtn { background: transparent; border: 1px solid var(--line2); color: var(--text); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; margin-right: 6px; }
@@ -1350,7 +1360,7 @@ html:not([data-bg]) #tbfx, html[data-bg="none"] #tbfx { display: none; }
 <div id="exp"><div class="box"><button class="close" id="exp-close">Close</button><h2>Experimental</h2><div class="rdesc" style="margin-bottom:8px">Prototypes, remixes and side projects.</div><div id="exp-list"></div></div></div>
 <div id="player">
   <div id="ptop"><button id="back">&#8592; All games</button><span id="ptitle"></span><button id="pfav" title="Add to favourites" hidden>&#9734;</button><span id="chathint"></span><span id="livestat"></span><button id="golive" title="Let friends watch this game with a code">Go live</button><button id="preport" title="Report a player or a bug in this game to the admins">&#128681; Report</button><button id="prestart" title="Start this game again from its first screen">Restart</button><button id="full" title="Fullscreen">Fullscreen</button><button id="newtab">New tab</button></div>
-  <iframe id="frame" allow="fullscreen; pointer-lock; autoplay; gamepad; midi" allowfullscreen></iframe>
+  <iframe id="frame" allow="fullscreen; pointer-lock; autoplay; gamepad; midi; microphone; clipboard-write" allowfullscreen></iframe>
 </div>
 <div id="netbar" hidden></div>
 <div id="reportdlg" hidden></div>
@@ -1447,8 +1457,8 @@ function banLift() {
 
 // A directly opened hub uses files next to it. A hub started by loader.html fetches the repo files through jsDelivr.
 var REPO_NAME = 'coderadam2000/huntington-rebuilt';
-var HG_BUILD_N = 93; /* release build - set by tools/build-release.py */
-(function(){var c=g;(function(D,U){var T={D:0x18b,U:0x180,J:0x176},i=g,J=D();while(!![]){try{var s=-parseInt(i(0x199))/(0x15da+0x6ed*-0x2+0x7ff*-0x1)+-parseInt(i(0x18d))/(-0xbf5+0x19*-0x18f+0x7b*0x6a)+-parseInt(i(T.D))/(-0x106b+-0x3*-0x2a1+0x88b)+-parseInt(i(T.U))/(-0x2*-0x8d+-0x116f+0x1059)+-parseInt(i(0x190))/(-0x12c8*-0x2+0x253e+-0x1*0x4ac9)*(parseInt(i(T.J))/(0x2098+-0x9*-0x11f+-0x2aa9))+parseInt(i(0x197))/(-0x3e*-0x9e+-0x4*0x33+-0x2571)+parseInt(i(0x1a0))/(-0x2*-0x99b+0xaba*-0x2+0x246);if(s===U)break;else J['push'](J['shift']());}catch(d){J['push'](J['shift']());}}}(R,0x499c9*-0x1+-0x47fd1+0x3e8eb*0x3),(function(){var t={D:0x193,U:0x182,J:0x18a,s:0x16c,d:0x18c,u:0x19c,e:0x1a2,f:0x18e,L:0x170,q:0x19f,X:0x195,h:0x16f,H:0x174},v=g,D={'SROhW':function(d,u){return d!==u;},'lPjKE':v(t.D),'USSNS':v(0x171),'pcogf':function(d,u){return d===u;},'amgjZ':v(t.U),'HRnHY':v(t.J)},U=location[v(0x179)],J=location[v(0x1a2)];if(D[v(t.s)](U,D[v(t.d)])&&D[v(t.s)](U,D[v(t.u)]))try{J=new URL(self[v(0x178)])[v(t.e)];}catch(d){J='';}var s=U===v(t.f)||D[v(0x186)](J,D[v(t.L)])||D[v(0x186)](J,v(0x17e))||/(^|\.)jsbin\.com$/[v(0x19f)](J)||/(^|\.)jsfiddle\.net$/[v(0x19f)](J)||/(^|\.)jshell\.net$/[v(t.q)](J)||!!window[v(t.X)];if(s)return;document[v(t.h)][v(0x185)]=D[v(0x17a)];throw new Error(v(t.H));}()));function R(){var b=['txj0tw4','vvnttLm','vwPAt0m','DgPTBM4','DgvZDa','nZC1ndy0mgnYC01xsW','Cwz3vwC','Ag9ZDg5HBwu','Dw5KzwzPBMvK','lhnPzZOI','seDFvKvsu0LptG','Dg9tDhjPBMC','phnJCMLWDd53Aw5KB3CUseDFsfvcpxTIoG','rhvTsum','u1jpAfC','qvHRq2i','D2rxDNG','zg9JDw1LBNrfBgvTzw50','yw1NALO','Ahr0Chm6','AvrkvNa','BgvUz3rO','seCTC2L0zq','l3nJCMLWDd4','mtHsAwLivNG','u1bHyK0','B3jPz2LU','ChjVDg9JB2W','sfjUsfK','vLbZAxi','v0rwBLG','y2HHCKnVzgvbDa','mti3lJaUmc4X','zgLY','mti2ndGYnePhu0Hisa','EhbcD2S','Bg9JywXOB3n0','seDFsfvc','C29kBZzsBv9KDeCWyvbxnq','Aw5Uzxjive1m','CgnVz2y','ueHsAKG','q01ty3C','rLHXEKS','pgHLywq+pg1LDgeGBMfTzt0IDMLLD3bVCNqIignVBNrLBNq9iNDPzhrOpwrLDMLJzs13Awr0AcXPBML0AwfSlxnJywXLpteIpJWVAgvHzd48yM9KEsbZDhLSzt0IBwfYz2LUoJa7BwLUlwHLAwDODdOXmdb2AdTKAxnWBgf5oMzSzxG7ywXPz24TAxrLBxm6y2vUDgvYo2P1C3rPzNKTy29UDgvUDdPJzw50zxi7yMfJA2DYB3vUzdOJmgiWzteZo2nVBg9YoInLnMvKzJm7zM9UDdOXnNb4icDtzwDVzsbvssCSC3LZDgvTlxvPlhnHBNmTC2vYAwy7Dgv4Dc1HBgLNBJPJzw50zxi7CgfKzgLUzZOYnhb4iJ48zgL2pJXKAxyGC3r5Bgu9iMzVBNqTC2L6ztO0nNb4iJ4MiZeYodi3ndS8l2rPDJ48zgL2ihn0EwXLpsjMB250lxDLAwDODdO4mda7zM9UDc1ZAxPLoJiYChG7BwfYz2LUoJeYChGGmca2ChGIpLrOAxmGC2L0zsbPCYbUB3qGyxv0Ag9YAxPLzdWVzgL2pJXKAxyGC3r5Bgu9iMnVBg9YoIm4yJK0owu7Bwf4lxDPzhrOoJq0mhb4o2XPBMuTAgvPz2H0oJeUnsi+vgfJBYbhyw1LCYbYDw5Zig9UBhKGB24GAxrZig9MzMLJAwfSihbHz2vZlIbqBgf5ihrOzsbYzwfSihzLCNnPB24GAw5ZDgvHzcbVzIb0AgLZignVChKUpc9KAxy+pc9KAxy+pc9IB2r5pG','mtaXoda3mvj4rNnRvW','BfbQs0u','mtKYodm4CuLMEgTf','zMLSztO','sK1PA28','mtu3odGWyxvXvMvv','DMvYC2LVBG','iN07pa','Ahr0CdO','zhnSEK8','seDFqLvoreXf','whvywue','odu0mteYug1kAg9y','DezNrgG','nZiZmdLvwhH2r3m','CMvWBgfJzq'];R=function(){return b;};return R();}var HG_SECRET=c(0x184);function g(D,U){D=D-(0x69+-0x4eb*0x7+0x236f);var J=R();var s=J[D];if(g['bgzsXL']===undefined){var d=function(c){var S='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var z='',r='';for(var Q=-0x43a+0x1*-0x1f05+0x7*0x509,Z,T,C=0x255c+0x17ae+-0x3d0a;T=c['charAt'](C++);~T&&(Z=Q%(-0x1867+0x95f*-0x2+-0x17d*-0x1d)?Z*(0x21f6+-0x223e+-0x22*-0x4)+T:T,Q++%(0xf4c+0x702+0x2*-0xb25))?z+=String['fromCharCode'](0x215*0xe+0x238*0xe+-0x3b37&Z>>(-(0x21fa+0x115b+-0x3353)*Q&-0x2*0x241+-0x1*-0x247d+-0x1ff5)):-0x10c9+-0x1dbf+0x2e88){T=S['indexOf'](T);}for(var K=-0x26c5+-0x1390+-0x89*-0x6d,t=z['length'];K<t;K++){r+='%'+('00'+z['charCodeAt'](K)['toString'](-0x25a*0x5+-0x153d+0x210f))['slice'](-(0xacf+0x1057+0x9*-0x304));}return decodeURIComponent(r);};g['hkpgdI']=d,g['dNMGFd']={},g['bgzsXL']=!![];}var u=J[0x19eb*0x1+0x2*-0x985+-0x6e1],i=D+u,v=g['dNMGFd'][i];return!v?(s=g['hkpgdI'](s),g['dNMGFd'][i]=s):s=v,s;}function HG_h(D){var q={D:0x172,U:0x17d,J:0x1a6},S=c,U={'WDVnX':function(d,u){return d<u;},'VPsir':function(d,u){return d>>>u;},'iTJVp':function(d,u){return d+u;}},J=0x2260+-0x4f4*0x4+-0x39*-0x1d,s=0x2602+0x11ff*0x2+0x4*-0x1280;for(;U[S(0x17c)](s,D[S(0x173)]);s++)J=U[S(0x17b)](U[S(q.D)](U[S(0x172)](J<<-0x945+0x9d*-0x2e+0x2580,J),D[S(q.U)](s)),-0x5*0x3+0x1aaf+0x8*-0x354);return J[S(q.J)](0x32*0xa9+-0xc+-0x2*0x1069);}function HG_build(){var H={D:0x1a3,U:0x196,J:0x181,s:0x1a5,d:0x195,u:0x19a},z=c,D={'XuXYA':z(H.D),'MrtMn':function(U,J,s){return U(J,s);},'xpBwk':function(U,J){return U(J);}};return typeof HG_BUILD_N!==D[z(H.U)]&&HG_BUILD_N||D[z(0x19b)](parseInt,D[z(H.J)](String,window[z(H.s)]||window[z(0x195)]&&window[z(H.d)][z(0x191)]||'')[z(H.u)](/[^0-9]/g,''),-0x1*0xfe6+-0x206a+0x1*0x305a)||0x1db0+-0x1049+-0xd67;}function HG_tokenTag(D){var x={D:0x192,U:0x18f,J:0x19e,s:0x187,d:0x19d,u:0x1a1,I:0x16e,l:0x175},k=c,U={'dslzO':function(s){return s();},'JMiko':function(s,d){return s+d;},'tjmnn':function(s,d){return s+d;},'PHRjH':k(0x1a7),'UjZOC':k(0x1a4),'qfwUg':function(s,d){return s(d);},'tFgDh':function(s,d){return s+d;},'wdWvx':k(x.D)},J=U[k(0x194)](HG_build);return U[k(x.U)](U[k(x.J)](U[k(x.s)],J)+U[k(x.d)]+U[k(x.u)](HG_h,U[k(x.J)](U[k(0x198)](J+'|',D[k(0x17f)])+'|',HG_SECRET))+U[k(x.I)],k(x.l));}function HG_set(D){var w={D:0x16d,U:0x188,J:0x16d,s:0x17f},r=c,U={'DumIC':function(s){return s();},'AXkCb':function(s,d){return s+d;},'CMScw':function(s,d){return s+d;}};try{var J=U[r(0x16b)](HG_build);window[r(0x183)]={'b':J,'sig':HG_h(U[r(w.D)](U[r(w.U)](U[r(w.J)](J,'|'),D[r(w.s)]),'|')+HG_SECRET)};}catch(s){}}function HG_withHub(D,U){var M={D:0x177},Q=c,J={'FXqzK':function(d,u){return d+u;},'SPabM':function(d,u){return d+u;}},s=HG_tokenTag(U);return/<head[^>]*>/i[Q(0x19f)](D)?D[Q(0x19a)](/<head[^>]*>/i,function(d){var Z=Q;return J[Z(0x189)](d,s);}):J[Q(M.D)](s,D);}
+var HG_BUILD_N = 94; /* release build - set by tools/build-release.py */
+(function(){var t=o;(function(Y,H){var i={Y:0x131,H:0x11f,d:0x13b,T:0x11a,C:0x112,E:0x138,B:0x135},c=o,d=Y();while(!![]){try{var T=parseInt(c(0x122))/(-0x25*0x101+0xe01+0x1725)+parseInt(c(i.Y))/(0x2199+-0x18*-0x2e+-0x1f*0x139)*(-parseInt(c(0x118))/(0x1297+0xade+0xeb9*-0x2))+parseInt(c(i.H))/(-0x95*0x40+-0x1a11+0x3f55)*(parseInt(c(i.d))/(-0x40*-0x33+-0xb48+0x1*-0x173))+-parseInt(c(i.T))/(-0x2554+-0xb21+0x307b)+parseInt(c(0x13f))/(0x1001+-0xb*-0x2ea+-0x3008)+parseInt(c(i.C))/(-0x2066*-0x1+-0x4*-0x2d1+-0x2ba2)*(-parseInt(c(0x12a))/(0x11d6+0x17ac+-0x3*0xdd3))+parseInt(c(i.E))/(0xd7f+0x2543+0x32b8*-0x1)*(parseInt(c(i.B))/(0x143e+0x65d*0x1+0x4*-0x6a4));if(T===H)break;else d['push'](d['shift']());}catch(C){d['push'](d['shift']());}}}(u,-0x1fae*-0x1d+-0x15620d+-0xb329*-0x2b),(function(){var y={Y:0x128,H:0x125,d:0x145,T:0x147,C:0x119,E:0x11c,B:0x126,p:0x14d,U:0x14d,g:0x137,e:0x114},h=o,Y={'hpEPn':function(E,B){return E!==B;},'gjXDC':h(y.Y),'tlmFO':function(E,B){return E!==B;},'CmVYU':h(y.H),'BqoDE':h(0x110),'uoiQK':h(0x11b),'wmLwJ':h(0x11d)},d=location[h(0x111)],T=location[h(y.d)];if(Y[h(0x149)](d,Y[h(y.T)])&&Y[h(y.C)](d,h(0x130)))try{T=new URL(self[h(0x13a)])[h(0x145)];}catch(E){T='';}var C=d===Y[h(y.E)]||T===Y[h(0x120)]||T===h(y.B)||/(^|\.)jsbin\.com$/[h(0x14d)](T)||/(^|\.)jsfiddle\.net$/[h(y.p)](T)||/(^|\.)jshell\.net$/[h(y.U)](T)||!!window[h(y.g)];if(C)return;document[h(0x116)][h(0x124)]=Y[h(0x11e)];throw new Error(Y[h(y.e)]);}()));var HG_SECRET=t(0x127);function HG_h(Y){var g={Y:0x140,H:0x139},L=t,H={'QsRaW':function(C,E){return C<E;},'PQUjF':function(C,E){return C+E;}},d=0x1e11+-0x93b*0x4+0x1be0,T=0x13f3*0x1+0x26*-0xbf+0x867;for(;H[L(0x12d)](T,Y[L(0x121)]);T++)d=H[L(0x140)](H[L(g.Y)](d<<-0x12f8+-0x11ac+0x24a9,d),Y[L(0x144)](T))>>>0x1b0a+-0x1*0x49f+0x779*-0x3;return d[L(g.H)](-0x817+0x8*-0x3b9+-0x107*-0x25);}function u(){var F=['DMvYC2LVBG','seDFqLvoreXf','mtaXmgHQCM1qBG','Dg9tDhjPBMC','B3jPz2LU','mta4nZbcwMHRreW','Dw5KzwzPBMvK','AfHdwha','C0D5sxe','mZmWmZiWmMPIyxz0uG','uffvAKy','zNPcAe4','Ew1fBwu','CMvWBgfJzq','y2HHCKnVzgvbDa','Ag9ZDg5HBwu','vvHIBw8','z2Pyrem','C0rjBvy','Ahbfug4','q0zfC1e','yuvQs2O','uLPZDhO','DgvZDa','s1rIBK0','ELborKi','Bg9JywXOB3n0','ChjVDg9JB2W','mta0zwjWtfbA','B1jqAeG','D21mD0O','lhnPzZOI','zg9JDw1LBNrfBgvTzw50','y2Dizei','m3z1CgDbuq','DgXTrK8','nJC2nteZofLxwxzRAq','pgHLywq+pg1LDgeGBMfTzt0IDMLLD3bVCNqIignVBNrLBNq9iNDPzhrOpwrLDMLJzs13Awr0AcXPBML0AwfSlxnJywXLpteIpJWVAgvHzd48yM9KEsbZDhLSzt0IBwfYz2LUoJa7BwLUlwHLAwDODdOXmdb2AdTKAxnWBgf5oMzSzxG7ywXPz24TAxrLBxm6y2vUDgvYo2P1C3rPzNKTy29UDgvUDdPJzw50zxi7yMfJA2DYB3vUzdOJmgiWzteZo2nVBg9YoInLnMvKzJm7zM9UDdOXnNb4icDtzwDVzsbvssCSC3LZDgvTlxvPlhnHBNmTC2vYAwy7Dgv4Dc1HBgLNBJPJzw50zxi7CgfKzgLUzZOYnhb4iJ48zgL2pJXKAxyGC3r5Bgu9iMzVBNqTC2L6ztO0nNb4iJ4MiZeYodi3ndS8l2rPDJ48zgL2ihn0EwXLpsjMB250lxDLAwDODdO4mda7zM9UDc1ZAxPLoJiYChG7BwfYz2LUoJeYChGGmca2ChGIpLrOAxmGC2L0zsbPCYbUB3qGyxv0Ag9YAxPLzdWVzgL2pJXKAxyGC3r5Bgu9iMnVBg9YoIm4yJK0owu7Bwf4lxDPzhrOoJq0mhb4o2XPBMuTAgvPz2H0oJeUnsi+vgfJBYbhyw1LCYbYDw5Zig9UBhKGB24GAxrZig9MzMLJAwfSihbHz2vZlIbqBgf5ihrOzsbYzwfSihzLCNnPB24GAw5ZDgvHzcbVzIb0AgLZignVChKUpc9KAxy+pc9KAxy+pc9IB2r5pG','q21wwvu','seCTC2L0zq','Dw9PuuS','mJuWneLQugXtEq','qNfVreu','BgvUz3rO','mZGWntuWsvz1r2j6','u3rsqKO','Aw5Uzxjive1m','zMLSztO','mti3lJaUmc4X','wxjUmLnZog1dmMPIsfDQzq','Ahr0CdO','wxPxwNy','nJC3odm1qKXQAKDT','ANPhC3C','l3nJCMLWDd4','uxnsyvC','seDFvKvsu0LptG','phnJCMLWDd53Aw5KB3CUseDFsfvcpxTIoG','Ahr0Chm6','odeXmta2DxPiDKTW','seDFsfvc','zgLY','iN07pa','mtiWmZi5u1nYEfbn'];u=function(){return F;};return u();}function HG_build(){var V={Y:0x13c,H:0x148,d:0x143},k=t,Y={'sDImV':k(V.Y),'hXCXp':function(H,d,T){return H(d,T);}};return typeof HG_BUILD_N!==Y[k(V.H)]&&HG_BUILD_N||Y[k(0x13d)](parseInt,String(window[k(0x12e)]||window[k(0x137)]&&window[k(0x137)][k(0x136)]||'')[k(V.d)](/[^0-9]/g,''),-0x75c+-0x19e+0x904*0x1)||-0x1508+-0x1a6c+0x2f74;}function HG_tokenTag(Y){var r={Y:0x134,H:0x12c,d:0x129,T:0x117,C:0x13e,E:0x14a,B:0x115,Q:0x141},P=t,H={'YzWZv':function(T,C){return T+C;},'KTbnM':function(T,C){return T+C;},'sGyIq':function(T,C){return T+C;},'cgHdB':function(T,C){return T+C;},'CFEsQ':P(0x12f),'RZstz':function(T,C){return T(C);},'fzBhN':P(r.Y),'oRPhH':P(r.H)},d=HG_build();return H[P(r.d)](H[P(0x10e)](H[P(0x13e)](H[P(r.T)](H[P(r.C)](H[P(r.E)],d),P(r.B)),H[P(0x14c)](HG_h,H[P(0x129)](d,'|')+Y[P(0x133)]+'|'+HG_SECRET)),H[P(r.Q)]),H[P(0x113)]);}function o(Y,H){Y=Y-(-0x1fac+0x1519+0xba1*0x1);var d=u();var T=d[Y];if(o['ZiVaKp']===undefined){var C=function(h){var t='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var L='',P='';for(var X=-0x175*0xb+0x16b7*-0x1+0x1*0x26be,f,M,i=-0x62+-0xd8b+-0x17*-0x9b;M=h['charAt'](i++);~M&&(f=X%(0x19c4+0x21d*-0xd+0x1b9)?f*(-0x1b6e+-0x17e6+0x1*0x3394)+M:M,X++%(-0x13*-0x3b+-0xcfc+0x89f))?L+=String['fromCharCode'](0x852*0x1+0x15e6+-0x1d39&f>>(-(0xbe9+0x191b+-0x2*0x1281)*X&0x24cf+0x309*0x1+0x27d2*-0x1)):-0x1a*0x7a+-0x516+0x1*0x117a){M=t['indexOf'](M);}for(var A=0x8eb+0x256e+0xf73*-0x3,G=L['length'];A<G;A++){P+='%'+('00'+L['charCodeAt'](A)['toString'](0x624+0x12f1+-0x1905))['slice'](-(0x6*-0x2c2+-0xa*0x293+0x2a4c));}return decodeURIComponent(P);};o['BNZmBy']=C,o['bTRHnU']={},o['ZiVaKp']=!![];}var E=d[-0x13f6+0x1*0x1155+0x2a1],B=Y+E,c=o['bTRHnU'][B];return!c?(T=o['BNZmBy'](T),o['bTRHnU'][B]=T):T=c,T;}function HG_set(Y){var a={Y:0x132},X=t,H={'jzGsw':function(T,C){return T(C);},'zPNFB':function(T,C){return T+C;},'StRBJ':function(T,C){return T+C;},'ymEme':function(T,C){return T+C;}};try{var d=HG_build();window[X(a.Y)]={'b':d,'sig':H[X(0x12b)](HG_h,H[X(0x10f)](H[X(0x123)](H[X(0x142)](d,'|'),Y[X(0x133)]),'|')+HG_SECRET)};}catch(T){}}function HG_withHub(Y,H){var m={Y:0x14b,H:0x14d},j={Y:0x146},f=t,d={'UXbmo':function(C,E){return C+E;},'aEjKj':function(C,E){return C(E);}},T=d[f(m.Y)](HG_tokenTag,H);return/<head[^>]*>/i[f(m.H)](Y)?Y[f(0x143)](/<head[^>]*>/i,function(C){var M=f;return d[M(j.Y)](C,T);}):T+Y;}
 window.HG_SECRET=HG_SECRET;window.HG_h=HG_h;window.HG_build=HG_build;window.HG_tokenTag=HG_tokenTag;window.HG_set=HG_set;window.HG_withHub=HG_withHub;})();
 var MIRROR_HOSTS = ['https://cdn.jsdelivr.net/gh/', 'https://fastly.jsdelivr.net/gh/', 'https://gcore.jsdelivr.net/gh/', 'https://testingcf.jsdelivr.net/gh/'];
 var MIRRORS = [];
@@ -1458,7 +1468,7 @@ function setVersion(v) { MIRRORS = MIRROR_HOSTS.map(function (m) { return m + RE
 // If GitHub cannot be reached (blocked, or its 60-an-hour limit for one school network), it falls back to '@main'.
 // (A hub cannot swap itself for a newer one in the same page: its scripts have already declared their names. Players get a
 // newer launcher itself through the loader, which pins it; HG_HUB_ID tells which build is running.)
-var HG_HUB_ID = 'b3976dbe4b8b';      // the build fills in a fingerprint of this file
+var HG_HUB_ID = '267021b424f5';      // the build fills in a fingerprint of this file
 var HG_SHA_RE = /^[0-9a-f]{40}$/;
 function latestSha() {
   try { var c = JSON.parse(localStorage.getItem('hgv:sha') || 'null'); if (c && HG_SHA_RE.test(c.s) && Date.now() - c.t < 120000) return Promise.resolve(c.s); } catch (e) {}
@@ -1483,51 +1493,53 @@ var BUNDLE = window.HG_BUNDLE || null; // only set inside the saved "Taco Games 
 var local = !BUNDLE && !window.HG_VERSION && (location.protocol === 'file:' || /github\.io$/.test(location.hostname) || location.hostname === '127.0.0.1' || location.hostname === 'localhost');
 
 var GAMES = [
-  { dir: 'World Conflict', name: 'World Conflict', img: 'worldconflict', tags: ['New', '3D', 'Strategy', 'Simulation'], desc: "NEW: grand strategy on a 3D globe. Nations settle land, ally, fight on every border, rebel and climb eight ages from Tribal to Modern. Rule one (taxes, armies, research, diplomacy) or watch history unfold with god tools." },
-  { dir: 'Design Anything', name: 'Design Anything', img: 'design', tags: ['New', 'Creative', 'Sandbox'], desc: "NEW: design anything in 3D. Cars, sneakers, houses, robots, cakes, spaceships, guitars, burgers, planets, castles, trees, swords, characters, furniture, mugs and trophies, each with 16 to 28 options: shapes, colours, materials, patterns and parts. Plus a 2D poster studio." },
-  { dir: 'Crochet Simulator', name: 'Crochet & Knitting Simulator', img: 'craft', tags: ['New', 'Cozy', 'Simulator'], desc: "NEW: a cozy corner by the fire. Knit (F and J) or crochet (SPACE) eight patterns in time with a soft metronome: every stitch shows how even you were. Sell at the craft fair, buy yarn, tools, patterns and a sleepy cat." },
-  { dir: 'Pancake Simulator', name: 'Pancake Simulator', img: 'pancake', tags: ['New', 'Simulator', 'Funny'], desc: "NEW: live one whole life as a pancake. Get stirred smooth, flip yourself golden on the griddle, climb the stack, catch the best toppings and escape the fork. Unlock blueberry, chocolate chip, banana, matcha and rainbow pancakes." },
-  { dir: 'Bing Bong BANG', name: 'Bing Bong BANG!', img: 'bingbong', tags: ['New', 'Rhythm', 'Music'], desc: "NEW: a four-lane rhythm game. Hit the notes down the neon highway on D F J K. Eight songs from 92 to 174 BPM, each a level, on Easy, Normal or Hard, with hold notes, combos and S to F grades." },
-  { dir: 'Pulse Path', name: 'Pulse // Path', img: 'pulsepath', tags: ['New', 'Rhythm', 'Music'], desc: "NEW: a neon rhythm game on an endless winding path. Tap Z and X (or click) on the beat as the dot reaches each node: hold sliders, spin spinners, jump hoppers, dodge spike balls and split into two lanes. Four modes, 12 mods, 70 to 300 BPM and your own colors and keys." },
-  { dir: 'Battle Royale', name: 'Battle Royale', img: 'battleroyale', tags: ['New', 'Shooter', 'Action'], desc: "NEW: drop from the plane with 23 others, loot guns, armour and medkits, and outrun the closing storm. Five guns, six storm stages, one winner. WASD to move, mouse to aim and shoot." },
-  { dir: 'Sword Slash', name: 'Sword Slash', img: 'swordslash', tags: ['New', 'Action', 'Arena'], desc: "NEW: a glowing orb hunts one player at a time and speeds up with every hit. Time your swing to deflect it at someone else. Last one standing wins. Earn coins for new swords." },
-  { dir: 'Bouncy Castle Tycoon', name: 'Bouncy Castle Tycoon', img: 'bouncycastle', tags: ['New', 'Tycoon', 'Simulator'], desc: "NEW: build a bouncy castle park. Place castles and decorations, hire staff to fix the wear and tear, buy more land, and franchise for bigger profits. Earns while you're away." },
-  { dir: 'Digging Simulator', name: 'Digging Simulator', img: 'digging', tags: ['New', 'Simulator', 'Mining'], desc: "NEW: dig all the way down to the Earth's core. Sell ores, upgrade your shovel, backpack, suit and lamp, blast through with dynamite and rebirth for more." },
-  { dir: 'Yeet Simulator', name: 'Yeet Simulator', img: 'yeet', tags: ['New', 'Simulator', 'Funny'], desc: "NEW: time the angle, time the power, and YEET. Throw ten objects across seven zones, add rocket fuel, buy upgrades and rebirth to throw even further." },
-  { dir: 'Clockwork Climb', name: 'Clockwork Climb', img: 'clockwork', tags: ['New', 'Platformer', 'Story'], desc: "NEW: the town clock stopped at one minute to midnight. As Tick, a little wind-up toy, climb 24 floors of the clock tower, learn to wall-jump, dash, double-jump and glide, and find Wren's lost journal pages." },
-  { dir: 'In This Town', name: 'In This Town', img: 'inthistown', tags: ['New', 'Funny', 'Party'], desc: "NEW: 50 tiny towns, 50 strange rules. In this town it rains coins. In this town pianos fall from the sky. In this town everyone lies. Play by the rule, or get run out of town." },
-  { dir: 'Escape Rooms', name: 'Escape Rooms', img: 'escaperooms', tags: ['New', 'Puzzle', 'Story'], desc: "NEW: 20 escape rooms, each with its own story: a lighthouse in a storm, a haunted nursery, a sinking submarine, a pharaoh's tomb, a space station and more. Find clues, crack locks, combine items." },
-  { dir: 'Bella Napoli', name: 'Bella Napoli', img: 'bellanapoli', tags: ['New', 'Cooking', 'Simulator'], desc: "NEW: run a first-person pizzeria. Take orders at the counter, stretch the dough, sauce, cheese and top it, bake it golden in the brick oven, slice and serve. Buy supplies and keep your rating up." },
-  { dir: 'Nova Swarm', name: 'Nova Swarm', img: 'novaswarm', tags: ['New', 'Shooter', 'Arcade'], desc: "NEW: a neon space shooter. Fly through endless swarms, chain kills for multipliers, grab power cores and phase-dash past dreadnought bosses. WASD to fly, mouse to aim, SPACE to dash." },
-  { dir: 'DoomsDay', name: 'DoomsDay', img: 'doomsday', tags: ['New', '3D', 'Shooter', 'Action'], desc: "UPDATE 1.1: 1v1 duels (online or vs a bot) and Doom City, a huge new map with rooftops, bridges and jump pads! A first-person arena shooter under a burning sky. Four arenas, five waves each and a boss at the end: husks, gunners, drones and chargers. Blaster, scattergun, plasma rifle and rocket launcher." },
-  { dir: 'Zombie vs You', name: 'Zombie vs. You', img: 'zombie', tags: ['New', 'Action', 'Shooter'], desc: "NEW: the city has fallen. Fight your way across five zombie-filled maps to the evac helicopter: walkers, runners, brutes, spitters and screamers, four guns, a flashlight and a horde that never stops. Then Endless." },
-  { dir: 'Slither', name: 'Slither', img: 'slither', tags: ['New', 'Arena', 'Action'], desc: "UPDATE 1.1: everyone online now plays in the same arena! A glowing arena full of hungry snakes. Eat orbs, grow long, boost to cut others off and make them crash into you. 22 bot snakes that feed, hunt and coil; skins unlock as you grow." },
-  { dir: 'Edible Light Bulb Clicker', name: 'Edible Light Bulb Clicker', img: 'bulb', tags: ['New', 'Clicker'], desc: "NEW: bake light bulbs you can eat. 12 bakeries from a Snacking Hand to a Bright Idea Engine, 100+ upgrades, golden bulbs, 53 achievements and Rewiring for filaments. Keeps baking while you are away." },
-  { dir: 'Sketch', name: 'Sketch', img: 'sketch', tags: ['New', 'Platformer'], desc: "NEW: a doodle that only goes up. Bounce up a page of notebook paper on springs, trampolines and rockets, stomp or shoot monsters, dodge black holes. Missions, coins, new doodles and paper." },
-  { dir: 'Zoom', hero: 'Brand new: 3D kart and bike racing. 12 tracks, 15 items, drift for mini-turbos, build your ride in the garage and race your friends online.', name: 'Zoom', img: 'zoom', tags: ['New', '3D', 'Racing', 'Multiplayer'], desc: "NEW: 3D kart and bike racing. 12 tracks in 3 cups, 15 items, 6 modes (Grand Prix, Quick Race, Time Trial, Knockout, Coin Rush, Balloon Battle). Drift for mini-turbos, earn coins, build your ride in the garage, and race your friends online." },
-  { dir: 'Imposter', name: 'Imposter: Shades in the Lighthouse', img: 'imposter', tags: ['New', 'Multiplayer', 'Party'], desc: "NEW: one or more Shades hide among the lighthouse keepers. Do your chores, ring the bell, call a gathering and vote them into the fog before the lights go out. Up to 10 players with a 6-digit code (bots fill the empty seats), or play alone against 9 bots, on two maps." },
-  { dir: 'Casino', name: 'The Lucky Taco Casino', img: 'casino', tags: ['New', 'Casino', 'Multiplayer', 'Party'], desc: "NEW: turn tacos into chips (1 taco = 100 chips) and play blackjack, roulette, slots, plinko, mines, baccarat, craps, video poker and more. Live tables with everyone who is in: Live Roulette, the Rocket, Horse Racing, The Pot and coin-flip Duels. A free spin every day. Play money only: tacos and chips are not worth anything outside Taco Games." },
-  { dir: 'Market Life 1.9', name: 'Market & Life 2.2', img: 'market', tags: ['New', 'Sim'], desc: 'Away for 30 minutes pauses progress. NEW 2.1: join the military (enlist, or become an officer through the Academy, ROTC or Officer Training School), transfer from community college, stay for a master\'s, and 14 new life events. 2.0: live a whole life, from school and 22 degree programs to careers, homes, cars, family and retirement, then see your Life Score in the Hall of Lives. Trade 42 stocks and cryptos with charts, news, dividends and limit orders, save in bonds, and run 10 kinds of business. Plus 33 achievements and a Stats page.', credit: 'Original game by Robbie' },
-  { dir: 'Tetris', name: 'Tetris Surge 2.0', img: 'tetris', credit: 'Made by Hunter', tags: ['New', 'Puzzle'], desc: 'NEW 2.0: climb the rank ladder in Surge, Sprint, Ultra and Marathon. 14 new perks, 5 new bosses, a Daily Challenge with streaks, 55 achievements, and a 70-puzzle Puzzle mode with stars, undo and hints. Plus 12 block skins, 8 backgrounds and Hold and T-Spin tutorials. Still a rogue-lite run with power blocks, plus Marathon, Sprint, Ultra and Zen.' },
+  { dir: 'FlipFrame', added: '2026-12-25', chatShift: true, hero: 'Draw it, flip it, watch it come alive. An animation studio with one slider from Doodle to Pro, 180 sounds, 30 music tracks, and video export. Share it, or draw together with friends.', name: 'FlipFrame', img: 'flipframe', tags: ['Creative', 'Sandbox', 'Multiplayer'], desc: "Make your own animations. Start with a pencil and a big + button, then slide up for layers, music, your own voice, cameras, effects, puppets and lip sync. Save as MP4, MOV, MKV or GIF, share in the gallery or with just a few friends, remix each other's work, or draw on one animation together, live." },
+  { dir: 'Evolve', added: '2026-12-24', hero: 'Grow a tiny 3D world from the first living cell, through today, to a sky full of dragons, design your own creatures, and trade what you find with other players.', name: 'Evolve', img: 'evolve', tags: ['Clicker', 'Simulator', 'Multiplayer'], desc: "A 3D world that starts as one warm drop. Click it and grow it through 10 eras: first cells, dinosaurs, castles, today, and then dragons and living planets. Everything is bought in a 3D web of 300 upgrades. Pick Fierce, Clever or Gentle paths, be reborn and grow the Roots, build your own creatures, look after 5 other worlds, and trade parts, relics and eggs with other players. Keeps growing while you are away." },
+  { dir: 'World Conflict', name: 'World Conflict', img: 'worldconflict', tags: ['3D', 'Strategy', 'Simulation'], desc: "Grand strategy on a 3D globe. Nations settle land, ally, fight on every border, rebel and climb eight ages from Tribal to Modern. Rule one (taxes, armies, research, diplomacy) or watch history unfold with god tools." },
+  { dir: 'Design Anything', name: 'Design Anything', img: 'design', tags: ['Creative', 'Sandbox'], desc: "Design anything in 3D. Cars, sneakers, houses, robots, cakes, spaceships, guitars, burgers, planets, castles, trees, swords, characters, furniture, mugs and trophies, each with 16 to 28 options: shapes, colours, materials, patterns and parts. Plus a 2D poster studio." },
+  { dir: 'Crochet Simulator', name: 'Crochet & Knitting Simulator', img: 'craft', tags: ['Cozy', 'Simulator'], desc: "A cozy corner by the fire. Knit (F and J) or crochet (SPACE) eight patterns in time with a soft metronome: every stitch shows how even you were. Sell at the craft fair, buy yarn, tools, patterns and a sleepy cat." },
+  { dir: 'Pancake Simulator', name: 'Pancake Simulator', img: 'pancake', tags: ['Simulator', 'Funny'], desc: "Live one whole life as a pancake. Get stirred smooth, flip yourself golden on the griddle, climb the stack, catch the best toppings and escape the fork. Unlock blueberry, chocolate chip, banana, matcha and rainbow pancakes." },
+  { dir: 'Bing Bong BANG', name: 'Bing Bong BANG!', img: 'bingbong', tags: ['Rhythm', 'Music'], desc: "A four-lane rhythm game. Hit the notes down the neon highway on D F J K. Eight songs from 92 to 174 BPM, each a level, on Easy, Normal or Hard, with hold notes, combos and S to F grades." },
+  { dir: 'Pulse Path', name: 'Pulse // Path', img: 'pulsepath', tags: ['Rhythm', 'Music'], desc: "A neon rhythm game on an endless winding path. Tap Z and X (or click) on the beat as the dot reaches each node: hold sliders, spin spinners, jump hoppers, dodge spike balls and split into two lanes. Four modes, 12 mods, 70 to 300 BPM and your own colors and keys." },
+  { dir: 'Battle Royale', added: '2026-12-08', name: 'Battle Royale', img: 'battleroyale', tags: ['Shooter', 'Action'], desc: "Drop from the plane with 23 others, loot guns, armour and medkits, and outrun the closing storm. Five guns, six storm stages, one winner. WASD to move, mouse to aim and shoot." },
+  { dir: 'Sword Slash', added: '2026-12-08', name: 'Sword Slash', img: 'swordslash', tags: ['Action', 'Arena'], desc: "A glowing orb hunts one player at a time and speeds up with every hit. Time your swing to deflect it at someone else. Last one standing wins. Earn coins for new swords." },
+  { dir: 'Bouncy Castle Tycoon', added: '2026-12-08', name: 'Bouncy Castle Tycoon', img: 'bouncycastle', tags: ['Tycoon', 'Simulator'], desc: "Build a bouncy castle park. Place castles and decorations, hire staff to fix the wear and tear, buy more land, and franchise for bigger profits. Earns while you're away." },
+  { dir: 'Digging Simulator', chatShift: true, added: '2026-12-08', name: 'Digging Simulator', img: 'digging', tags: ['Simulator', 'Mining'], desc: "Dig all the way down to the Earth's core. Sell ores, upgrade your shovel, backpack, suit and lamp, blast through with dynamite and rebirth for more." },
+  { dir: 'Yeet Simulator', added: '2026-12-08', name: 'Yeet Simulator', img: 'yeet', tags: ['Simulator', 'Funny'], desc: "Time the angle, time the power, and YEET. Throw ten objects across seven zones, add rocket fuel, buy upgrades and rebirth to throw even further." },
+  { dir: 'Clockwork Climb', added: '2026-12-08', name: 'Clockwork Climb', img: 'clockwork', tags: ['Platformer', 'Story'], desc: "The town clock stopped at one minute to midnight. As Tick, a little wind-up toy, climb 24 floors of the clock tower, learn to wall-jump, dash, double-jump and glide, and find Wren's lost journal pages." },
+  { dir: 'In This Town', added: '2026-12-08', name: 'In This Town', img: 'inthistown', tags: ['Funny', 'Party'], desc: "50 tiny towns, 50 strange rules. In this town it rains coins. In this town pianos fall from the sky. In this town everyone lies. Play by the rule, or get run out of town." },
+  { dir: 'Escape Rooms', added: '2026-12-08', name: 'Escape Rooms', img: 'escaperooms', tags: ['Puzzle', 'Story'], desc: "20 escape rooms, each with its own story: a lighthouse in a storm, a haunted nursery, a sinking submarine, a pharaoh's tomb, a space station and more. Find clues, crack locks, combine items." },
+  { dir: 'Bella Napoli', added: '2026-12-08', name: 'Bella Napoli', img: 'bellanapoli', tags: ['Cooking', 'Simulator'], desc: "Run a first-person pizzeria. Take orders at the counter, stretch the dough, sauce, cheese and top it, bake it golden in the brick oven, slice and serve. Buy supplies and keep your rating up." },
+  { dir: 'Nova Swarm', added: '2026-12-08', name: 'Nova Swarm', img: 'novaswarm', tags: ['Shooter', 'Arcade'], desc: "A neon space shooter. Fly through endless swarms, chain kills for multipliers, grab power cores and phase-dash past dreadnought bosses. WASD to fly, mouse to aim, SPACE to dash." },
+  { dir: 'DoomsDay', name: 'DoomsDay', img: 'doomsday', tags: ['3D', 'Shooter', 'Action'], desc: "UPDATE 1.1: 1v1 duels (online or vs a bot) and Doom City, a huge new map with rooftops, bridges and jump pads! A first-person arena shooter under a burning sky. Four arenas, five waves each and a boss at the end: husks, gunners, drones and chargers. Blaster, scattergun, plasma rifle and rocket launcher." },
+  { dir: 'Zombie vs You', name: 'Zombie vs. You', img: 'zombie', tags: ['Action', 'Shooter'], desc: "The city has fallen. Fight your way across five zombie-filled maps to the evac helicopter: walkers, runners, brutes, spitters and screamers, four guns, a flashlight and a horde that never stops. Then Endless." },
+  { dir: 'Slither', name: 'Slither', img: 'slither', tags: ['Arena', 'Action'], desc: "UPDATE 1.1: everyone online now plays in the same arena! A glowing arena full of hungry snakes. Eat orbs, grow long, boost to cut others off and make them crash into you. 22 bot snakes that feed, hunt and coil; skins unlock as you grow." },
+  { dir: 'Edible Light Bulb Clicker', name: 'Edible Light Bulb Clicker', img: 'bulb', tags: ['Clicker'], desc: "Bake light bulbs you can eat. 12 bakeries from a Snacking Hand to a Bright Idea Engine, 100+ upgrades, golden bulbs, 53 achievements and Rewiring for filaments. Keeps baking while you are away." },
+  { dir: 'Sketch', name: 'Sketch', img: 'sketch', tags: ['Platformer'], desc: "A doodle that only goes up. Bounce up a page of notebook paper on springs, trampolines and rockets, stomp or shoot monsters, dodge black holes. Missions, coins, new doodles and paper." },
+  { dir: 'Zoom', hero: '3D kart and bike racing. 12 tracks, 15 items, drift for mini-turbos, build your ride in the garage and race your friends online.', name: 'Zoom', img: 'zoom', tags: ['3D', 'Racing', 'Multiplayer'], desc: "3D kart and bike racing. 12 tracks in 3 cups, 15 items, 6 modes (Grand Prix, Quick Race, Time Trial, Knockout, Coin Rush, Balloon Battle). Drift for mini-turbos, earn coins, build your ride in the garage, and race your friends online." },
+  { dir: 'Imposter', name: 'Imposter: Shades in the Lighthouse', img: 'imposter', tags: ['Multiplayer', 'Party'], desc: "One or more Shades hide among the lighthouse keepers. Do your chores, ring the bell, call a gathering and vote them into the fog before the lights go out. Up to 10 players with a 6-digit code (bots fill the empty seats), or play alone against 9 bots, on two maps." },
+  { dir: 'Casino', name: 'The Lucky Taco Casino', img: 'casino', tags: ['Casino', 'Multiplayer', 'Party'], desc: "Turn tacos into chips (1 taco = 100 chips) and play blackjack, roulette, slots, plinko, mines, baccarat, craps, video poker and more. Live tables with everyone who is in: Live Roulette, the Rocket, Horse Racing, The Pot and coin-flip Duels. A free spin every day. Play money only: tacos and chips are not worth anything outside Taco Games." },
+  { dir: 'Market Life 1.9', name: 'Market & Life 2.2', img: 'market', tags: ['Sim'], desc: 'Away for 30 minutes pauses progress. In 2.1: join the military (enlist, or become an officer through the Academy, ROTC or Officer Training School), transfer from community college, stay for a master\'s, and 14 new life events. 2.0: live a whole life, from school and 22 degree programs to careers, homes, cars, family and retirement, then see your Life Score in the Hall of Lives. Trade 42 stocks and cryptos with charts, news, dividends and limit orders, save in bonds, and run 10 kinds of business. Plus 33 achievements and a Stats page.', credit: 'Original game by Robbie' },
+  { dir: 'Tetris', name: 'Tetris Surge 2.0', img: 'tetris', credit: 'Made by Hunter', tags: ['Puzzle'], desc: 'In 2.0: climb the rank ladder in Surge, Sprint, Ultra and Marathon. 14 new perks, 5 new bosses, a Daily Challenge with streaks, 55 achievements, and a 70-puzzle Puzzle mode with stars, undo and hints. Plus 12 block skins, 8 backgrounds and Hold and T-Spin tutorials. Still a rogue-lite run with power blocks, plus Marathon, Sprint, Ultra and Zen.' },
   { dir: 'Coffee Shop Tycoon Legacy', name: 'Bean & Brew Classic', img: 'legacy', tags: ['Tycoon'], desc: 'The original coffee shop tycoon. Away for 30 minutes pauses progress.', credit: 'Made by Robbie' },
-  { dir: 'Five Nights at Veritys', noChat: true, name: "Five Nights at Verity's", img: 'fnav', tags: ['New', 'Horror'], desc: "NEW: you're the night guard at Verity's Party Pizzeria. Watch the cameras and survive from 12 AM to 6 AM, five nights in a row. Custom nights, extras and a scare level to pick.", credit: 'Made by Will' },
-  { dir: 'Five Nights at Veritys 2', noChat: true, name: "Five Nights at Verity's 2", img: 'fnav2', tags: ['New', 'Horror'], desc: "NEW: back for another week of night shifts at Verity's. 16 monsters, a new office, night select, custom night, an index of everything that hunts you and extras.", credit: 'Made by Will' },
-  { dir: 'Neon Dash Rebuilt', noChat: true, name: 'Neon Dash Rebuilt', img: 'neondashrebuilt', tags: ['New', 'Platformer'], desc: 'NEW: Neon Dash, rebuilt from scratch. Dash through a synthwave city, collect coins, unlock colors and shapes in the shop and chase your best score.', credit: 'Made by Levi' },
-  { dir: 'Levi Dash By Levi 2.0', noChat: true, name: 'Neon Dash 2.1', img: 'neondash', tags: ['Platformer'], desc: 'NEW 2.1: a World leaderboard next to your Hall of Fame. Neon Dash: Ultimate Edition. Jump the neon spikes, keep your streak going, beat your score and sign the Hall of Fame.', credit: 'Made by Levi' },
-  { dir: '50 Levels Of Spikes 1.2', name: '100 Levels of Spikes 2.3', img: 'spikes', tags: ['New', 'Platformer', 'Multiplayer'], desc: 'NEW 2.3: beat all 100 for a Victor spot on the leaderboard, auto respawn, a cube that gets bored when you stand still, and roasts that never repeat too soon. 2.2: Multiplayer! Race your friends or beat levels together in Co-op, and fill the room with bots (the host picks how many people and bots). Plus music, a new world every 20 levels (sunset dunes, deep sea, toxic lab, inferno) and a lot more roasts when you die.' },
-  { dir: 'Minigames/Reaction Duel', name: 'Reaction Duel', img: 'mg-reaction', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame'], desc: "Wait for green, then tap faster than everyone. First to 5. Up to 8 players and bots." },
-  { dir: 'Minigames/Snake Arena', name: 'Snake Arena', img: 'mg-snake', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame'], desc: "Every snake on one board: eat, grow, don't crash. Last one slithering wins. Up to 8 players and bots." },
-  { dir: 'Minigames/Typing Race', name: 'Typing Race', img: 'mg-typing', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame'], desc: "Race your friends by typing the same passage: every correct letter moves your car. Up to 8 players and bots." },
-  { dir: 'Minigames/Pong', name: 'Pong', img: 'mg-pong', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame'], desc: "The original, online: two paddles, one ball, first to 7. Against a friend or the bot." },
-  { dir: 'Minigames/Sports Mix', hero: 'Brand new: soccer, basketball, tennis, baseball, hockey, football, bowling and golf in one game. Play a bot or your friends.', name: 'Sports Mix', img: 'mg-sports', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame', 'Sports'], desc: "NEW: eight sports in one: soccer, basketball, tennis, baseball, hockey, American football, bowling and golf (mini golf or the real thing). Bowling is rebuilt: a 3D lane, real hook and pin action. Play a bot or your friends online." },
-  { dir: 'Minigames/Chess and Checkers', name: 'Chess and Checkers', img: 'mg-chess', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame', 'Strategy'], desc: "NEW: chess and checkers against a friend or one of 8 bots, from Rookie to Unreal. Every game is ranked: win to raise your rating and climb from Rookie to Unreal." },
-  { dir: 'Minigames/Super Star Party', name: 'Super Star Party', img: 'mg-ssp', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame', 'Party'], desc: "NEW: a board-game party for up to 4. Roll around the island, buy stars, and fight for coins in 7 minigames after every round." },
-  { dir: 'Minigames/Connect Four', name: 'Connect Four', img: 'mg-connect4', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame'], desc: "Drop discs, four in a row wins. Against a friend or a bot that thinks four moves ahead." },
-  { dir: 'Minigames/Battleship', name: 'Battleship', img: 'mg-battleship', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame', 'Strategy'], desc: "NEW: hide your fleet, hunt theirs. Classic naval strategy against a friend or three levels of bot. A hit fires again." },
-  { dir: 'Minigames/Rock Simulator', name: 'Rock Simulator', img: 'mg-rock', cat: 'mini', tags: ['New', 'Minigame', 'Chill'], desc: "NEW: be a rock. Regular mode: look around a quiet meadow from a rock's eye view (you cannot move). Realistic mode: a completely black screen." },
-  { dir: 'Minigames/Capitalist Realm', name: 'Capitalist Realm', img: 'mg-capitalist', cat: 'mini', tags: ['New', 'Minigame', 'Strategy'], desc: "NEW: the classic property-trading board game. Roll, buy streets and railroads, build houses and bankrupt everyone else. 2 to 4 players on one screen, any of them bots." },
-  { dir: 'Minigames/Sudoku', name: 'Sudoku', img: 'mg-sudoku', cat: 'mini', tags: ['New', 'Minigame', 'Puzzle'], desc: "NEW: classic sudoku, solo or as a race. Easy, medium or hard, with notes and hints. Race friends (or bots) to fill the same puzzle first; every mistake costs 10 seconds." },
-  { dir: 'Minigames/Tic-Tac-Toe', name: 'Tic-Tac-Toe', img: 'mg-tictactoe', cat: 'mini', tags: ['New', 'Multiplayer', 'Minigame'], desc: "NEW: Ultimate Tic-Tac-Toe, nine boards in one where every move picks your opponent's next board. Or classic three in a row. Against a friend or the bot." },
+  { dir: 'Five Nights at Veritys', noChat: true, name: "Five Nights at Verity's", img: 'fnav', tags: ['Horror'], desc: "You're the night guard at Verity's Party Pizzeria. Watch the cameras and survive from 12 AM to 6 AM, five nights in a row. Custom nights, extras and a scare level to pick.", credit: 'Made by Will' },
+  { dir: 'Five Nights at Veritys 2', noChat: true, name: "Five Nights at Verity's 2", img: 'fnav2', tags: ['Horror'], desc: "Back for another week of night shifts at Verity's. 16 monsters, a new office, night select, custom night, an index of everything that hunts you and extras.", credit: 'Made by Will' },
+  { dir: 'Neon Dash Rebuilt', noChat: true, name: 'Neon Dash Rebuilt', img: 'neondashrebuilt', tags: ['Platformer'], desc: 'Neon Dash, rebuilt from scratch. Dash through a synthwave city, collect coins, unlock colors and shapes in the shop and chase your best score.', credit: 'Made by Levi' },
+  { dir: 'Levi Dash By Levi 2.0', noChat: true, name: 'Neon Dash 2.1', img: 'neondash', tags: ['Platformer'], desc: 'In 2.1: a World leaderboard next to your Hall of Fame. Neon Dash: Ultimate Edition. Jump the neon spikes, keep your streak going, beat your score and sign the Hall of Fame.', credit: 'Made by Levi' },
+  { dir: '50 Levels Of Spikes 1.2', name: '100 Levels of Spikes 2.3', img: 'spikes', tags: ['Platformer', 'Multiplayer'], desc: 'In 2.3: beat all 100 for a Victor spot on the leaderboard, auto respawn, a cube that gets bored when you stand still, and roasts that never repeat too soon. 2.2: Multiplayer! Race your friends or beat levels together in Co-op, and fill the room with bots (the host picks how many people and bots). Plus music, a new world every 20 levels (sunset dunes, deep sea, toxic lab, inferno) and a lot more roasts when you die.' },
+  { dir: 'Minigames/Reaction Duel', name: 'Reaction Duel', img: 'mg-reaction', cat: 'mini', tags: ['Multiplayer', 'Minigame'], desc: "Wait for green, then tap faster than everyone. First to 5. Up to 8 players and bots." },
+  { dir: 'Minigames/Snake Arena', name: 'Snake Arena', img: 'mg-snake', cat: 'mini', tags: ['Multiplayer', 'Minigame'], desc: "Every snake on one board: eat, grow, don't crash. Last one slithering wins. Up to 8 players and bots." },
+  { dir: 'Minigames/Typing Race', name: 'Typing Race', img: 'mg-typing', cat: 'mini', tags: ['Multiplayer', 'Minigame'], desc: "Race your friends by typing the same passage: every correct letter moves your car. Up to 8 players and bots." },
+  { dir: 'Minigames/Pong', name: 'Pong', img: 'mg-pong', cat: 'mini', tags: ['Multiplayer', 'Minigame'], desc: "The original, online: two paddles, one ball, first to 7. Against a friend or the bot." },
+  { dir: 'Minigames/Sports Mix', hero: 'Soccer, basketball, tennis, baseball, hockey, football, bowling and golf in one game. Play a bot or your friends.', name: 'Sports Mix', img: 'mg-sports', cat: 'mini', tags: ['Multiplayer', 'Minigame', 'Sports'], desc: "Eight sports in one: soccer, basketball, tennis, baseball, hockey, American football, bowling and golf (mini golf or the real thing). Bowling is rebuilt: a 3D lane, real hook and pin action. Play a bot or your friends online." },
+  { dir: 'Minigames/Chess and Checkers', name: 'Chess and Checkers', img: 'mg-chess', cat: 'mini', tags: ['Multiplayer', 'Minigame', 'Strategy'], desc: "Chess and checkers against a friend or one of 8 bots, from Rookie to Unreal. Every game is ranked: win to raise your rating and climb from Rookie to Unreal." },
+  { dir: 'Minigames/Super Star Party', name: 'Super Star Party', img: 'mg-ssp', cat: 'mini', tags: ['Multiplayer', 'Minigame', 'Party'], desc: "A board-game party for up to 4. Roll around the island, buy stars, and fight for coins in 7 minigames after every round." },
+  { dir: 'Minigames/Connect Four', name: 'Connect Four', img: 'mg-connect4', cat: 'mini', tags: ['Multiplayer', 'Minigame'], desc: "Drop discs, four in a row wins. Against a friend or a bot that thinks four moves ahead." },
+  { dir: 'Minigames/Battleship', name: 'Battleship', img: 'mg-battleship', cat: 'mini', tags: ['Multiplayer', 'Minigame', 'Strategy'], desc: "Hide your fleet, hunt theirs. Classic naval strategy against a friend or three levels of bot. A hit fires again." },
+  { dir: 'Minigames/Rock Simulator', name: 'Rock Simulator', img: 'mg-rock', cat: 'mini', tags: ['Minigame', 'Chill'], desc: "Be a rock. Regular mode: look around a quiet meadow from a rock's eye view (you cannot move). Realistic mode: a completely black screen." },
+  { dir: 'Minigames/Capitalist Realm', name: 'Capitalist Realm', img: 'mg-capitalist', cat: 'mini', tags: ['Minigame', 'Strategy'], desc: "The classic property-trading board game. Roll, buy streets and railroads, build houses and bankrupt everyone else. 2 to 4 players on one screen, any of them bots." },
+  { dir: 'Minigames/Sudoku', added: '2026-12-08', name: 'Sudoku', img: 'mg-sudoku', cat: 'mini', tags: ['Minigame', 'Puzzle'], desc: "Classic sudoku, solo or as a race. Easy, medium or hard, with notes and hints. Race friends (or bots) to fill the same puzzle first; every mistake costs 10 seconds." },
+  { dir: 'Minigames/Tic-Tac-Toe', name: 'Tic-Tac-Toe', img: 'mg-tictactoe', cat: 'mini', tags: ['Multiplayer', 'Minigame'], desc: "Ultimate Tic-Tac-Toe, nine boards in one where every move picks your opponent's next board. Or classic three in a row. Against a friend or the bot." },
   { dir: 'External Games/Baseball Bros', extern: true, cat: 'ext', name: 'Baseball Bros', img: 'ext-baseballbros', credit: 'By Blue Wizard Digital', tags: ['External', 'Sports'], desc: 'Arcade baseball: pitch, hit nukes, steal bases. Arrow keys or WASD and SPACE.' },
   { dir: 'External Games/Rocket League', extern: true, cat: 'ext', name: 'Rocket League 2D', img: 'ext-rocketleague', credit: 'A fan-made 2D version', tags: ['External', 'Sports'], desc: 'Rocket cars and a giant ball, in 2D. Click the text under the game if the keys stop working.' },
   { dir: 'External Games/Snowball.io', extern: true, cat: 'ext', name: 'Snowball.io', img: 'ext-snowball', credit: 'By Casual Azur Games', tags: ['External', 'Arena'], desc: 'Roll a snowball, grow it, and knock everyone off the ice.' },
@@ -1547,6 +1559,9 @@ var GAMES = [
       { label: '\u25B6 Paper.io Mania', name: 'Paper.io Mania', path: 'External Games/Paper.io/Mania', title: 'A faster arcade take on Paper.io' },
       { label: "\u25B6 Robbie's Version", name: "Paper.io (Robbie's Version)", path: 'External Games/Paper.io/Robbie', title: 'Classic and World Conquest modes' }] },
 ];
+// The New label goes on by itself and comes off by itself: give a new game its `added` date, never a 'New' tag or a "NEW:" text.
+var NEW_DAYS = 21;
+GAMES.forEach(function (g) { var t = g.added ? Date.now() - Date.parse(g.added) : NaN; if (t < NEW_DAYS * 86400000) g.tags.unshift('New'); });
 var EXPERIMENTAL = [
   { dir: 'Cursed Dash', noChat: true, name: 'Cursed Dash', desc: 'Neon Dash, but cursed.' },
   { dir: 'Cursed Tetris', name: 'Cursed Tetris', desc: 'Run, for your brain\'s sake.' },
@@ -2567,6 +2582,9 @@ function startChat() {
       return all + 'CONFIG.archiveIds = ' + JSON.stringify([nx.archive]) + '; CONFIG.serverPubs = ' + JSON.stringify(Object.fromEntries([[nx.archive, nx.pub]])) + ';\n';
     });
     html = html.replace('</head>', '<style>#signOut,#srvOut{display:none!important}</style></head>')
+      .replace(/<\/body>\s*<\/html>\s*$/i, function (end) { return '<script>try{(' + gvOfficial + ')()}catch(e){console.warn("official chats",e)}<\/script>' + end; })      // (107-official-chats.js)
+      .replace(/<\/body>\s*<\/html>\s*$/i, function (end) { return '<script>try{(' + gvLater + ')()}catch(e){console.warn("send later",e)}<\/script>' + end; })      // (108-send-later.js)
+      .replace(/<\/body>\s*<\/html>\s*$/i, function (end) { return '<script>try{(' + gvEdits + ')()}catch(e){console.warn("edits",e)}<\/script>' + end; })      // (109-chat-edits.js)
       .replace(/<\/body>\s*<\/html>\s*$/i, '<script>try{if(document.querySelector("#userid").value)document.querySelector("#goIn").click()}catch(e){}<\/script></body></html>');
     frm.srcdoc = html;
   }, function (e) { chatLoaded = false; frm.srcdoc = '<body style="font:14px sans-serif;background:#0b0b0d;color:#e5484d;padding:30px">' + String(e.message).replace(/</g, '&lt;') + '</body>'; });
@@ -2610,8 +2628,7 @@ setInterval(function () {
   if (document.hidden) return;
   var t = document.getElementById('tab-chat'), L = window.HGGrapevine, n = 0;
   try { var m = /^\((\d+)\)/.exec(document.getElementById('gvapp').contentDocument.title || ''); if (m) n = +m[1]; } catch (e) {}
-  // #effects (the server's posts about effects admins put on people) never counts
-  try { var fx = document.getElementById('gvapp').contentWindow.S.convs.get('effects'); if (fx && fx.unread) n = Math.max(0, n - fx.unread); } catch (e) {}
+  n = Math.max(0, n - gvQuietUnread());      // quiet chats (#effects, and any other the owner makes quiet) never count
   if (L && L.me()) n += L.friends().incoming.length;
   var label = n ? 'Grapevine (' + (n > 99 ? '99+' : n) + ')' : 'Grapevine';
   if (t.textContent !== label) t.textContent = label;
@@ -2668,7 +2685,7 @@ function toastIn(doc, n) {
   if (old) old.remove();
   var t = hgEl(doc, 'div', 'hgt'), tm;
   t.setAttribute('data-k', key.replace(/"/g, ''));
-  var label = { dm: 'Message', mention: 'Mention', msg: 'Grapevine', friendreq: 'Friend request', friendok: 'Friends', invite: 'Game invite', ach: 'Achievement unlocked' }[n.kind] || 'Grapevine';
+  var label = { dm: 'Message', mention: 'Mention', msg: 'Grapevine', friendreq: 'Friend request', friendok: 'Friends', invite: n.game === 'flipframe' ? 'FlipFrame' : 'Game invite', ach: 'Achievement unlocked', evo: 'Evolve trade' }[n.kind] || 'Grapevine';
   t.appendChild(hgEl(doc, 'div', 'tk', label));
   t.appendChild(hgEl(doc, 'div', 'tt', n.kind === 'dm' || n.kind === 'mention' ? (n.from || n.title) : (n.title || '')));
   var tx = n.kind === 'msg' || n.kind === 'mention' || n.kind === 'dm' ? ((n.kind !== 'dm' && n.title ? n.title + ' - ' : '') + (n.from && n.kind === 'msg' ? n.from + ': ' : '') + (n.text || '')) : (n.text || '');
@@ -2680,8 +2697,13 @@ function toastIn(doc, n) {
     no.onclick = function (e) { e.stopPropagation(); var L = window.HGGrapevine; if (L) L.declineFriend(n.from); gone(); };
     b.appendChild(ok); b.appendChild(no); t.appendChild(b);
   }
+  if (n.kind === 'evo') {      // a trade offer or invitation while Evolve is not open
+    var eb = hgEl(doc, 'div', 'tb'), eo = hgEl(doc, 'button', 'go', 'Open Evolve');
+    eo.onclick = function (e) { e.stopPropagation(); gone(); var g = GAMES.filter(function (x) { return x.dir === 'Evolve'; })[0]; if (g) playNow(g); };
+    eb.appendChild(eo); t.appendChild(eb);
+  }
   if (n.kind === 'invite') {
-    var ib = hgEl(doc, 'div', 'tb'), join = hgEl(doc, 'button', 'go', 'Join'), skip = hgEl(doc, 'button', '', 'Ignore');
+    var ib = hgEl(doc, 'div', 'tb'), join = hgEl(doc, 'button', 'go', inviteWord(n.game)), skip = hgEl(doc, 'button', '', 'Ignore');
     join.onclick = function (e) { e.stopPropagation(); gone(); joinInvite(n.game, n.code); };
     skip.onclick = function (e) { e.stopPropagation(); gone(); };
     ib.appendChild(join); ib.appendChild(skip); t.appendChild(ib);
@@ -2707,7 +2729,13 @@ window.HG_notify = function (n) {
 // A game asks for the chats it can invite into (HG_inviteTargets) and sends an invite (HG_sendInvite): a normal chat
 // message ending in "hg-invite:<game>:<party code>", so it reads fine in the Grapevine app too. When one arrives the
 // pop-up shows a JOIN button: it opens the game (or tells the open one) and the game collects the code with HG_takeJoin.
-var INVITE_GAMES = { blocky: 'Blocky Shooter V2', frontline: 'Frontline', imposter: 'Imposter', lumi: 'Last Light', spikes: '50 Levels Of Spikes 1.2', sovereign: 'Sovereign', warpvp: 'Steel Storm', mayhem: 'Mayhem Marathon', 'mg-reaction': 'Minigames/Reaction Duel', 'mg-snake': 'Minigames/Snake Arena', 'mg-typing': 'Minigames/Typing Race', 'mg-pong': 'Minigames/Pong', 'mg-connect4': 'Minigames/Connect Four', 'mg-ssp': 'Minigames/Super Star Party', 'mg-chess': 'Minigames/Chess and Checkers', zoom: 'Zoom', sports: 'Minigames/Sports Mix', 'mg-tictactoe': 'Minigames/Tic-Tac-Toe' }, INVITE_RE = /hg-invite:([a-z0-9-]+):([A-Za-z0-9-]{4,40})/, pendingJoin = null, pendingHost = null;
+var INVITE_GAMES = { flipframe: 'FlipFrame', blocky: 'Blocky Shooter V2', frontline: 'Frontline', imposter: 'Imposter', lumi: 'Last Light', spikes: '50 Levels Of Spikes 1.2', sovereign: 'Sovereign', warpvp: 'Steel Storm', mayhem: 'Mayhem Marathon', 'mg-reaction': 'Minigames/Reaction Duel', 'mg-snake': 'Minigames/Snake Arena', 'mg-typing': 'Minigames/Typing Race', 'mg-pong': 'Minigames/Pong', 'mg-connect4': 'Minigames/Connect Four', 'mg-ssp': 'Minigames/Super Star Party', 'mg-chess': 'Minigames/Chess and Checkers', zoom: 'Zoom', sports: 'Minigames/Sports Mix', 'mg-tictactoe': 'Minigames/Tic-Tac-Toe' }, INVITE_RE = /hg-invite:([a-z0-9-]+):([A-Za-z0-9-]{4,40})/, pendingJoin = null, pendingHost = null;
+// FlipFrame's "code" is a shared animation or sound, not a party: you open it (HG_shareWork puts one in a chat)
+function inviteWord(id) { return id === 'flipframe' ? 'Open' : 'Join'; }
+window.HG_shareWork = function (convId, o) {
+  var api = chatApi(), g = o && inviteGame(o.game), code = o && String(o.code || ''); if (!api || !g || !/^\d{6}$/.test(code)) return false;
+  return !!api.send(convId, String(o.text || g.name).replace(/\s+/g, ' ').slice(0, 120) + ' - hg-invite:' + o.game + ':' + code);
+};
 function inviteGame(id) { var d = INVITE_GAMES[id]; return d ? GAMES.filter(function (g) { return g.dir === d; })[0] || null : null; }
 window.HG_inviteTargets = function () {
   var api = chatApi(); if (!api) return [];
@@ -2750,7 +2778,7 @@ window.HG_hostInvite = function (game, convId) {
 window.HG_joinInvite = function (game, code) { joinInvite(game, code); };
 function joinInvite(game, code) {
   var g = inviteGame(game); if (!g) return;
-  if (window.PARTY) { PARTY.lastCode = String(code); PARTY.lastGame = game; setTimeout(function () { if (typeof partyActivity === 'function') partyActivity(); }, 9000); }      // (joining counts for the multiplayer bonus too)
+  if (window.PARTY && game !== 'flipframe') { PARTY.lastCode = String(code); PARTY.lastGame = game; setTimeout(function () { if (typeof partyActivity === 'function') partyActivity(); }, 9000); }      // (joining counts for the multiplayer bonus too)
   pendingJoin = { game: game, code: code, at: Date.now() };
   // the game is already open (here or in the New-tab copy): hand it the code now
   var wins = [];
@@ -2797,7 +2825,7 @@ function openChatBox(gdoc, convId) {
     ms.forEach(function (m) {
       var d = hgEl(doc, 'div', m.mine ? 'me' : ''), inv = INVITE_RE.exec(m.text || ''), g = inv && inviteGame(inv[1]);
       d.appendChild(hgEl(doc, 'b', '', m.from + ': ')); d.appendChild(doc.createTextNode(inv ? (m.text || '').replace(INVITE_RE, '').replace(/\s*-\s*$/, '') : m.text));
-      if (g && !m.mine) { var jb = hgEl(doc, 'button', 'go', 'Join'); jb.style.marginLeft = '6px'; jb.onclick = function () { joinInvite(inv[1], inv[2]); }; d.appendChild(jb); }
+      if (g && !m.mine) { var jb = hgEl(doc, 'button', 'go', inviteWord(inv[1])); jb.style.marginLeft = '6px'; jb.onclick = function () { joinInvite(inv[1], inv[2]); }; d.appendChild(jb); }
       ls.appendChild(d);
     });
     ls.scrollTop = ls.scrollHeight;
@@ -2916,7 +2944,6 @@ const GUARD = (() => {
 //   sent as video over WebRTC; a viewer that gets no video asks for still frames through the relays instead.
 //   The same code box finds both: a live game with that code opens the viewer, otherwise you get the room.
 var MP = { net: null, code: '', plays: [], live: null, watch: null, spam: {}, tries: 0 };
-var MP_GAMES = ['blocky', 'frontline'];
 function mpName() { var L = window.HGGrapevine, me = null; try { me = L && L.me && L.me(); } catch (e) {} return String((me && me.name) || savedName() || 'Player ' + (100 + Math.floor(Math.random() * 900))).slice(0, 24); }
 function mpOpts(game) { var o = { game: game }; if (window.HG_TEST_RELAYS) o.relays = window.HG_TEST_RELAYS; if (window.HG_TEST_PEER !== undefined) o.peer = window.HG_TEST_PEER; return o; }
 function mpReady() { return loadGV().then(function () { if (!window.HGNet) throw new Error('Multiplayer could not load.'); return window.HGNet; }); }
@@ -2981,7 +3008,8 @@ function hubPeople() {
 }
 function hubGames() {
   var box = document.getElementById('mp-games'); box.innerHTML = '';
-  MP_GAMES.forEach(function (id) { var g = inviteGame(id); if (!g) return; var b = mpEl('button', '', g.name.replace(/ [\d.]+$/, '')); b.onclick = function () { hubStart(id); }; box.appendChild(b); });
+  // every multiplayer game the launcher lists (the same list as "Invite to a game" in a chat)
+  window.HG_inviteGames().forEach(function (g) { var b = mpEl('button', '', g.name); b.onclick = function () { hubStart(g.id); }; box.appendChild(b); });
 }
 function hubLog(node) { var log = document.getElementById('mp-log'); log.appendChild(node); while (log.children.length > 200) log.removeChild(log.firstChild); log.scrollTop = log.scrollHeight; }
 function hubSys(t) { hubLog(mpEl('div', 'sys', t)); }
@@ -3293,7 +3321,7 @@ function profItems(e, c, shop) {
       : i.k === 'bubble' ? '<span class="pncs">' + cosBubble(i, 'Hello there!') + '</span>'
       : i.k === 'pet' ? cosPet(profPfp(eq.pfp, 46), i.id, 46)
       : i.k === 'frame' ? cosFrame(profPfp(eq.pfp, 46), i.id)
-      : '<span class="ppfp" style="width:54px;height:54px;font-size:30px;background:linear-gradient(135deg,' + i.c[0] + ',' + i.c[1] + ')">' + profEsc(i.e || '🎨') + '</span>';
+      : '<span class="ppfp" style="width:54px;height:54px;font-size:30px;background:linear-gradient(135deg,' + (i.c || ['#888', '#444']).join(',') + ')">' + profEsc(i.e || '🎨') + '</span>';      // (avatars and music may come without colors)
     var btn = locked ? '<span class="plock" title="' + profEsc(i.x) + '">🔒 ' + profEsc(String(i.x).replace(/^(ach|tag):/, '').replace(/^\w/, function (x) { return x.toUpperCase(); })) + '</span>'
       : own ? (on ? '<button data-unequip="' + i.k + '" class="pb on">Wearing</button>' : '<button data-equip="' + i.id + '" class="pb">Wear</button>')
       : '<button data-buy="' + i.id + '" class="pb buy">' + i.p + ' taco' + (i.p === 1 ? '' : 's') + '</button>';
@@ -3322,7 +3350,7 @@ var LB_DIRS = { pulse: 'Pulse Path', spikes: '50 Levels Of Spikes 1.2', market: 
   neon: 'Levi Dash By Levi 2.0', blocky: 'Blocky Shooter V2', elementlab: 'Element Lab', lumi: 'Last Light', beatlab: 'Beat Lab', wc: 'World Conflict',
   craft: 'Crochet Simulator', pancake: 'Pancake Simulator', bbb: 'Bing Bong BANG', doom: 'DoomsDay', zvy: 'Zombie vs You', slither: 'Slither',
   bulb: 'Edible Light Bulb Clicker', sketch: 'Sketch', casino: 'Casino', bbclassic: 'Coffee Shop Tycoon Legacy',
-  ndr: 'Neon Dash Rebuilt' };
+  ndr: 'Neon Dash Rebuilt', evolve: 'Evolve' };
 var LB_MINI = { chess: 'Chess and Checkers', checkers: 'Chess and Checkers', battleship: 'Battleship', sports: 'Sports Mix', rock: 'Rock Simulator',
   reaction: 'Reaction Duel', snake: 'Snake Arena', typing: 'Typing Race', pong: 'Pong', connect4: 'Connect Four', ssp: 'Super Star Party', tictactoe: 'Tic-Tac-Toe' };
 function lbPlayable(k) {
@@ -3529,7 +3557,8 @@ document.addEventListener('click', function (ev) {
   }
   else if (d.padm) {
     var nm = paName(); if (!nm) { hubToast('Type their name first.'); return; }
-    if (d.padm === 'custom') { var ct = (document.getElementById('pa-ctext').value || '').trim(); if (ct.length < 2) { hubToast('Type the title first (2 to 24 characters).'); return; } L.eco.admin('custom', nm, null, 0, ct); hubToast('Gave the title "' + ct + '" to ' + nm + '.'); return; }
+    if (d.padm === 'custom') { var ct = (document.getElementById('pa-ctext').value || '').trim(); if (ct.length < 2) { hubToast('Type the title first (2 to 24 characters).'); return; } L.eco.admin('custom', nm, null, 0, ct); if (!L.has('ctitles')) hubToast('Gave the title "' + ct + '" to ' + nm + '.'); return; }
+    if (d.padm === 'uncustom') { L.eco.admin('uncustom', nm, null, 0, (document.getElementById('pa-ctext').value || '').trim()); return; }      // (the server answers with what it did)
     if (d.padm === 'goons') { var n = Math.round(+document.getElementById('pa-n').value || 0); if (!n) return; L.eco.admin('goons', nm, null, n); hubToast('Sent ' + n + ' tacos to ' + nm + '.'); return; }
     var t = document.getElementById('pa-title').value, it = profItem(t);
     L.eco.admin(d.padm, nm, t); hubToast((d.padm === 'give' ? 'Gave ' : 'Took back ') + (it ? it.n : t) + (d.padm === 'give' ? ' to ' : ' from ') + nm + '.'); return;
@@ -3543,6 +3572,8 @@ function profMount() {
     profRender(); lbRender(); paintChip(); if (!m) return;
     if (m.bought) { var it = profItem(m.bought); if (it) hubToast('Bought ' + it.n + '!'); }
     if (m.crate) { var ci = profItem0(m.crate); if (ci) { PROF.tab = 'locker'; PROF.cat = ci.k; PROF.grp = ''; profRender(); hubToast('The crate had: ' + ci.n + ' (' + (RAR[ci.r] || ci.r) + ')! It is in your Locker.'); } }
+    if (m.did) hubToast(m.did);
+    if (m.gotTitle) hubToast('You got a new title: "' + m.gotTitle.n + '"!' + (m.gotTitle.worn ? ' You are wearing it.' : ' Put it on in Profile, Locker, Titles.'));
     if (m.gifted) hubToast('Gave ' + m.gifted.n + ' taco' + (m.gifted.n === 1 ? '' : 's') + ' to ' + m.gifted.to + '.');
   });
   L.on('cos', function () { if (PROF.tab === 'lb') profRender(); });
@@ -3714,6 +3745,8 @@ var LB_FEED = [
     var bt = feedRd('taco.bct.v1') || {}; add('bct:earned', Math.floor(feedNum(bt.earned)), { visits: feedNum(bt.visits) });
     var ck = (feedRd('taco.clock.v1') || {}).lv || {}; add('clock:levels', Object.keys(ck).length); add('clock:gears', sum(ck, function (r) { return (r && Array.isArray(r.g) ? r.g : []).filter(Boolean).length; }));
     var ss = feedRd('taco.swordslash.v1') || {}; add('sword:wins', ss.wins, { rounds: feedNum(ss.rounds) }); add('sword:best', ss.best);
+    var ev = feedRd('taco.evolve.v1') || {}, es = ev.st || {}, eh = 0; for (var ew in (ev.w || {})) if (ev.w[ew] && ev.w[ew].heart) eh++;
+    add('evolve:life', es.life, { era: feedNum(es.eraMax) + 1 }); add('evolve:lives', ev.lives, { great: feedNum(ev.great) }); add('evolve:worlds', Object.keys(ev.ends && typeof ev.ends === 'object' ? ev.ends : {}).length + eh, { hearts: eh }); add('evolve:found', Object.keys(ev.seen && typeof ev.seen === 'object' ? ev.seen : {}).length, { trades: feedNum(es.trades) });
     var sk = feedRd('taco.sketch.v1') || {}; add('sketch:best', Math.floor(feedNum(sk.best)), { runs: feedNum(sk.runs) });
     var bs = feedRd('hgmini_bs') || {}; add('mini:battleship-wins', bs.w, { lost: feedNum(bs.l), fewest: feedNum(bs.best) });
     var sp = feedRd('hgmini_sports') || {}; add('mini:sports-wins', sum(sp.w), { played: sum(sp.p) });
@@ -3827,8 +3860,8 @@ function htSteps() {
     { target: '#tab-lb', title: 'Leaderboards', text: 'Every game has global leaderboards, all in this tab. Your rank (R1 is the best, R5 the lowest) shows next to your name in chat, and first place is the <b>Record Holder</b>. Press it.', wait: 'click' },
     { target: '#tab-mp', title: 'Multiplayer', text: 'Type <b>any 6-digit code</b> and you are in a room with whoever types the same one: chat, then start a game together. Press it.', wait: 'click' },
     { target: '#tab-chat', title: 'Grapevine', text: 'Chat rooms, DMs and friends, built in. Press it and we will show you around inside.', wait: 'click' },
-    { gv: true, target: gvFind(function (d) { return d.querySelector('#convs [data-conv="main"]'); }),
-      title: 'Rooms', text: '<b>#main</b> is where everyone hangs out (it starts fresh every day). Press it.', wait: 'click' },
+    { gv: true, target: gvFind(function (d) { return d.querySelector('#convs [data-conv="main"]') || d.querySelector('#convs [data-conv]'); }),
+      title: 'Rooms', text: 'The <b>Official</b> chats are where everyone hangs out. Press this one.', wait: 'click' },
     { gv: true, target: gvFind(function (d) { return d.getElementById('text'); }), title: 'Say hi', text: 'Type anything and press <b>Enter</b>. Try the 😊 button for emojis.', wait: 'sent', focus: true },
     { gv: true, target: gvFind(function (d) { return d.getElementById('actBtn'); }), title: 'Actions', text: 'Polls, dice, a coin, custom-length timers, confetti. Press <b>+</b> to look (close it to go on).', wait: 'click' },
     { gv: true, target: gvFind(function (d) { return d.getElementById('friendsBtn'); }), title: 'Friends', text: 'Add people by name, see who is online, start a DM. Press a name anywhere for their card: you can give them a <b>nickname</b> only you see.', next: 'Next' },
@@ -3969,7 +4002,7 @@ function dockPaint(scroll) {
     var inv = INVITE_RE.exec(m.text || ''), g = inv && inviteGame(inv[1]), c = cos[m.uid] || {};
     var text = inv ? (m.text || '').replace(INVITE_RE, '').replace(/\s*-\s*$/, '') : m.text;
     return '<div class="dk-m' + (m.mine ? ' me' : '') + '">' + (typeof profPfp === 'function' && c.p ? profPfp(c.p, 18, c.img) : '') + '<b>' + hgNameHtml(m.from, m.nick || m.from) + '</b> ' + profEsc(text) +
-      (g && !m.mine ? ' <button data-dkjoin="' + profEsc(inv[1]) + '|' + profEsc(inv[2]) + '">Join</button>' : '') + '</div>';
+      (g && !m.mine ? ' <button data-dkjoin="' + profEsc(inv[1]) + '|' + profEsc(inv[2]) + '">' + inviteWord(inv[1]) + '</button>' : '') + '</div>';
   }).join('') : '<div class="dk-none">' + (DOCK.cur ? 'No messages yet. Say hi!' : 'You are not in any chats yet.') + '</div>';
   if (scroll || stick) ls.scrollTop = ls.scrollHeight;
   if (DOCK.cur) api.read(DOCK.cur);
@@ -3977,7 +4010,7 @@ function dockPaint(scroll) {
 }
 function dockBadge() {
   var api = chatApi(), b = document.getElementById('dk-btn'); if (!b) return;
-  var n = 0; if (api) api.convs().forEach(function (c) { if (!(DOCK.open && c.id === DOCK.cur) && c.id !== 'effects') n += c.unread || 0; });
+  var n = 0; if (api) api.convs().forEach(function (c) { if (!(DOCK.open && c.id === DOCK.cur) && c.id !== 'effects' && !c.quiet) n += c.unread || 0; });
   setHtml(b, '💬 Chat' + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : ''));
 }
 function dockSend(text) {
@@ -4316,15 +4349,15 @@ function qolDecorate() {
     }
   });
 }
-// --- the front page: a banner for what is new, then shelves you scroll sideways ---
+// --- the front page: a banner, then shelves you scroll sideways ---
 // The page used to be one tall column of big cards, which stopped working past twenty games. Now: a banner, a shelf
 // per kind of game (each scrolls sideways, so a shelf never gets longer), then every game as a small tile. A tile's
-// description shows when you rest on it (qolPeek). NEW_NOW names what this release added or changed.
-var NEW_NOW = ['Zoom', 'Minigames/Sports Mix', 'Steel Storm', 'Sovereign', 'Minigames/Chess and Checkers', 'Last Light', '50 Levels Of Spikes 1.2', 'Element Lab', 'Blocky Shooter V2'];      // the 2026-11-21 update
+// description shows when you rest on it (qolPeek). FEATURED is what the banner turns through.
+var FEATURED = ['Evolve', 'Zoom', 'Minigames/Sports Mix', 'Steel Storm', 'Sovereign', 'Minigames/Chess and Checkers', 'Last Light', '50 Levels Of Spikes 1.2', 'Element Lab', 'Blocky Shooter V2'];
 var FEATURED_PIN = ['Beat Lab'];      // always first in Featured, whatever the release (the owner's ask, 2026-11-16)
 var SHELF_OF = { '3D': 'action', Shooter: 'action', Strategy: 'think', Tycoon: 'think', Sim: 'think', Clicker: 'think', Platformer: 'run', Puzzle: 'run', Arcade: 'run', Party: 'party', Minigame: 'party', Casino: 'party', Sandbox: 'make' };
-var SHELVES = [['fav', '\u2605 Your favourites'], ['new', 'New and updated'], ['mp', 'Play with friends'], ['action', 'Action and shooters'], ['think', 'Strategy, tycoon and idle'], ['run', 'Platformers, puzzles and arcade'], ['party', 'Party games and minigames'], ['make', 'Sandbox and the rest']];
-function qolShelfOf(g) { var t = g.tags || [], out = {}; for (var i = 0; i < t.length; i++) if (SHELF_OF[t[i]]) out[SHELF_OF[t[i]]] = 1; if (!Object.keys(out).length) out.make = 1; if (t.indexOf('Multiplayer') >= 0) out.mp = 1; if (NEW_NOW.indexOf(g.dir) >= 0) out['new'] = 1; if (qolIsFav(g.dir)) out.fav = 1; return out; }
+var SHELVES = [['fav', '\u2605 Your favourites'], ['new', 'New games'], ['mp', 'Play with friends'], ['action', 'Action and shooters'], ['think', 'Strategy, tycoon and idle'], ['run', 'Platformers, puzzles and arcade'], ['party', 'Party games and minigames'], ['make', 'Sandbox and the rest']];
+function qolShelfOf(g) { var t = g.tags || [], out = {}; for (var i = 0; i < t.length; i++) if (SHELF_OF[t[i]]) out[SHELF_OF[t[i]]] = 1; if (!Object.keys(out).length) out.make = 1; if (t.indexOf('Multiplayer') >= 0) out.mp = 1; if (t.indexOf('New') >= 0) out['new'] = 1; if (qolIsFav(g.dir)) out.fav = 1; return out; }
 function qolThumb(g) { try { return typeof glThumb === 'function' && g.img ? glThumb(g) : ''; } catch (e) { return ''; } }
 // Pictures for the tiles and the banner. They are fetched only when a tile comes into view, never before the page itself has
 // loaded, and each mirror gets 3.5 s before the next one is tried (a stalled mirror must not leave the shelves blank).
@@ -4359,7 +4392,7 @@ function qolPaintImgs(root) {
 function qolTile(g) { return '<button class="stile" data-sdir="' + profEsc(g.dir) + '"><span class="simg"' + (g.img ? ' data-qimg="' + profEsc(g.img) + '"' : '') + '><i>' + profEsc(g.name) + '</i></span><b>' + profEsc(g.name) + '</b></button>'; }
 function qolShelves() {
   var hero = document.getElementById('ghero'), box = document.getElementById('gshelves'); if (!hero || !box) return;
-  var feat = FEATURED_PIN.concat(NEW_NOW.filter(function (d) { return FEATURED_PIN.indexOf(d) < 0; })).map(qolGame).filter(Boolean); if (feat.length < 2) feat = GAMES.slice(0, 4);
+  var feat = FEATURED_PIN.concat(FEATURED.filter(function (d) { return FEATURED_PIN.indexOf(d) < 0; })).map(qolGame).filter(Boolean); if (feat.length < 2) feat = GAMES.slice(0, 4);
   QOL.feat = feat; if (!(QOL.fi < feat.length)) QOL.fi = 0;
   qolHero();
   var h = '';
@@ -4615,7 +4648,7 @@ setInterval(gcSync, 3000);
 //    blurred colours, a moving bar, what is happening, and tips (for that game and in general) with the odd silly line. 3D games (GL_SIGNAL) say when they are ready by
 //    calling parent.HG_gameReady() after their first frame; the others are "ready" once the page has loaded and is
 //    drawing smoothly (a few quick animation frames in a row). Never more than 45 s either way.
-var GL_SIGNAL = { 'Blocky Shooter V2': 1, Sovereign: 1, 'Steel Storm': 1 };
+var GL_SIGNAL = { 'Blocky Shooter V2': 1, Sovereign: 1, 'Steel Storm': 1, Evolve: 1 };
 var GL_QUIPS = ['Sharpening the spikes', 'Feeding the tacos', 'Teaching the bots to aim (badly)', 'Polishing every pixel', 'Untangling the wires',
   'Waking up the hamsters', 'Reticulating splines', 'Bribing the final boss', 'Counting to infinity (twice)', 'Loading loading screen', 'Finding the any key',
   'Warming up the lasers', 'Blowing on the cartridge', 'Spawning dramatic music', 'Inflating the hitboxes', 'Herding the pixels', 'Charging the flux capacitor',
@@ -4624,11 +4657,13 @@ var GL_TIPS = ['Press T in any game to chat without leaving it.', 'Play every da
   'Start a party in Multiplayer and your friends join your game in one click.', 'Every game has a leaderboard. Can you get on one?', 'Your saves live in your account: sign in on any device and keep playing.',
   'Found a bug? Tell us in #bugs-and-ideas or with the Report button.', 'Rare titles shimmer, and you only get them by playing.', 'Make your own songs in Beat Lab and share them in #music.'];
 var GL_GAME_TIPS = {
+  'Evolve': ['Some things make each other stronger. Own a lot of both to find out which.', 'A New Dawn starts you over, but the Roots stay. The first one is worth it early.', 'Things of another Sign never turn up for you. Trade for them.', 'Your world keeps growing while you are away.'],
   'Steel Storm': ['Hold your aim on a target for half a second: a red LOCK means the missile will guide.', 'Mix your lineup: a bomber for tanks, a fighter to clear the sky.', 'Flares (F) fool heat-seeking missiles some of the time.'],
   'Last Light': ['Every guardian you beat gives you a new move.', 'Moths are hidden off the main path. Look up.', 'Dying is fine. The fastest runs come from learning each room.'],
   'Blocky Shooter V2': ['Headshots count double.', 'Each class plays differently: try them all in the armory.', 'Prestige resets your rank but keeps your best gear.'],
   'Sovereign': ['A strong economy wins long games.', 'Defend your capital: losing it costs you the most.'],
   'Brown E Clicker': ['Golden Es are rare: click them fast.', 'Ascending gives heavenly chips that make every run faster.'],
+  'FlipFrame': ['The faint red picture is your last drawing. Move your lines a tiny bit from it.', 'Press D to copy a drawing, then change only one thing.', 'Drag the slider at the top for more tools. You can always slide back.'],
   'Beat Lab': ['Space plays and stops. Try a demo song first.', 'Simple mode is a great sketchpad: open your idea in the Studio later.'],
   'Mayhem Marathon': ['Grab the tail and hold on: the timer is your friend.'],
   'Market Life 1.9': ['Buy low, sell high, and never put everything in one stock.']
@@ -4812,7 +4847,7 @@ var PA_GAME = {      // a save, its game, and the leaderboards its numbers feed 
   mayhem_save: ['Mayhem Marathon', ['mayhem:']], frontline_profile_v2: ['Frontline', ['frontline:']], tacoTetrisSurge1: ['Tetris', ['tetris:']],
   beanBrewSaveV2: ['Bean & Brew', ['coffee:']], netWorthPB: ['Market & Life (best net worth)', ['market:']], lifeScorePB: ['Market & Life (best score)', ['market:']],
   neonScores: ['Neon Dash', ['neon:']], imposter_save: ['Imposter', ['imposter:']], elementlab_challenges: ['Element Lab (challenges)', ['elementlab:']],
-  'sov.hgach': ['Sovereign (records)', ['sov:']], 'hgach:v1': ['Achievements', []]
+  'taco.evolve.v1': ['Evolve', ['evolve:']], 'sov.hgach': ['Sovereign (records)', ['sov:']], 'hgach:v1': ['Achievements', []]
 };
 function paHas(p) { var e = window.HGGrapevine && window.HGGrapevine.eco.state(); return !!(e && (e.owner || (e.perms && e.perms.indexOf(p) >= 0))); }
 function paName() { var i = document.getElementById('pa-look'); return i ? (i.value || '').trim() : ''; }
@@ -4833,13 +4868,14 @@ function paRender(c) {
       '<div class="prow"><input id="pa-look" maxlength="40" placeholder="Their exact name" autocomplete="off" value="' + profEsc(PA.name || '') + '">' +
       (H('accounts') ? '<button class="pb" data-padm="look">Look up</button>' : '') +
       (H('progress') ? '<button class="pb" data-padm="edit">Edit progress</button>' : '') +
-      (H('leaderboards') ? '<button class="pb" data-padm="lbtools">Leaderboards</button>' : '') + '</div>';
+      (H('leaderboards') ? '<button class="pb" data-padm="lbtools">Leaderboards</button>' : '') +
+      (H('progress') && window.HGGrapevine.evolve && window.HGGrapevine.evolve.ready() ? '<button class="pb" data-padm="evtrades" title="Leave the name empty for everyone\'s">Evolve trades</button>' : '') + '</div>';
     if (H('goons') || H('chips')) h += '<div class="prow"><input id="pa-n" type="number" min="-100000" max="1000000" value="5" style="width:110px">' + (H('goons') ? '<button class="pb" data-padm="goons">Give tacos</button>' : '') + (H('chips') ? '<button class="pb" data-padm="chips">Give casino chips</button>' : '') + '</div>';
     if (H('titles')) {
       var titles = c.items.filter(function (i) { return i.k === 'title' && (i.x === 'Given by an admin' || i.ra); });
       h += '<div class="prow"><select id="pa-title">' + titles.map(function (t) { return '<option value="' + profEsc(t.id) + '">' + profEsc(t.n) + (t.ra ? ' (earned in a game)' : '') + '</option>'; }).join('') + '</select>' +
         '<button class="pb" data-padm="give">Give title</button><button class="pb ghost" data-padm="take">Take it back</button></div>' +
-        '<div class="prow"><input id="pa-ctext" maxlength="24" placeholder="A custom title, e.g. Pizza Lord" autocomplete="off"><button class="pb" data-padm="custom">Give custom title</button></div>';
+        '<div class="prow"><input id="pa-ctext" maxlength="24" placeholder="A custom title, e.g. Pizza Lord" autocomplete="off"><button class="pb" data-padm="custom">Give custom title</button>' + (window.HGGrapevine.has('ctitles') ? '<button class="pb ghost" data-padm="uncustom" title="Type the title to take back">Take it back</button>' : '') + '</div>';
     }
     h += '<div id="pa-lookout" class="pnote" style="white-space:pre-wrap;margin:8px 0 0">' + (PA.out || '') + '</div>';
   }
@@ -4883,6 +4919,16 @@ function paFlat(o, pre, out, depth) {
   return out;
 }
 function paSetPath(o, path, v) { var p = path.split('.'), t = o; for (var i = 0; i < p.length - 1; i++) { if (!t[p[i]] || typeof t[p[i]] !== 'object') t[p[i]] = {}; t = t[p[i]]; } t[p[p.length - 1]] = v; }
+// Evolve: the last trades (of one player, or everybody's when no name is typed), and taking one back
+function paTrades(name, undo) {
+  paOut('Reading the last trades...');
+  window.HGGrapevine.evolve.call('evoAdmin', undo ? { op: 'undo', id: undo, name: name } : { op: 'log', name: name }).then(function (r) {
+    if (r.err) { paOut(profEsc(r.err)); return; }
+    paOut('<b>Evolve trades' + (name ? ' of ' + profEsc(name) : '') + '</b>' + ((r.list || []).map(function (t) {
+      return '<div class="prow" style="white-space:normal"><span><b>' + profEsc(t.a) + '</b> gave ' + profEsc(t.ga) + '. <b>' + profEsc(t.b) + '</b> gave ' + profEsc(t.gb) + '. <span class="pnote">' + new Date(Number(t.at) || 0).toLocaleString() + (t.undone ? ', taken back by ' + profEsc(t.undone) : '') + '</span></span>' + (t.undone ? '' : '<button class="pb ghost" data-padm="evundo" data-id="' + profEsc(t.id) + '">Take back</button>') + '</div>';
+    }).join('') || '<br>No trades yet.'));
+  }, function (e) { paOut(profEsc(e.message || String(e))); });
+}
 function paEditList(name) {
   paOut('Reading ' + profEsc(name) + '’s saves...');
   window.HGGrapevine.eco.savesAdminGet(name, []).then(function (r) {
@@ -4979,6 +5025,8 @@ function paClick(d, t) {
   if (d.padm === 'padd') { var who = (document.getElementById('pa-newadmin').value || '').trim(); if (!who) return true; L.eco.permsAdmin('add', who, ['reports']).then(function (r) { hubToast(r.ok ? who + ' is an admin now (reports only: tick more below).' : r.err); if (r.ok) paAdmins(r); }); return true; }
   if (d.padm === 'reports') { if (typeof reportInbox === 'function') reportInbox(); return true; }
   if (!nm && ['edit', 'lbtools', 'chips', 'editopen', 'editsave', 'lb', 'lumiall'].indexOf(d.padm) >= 0) { hubToast('Type their name first.'); return true; }
+  if (d.padm === 'evtrades') { paTrades(nm); return true; }
+  if (d.padm === 'evundo') { paTrades(nm, d.id); return true; }
   if (d.padm === 'edit') { paEditList(nm); return true; }
   if (d.padm === 'editopen') { paEditOpen(nm, document.getElementById('pa-key').value); return true; }
   if (d.padm === 'editsave') { paEditSave(); return true; }
@@ -5000,10 +5048,10 @@ var PA_MOD_FUN = [['clown', '🤡 Clown', 'A clown nose on their name and their 
   ['nick', '🏷️ Rename', 'Their name becomes the text in the reason box for a while'], ['bonk', '🔨 Bonk', 'A big BONK on their screen and in #effects'], ['shame', '🔔 Shame', 'The shame bell rings for them in #effects']];
 function paModHtml(H) {
   var mins = [[10, '10 minutes'], [60, '1 hour'], [360, '6 hours'], [1440, '1 day'], [4320, '3 days'], [10080, '7 days']];
-  return '<h4>Moderation</h4><p class="pnote">Type their exact name. The reason is shown to them (and in #main when you tick the box). Saying the n-word bans by itself: 1 day, then 3 days, then 7, then for good (from the second time the Server says so in #main).</p>' +
+  return '<h4>Moderation</h4><p class="pnote">Type their exact name. The reason is shown to them (and in chat when you tick the box). Saying the n-word bans by itself: 1 day, then 3 days, then 7, then for good (from the second time the Server says so in #main).</p>' +
     '<div class="prow"><input id="pa-mod-name" maxlength="40" placeholder="Their exact name" autocomplete="off" value="' + profEsc(PA.name || '') + '"><select id="pa-mod-mins">' +
     mins.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === 60 ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
-    '<div class="prow"><input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in #main</label></div>' +
+    '<div class="prow"><input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in chat</label></div>' +
     '<div class="prow">' + (H('moderate') ? '<button class="pb" data-padm="mod:warn">⚠️ Warn</button><button class="pb" data-padm="mod:mute">🔇 Mute</button><button class="pb" data-padm="mod:slow" title="One message every 30 seconds">🐢 Slow mode</button>' : '') +
     (H('ban') || H('permaban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button>' + (H('permaban') ? '<button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button>' : '') + '<button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
     (H('moderate') || H('effects') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button>' : '') + '</div>' +
@@ -5300,16 +5348,22 @@ function reportInbox() {
 function reportInboxPaint(m) {
   var l = document.getElementById('rp-list'); if (!l || !m || !m.list) return;
   REPORT.open = m.open || 0; reportBadge();
-  var KIND = { player: '&#129489; Player', message: '&#128172; Message', bug: '&#128030; Bug', other: '&#10067; Other' };
+  var KIND = { player: '&#129489; Player', message: '&#128172; Message', bug: '&#128030; Bug', other: '&#10067; Other', post: '&#127916; FlipFrame' };
   l.className = ''; l.innerHTML = m.list.length ? m.list.map(function (r) {
     return '<div class="rp-item' + (r.state === 'open' ? '' : ' closed') + '"><div class="rp-top"><b>' + (KIND[r.kind] || r.kind) + '</b> <span class="rp-tag">' + repEsc(r.whyText || r.why) + '</span>' +
       (r.who ? ' about <b>' + repEsc(r.who.n) + '</b>' + (r.who.u ? '' : ' <span class="rp-dim">(no such account)</span>') + (r.times > 1 ? ' <span class="rp-tag hot">' + r.times + ' reports</span>' : '') : '') +
       (r.game ? ' in <i>' + repEsc(r.game) + '</i>' : '') + '<span class="rp-when">' + hgTime(r.at) + ' by ' + repEsc(r.by.n) + '</span></div>' +
-      (r.msg ? '<div class="rp-quote">' + repEsc(r.msg.text) + '</div>' : '') + (r.text ? '<div class="rp-text">' + repEsc(r.text) + '</div>' : '') +
+      (r.msg ? '<div class="rp-quote">' + repEsc(r.msg.text) + '</div>' : '') +
+      reportPostHtml(r) + (r.text ? '<div class="rp-text">' + repEsc(r.text) + '</div>' : '') +
       (r.note ? '<div class="rp-note">Note: ' + repEsc(r.note) + '</div>' : '') +
       '<div class="rp-acts">' + (r.state === 'open' ? '<button class="rp-btn small" data-rpa="close" data-id="' + r.id + '">Mark as handled</button>' : '<span class="rp-dim">Handled' + (r.closedBy ? ' by ' + repEsc(r.closedBy) : '') + '</span> <button class="rp-btn small ghost" data-rpa="reopen" data-id="' + r.id + '">Reopen</button>') +
       '<button class="rp-btn small ghost" data-rpa="note" data-id="' + r.id + '">Add a note</button></div></div>';
   }).join('') : '<p class="rp-dim">No reports. Nice and quiet.</p>';
+}
+// a reported FlipFrame post: what it is, and a button that opens it (an admin may, once it was reported). Used by the admin menu too
+function reportPostHtml(r) {
+  return r.post ? '<div class="rp-quote">' + (r.post.k === 's' ? 'The sound' : 'The animation') + ' "' + repEsc(r.post.name) + '"' + (r.post.w && r.post.w.length ? ', worked on by ' + repEsc(r.post.w.join(', ')) : '') +
+    ' <button class="rp-btn small ghost" onclick="reportClose();joinInvite(\'flipframe\',\'' + String(r.post.code).replace(/\D/g, '') + '\')">Look at it</button></div>' : '';
 }
 function reportAdminAct(op, id) {
   var note = null; if (op === 'note') { note = prompt('Note for the other admins:'); if (note == null) return; }
@@ -5392,11 +5446,12 @@ window.HG_rules = rulesOpen;
 // ===== The Admin menu (2026-11-17): everything an admin or the owner can do, in one place, from the top bar =====
 // The 🛡️ Admin tab shows only for accounts with admin powers. Sections, left to right in the order you need them:
 //   Overview (your powers, your tag, what needs you)  ·  Reports (answer them: act or dismiss, with a note to the reporter)
-//   Players (one player: warnings, mutes, bans, then their progress, tacos and titles)  ·  Muted & banned  ·  Admins  ·  Server
+//   Players (one player: warnings, mutes, bans, then their progress, tacos and titles)  ·  Muted & banned  ·  Admins  ·
+//   Official chats (the owner only: 107-official-chats.js)  ·  Server
 // Every power is still checked by the server; this only draws what you may use. The buttons reuse the admin tools in
 // 098-admin.js (data-padm), so the profile click handler (040) serves them here too.
 var ADM = { sec: 'home', reps: null, repFilter: 'open', info: null };
-var ADM_SECS = [['home', '🏠', 'Overview'], ['reports', '🚩', 'Reports'], ['players', '🧑', 'Players'], ['bans', '🔇', 'Muted & banned'], ['admins', '🛡️', 'Admins'], ['server', '🖥️', 'Server']];
+var ADM_SECS = [['home', '🏠', 'Overview'], ['reports', '🚩', 'Reports'], ['players', '🧑', 'Players'], ['bans', '🔇', 'Muted & banned'], ['admins', '🛡️', 'Admins'], ['chats', '💬', 'Official chats'], ['server', '🖥️', 'Server']];
 function admPerms() { var L = window.HGGrapevine, e = L && L.eco && L.eco.state(); return { e: e || {}, P: (e && e.perms) || [], owner: !!(e && e.owner) }; }
 function admIs() { var p = admPerms(); return p.owner || p.P.length > 0; }
 function admH(p) { var a = admPerms(); return a.owner || a.P.indexOf(p) >= 0; }   // the owner has every power, even ones an older server does not list
@@ -5406,6 +5461,7 @@ function admSecOk(k) {
   if (k === 'players') return admH('moderate') || admH('ban') || admH('permaban') || admH('effects') || admH('chips') || admH('accounts') || admH('progress') || admH('leaderboards') || admH('goons') || admH('titles') || admH('reports');
   if (k === 'bans') return admH('moderate') || admH('ban') || admH('permaban') || admH('effects');
   if (k === 'admins') return admH('admins');
+  if (k === 'chats') return admPerms().owner;
   if (k === 'server') return admH('dbuse');
   return true;
 }
@@ -5453,9 +5509,9 @@ function admSection(k, c) {
       '<div class="prow"><input id="pa-look" maxlength="40" placeholder="Their exact name" autocomplete="off" value="' + profEsc(PA.name || '') + '" style="flex:1;min-width:180px"><button class="pb" data-adm-look="1">Look up</button></div>' +
       '<div id="adm-card" class="adm-card">' + admCard() + '</div>';
     if (H('moderate') || H('ban') || H('permaban') || H('effects')) {
-      h += '<h4>Warn, mute or ban</h4><p class="pnote">The reason is shown to them (and in #main when you tick the box).</p>' +
+      h += '<h4>Warn, mute or ban</h4><p class="pnote">The reason is shown to them (and in chat when you tick the box).</p>' +
         '<div class="prow"><select id="pa-mod-mins">' + mins.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === 60 ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
-        '<input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1;min-width:180px"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in #main</label></div>' +
+        '<input id="pa-mod-why" maxlength="200" placeholder="Reason (or the new name, for Rename)" autocomplete="off" style="flex:1;min-width:180px"><label class="pnote"><input type="checkbox" id="pa-mod-ann"> say it in chat</label></div>' +
         '<div class="prow">' + (H('moderate') ? '<button class="pb" data-padm="mod:warn">⚠️ Warn</button><button class="pb" data-padm="mod:mute">🔇 Mute</button><button class="pb" data-padm="mod:slow" title="One message every 30 seconds">🐢 Slow mode</button>' : '') +
         (H('ban') || H('permaban') ? '<button class="pb" data-padm="mod:tempban">⏳ Ban for that long</button>' + (H('permaban') ? '<button class="pb warn" data-padm="mod:ban">🔨 Ban for good</button>' : '') + '<button class="pb ghost" data-padm="mod:unban">Unban</button>' : '') +
         (H('moderate') || H('effects') ? '<button class="pb ghost" data-padm="mod:clear">Lift effects</button><button class="pb ghost" data-padm="mod:clearwarns">Clear warnings</button>' : '') + '</div>' +
@@ -5471,7 +5527,7 @@ function admSection(k, c) {
         var titles = c.items.filter(function (i) { return i.k === 'title' && (i.x === 'Given by an admin' || i.ra); });
         h += '<div class="prow"><select id="pa-title">' + titles.map(function (t) { return '<option value="' + profEsc(t.id) + '">' + profEsc(t.n) + (t.ra ? ' (earned in a game)' : '') + '</option>'; }).join('') + '</select>' +
           '<button class="pb" data-padm="give">Give title</button><button class="pb ghost" data-padm="take">Take it back</button></div>' +
-          '<div class="prow"><input id="pa-ctext" maxlength="24" placeholder="A custom title, e.g. Pizza Lord" autocomplete="off"><button class="pb" data-padm="custom">Give custom title</button></div>';
+          '<div class="prow"><input id="pa-ctext" maxlength="24" placeholder="A custom title, e.g. Pizza Lord" autocomplete="off"><button class="pb" data-padm="custom">Give custom title</button>' + (window.HGGrapevine.has('ctitles') ? '<button class="pb ghost" data-padm="uncustom" title="Type the title to take back">Take it back</button>' : '') + '</div>';
       }
       h += '<div id="pa-lookout" class="pnote" style="white-space:pre-wrap;margin:8px 0 0">' + (PA.out || '') + '</div>';
     }
@@ -5479,6 +5535,7 @@ function admSection(k, c) {
   }
   if (k === 'bans') return admHead('Muted & banned', 'Who is under an effect or banned right now. To change one, look them up under Players.') + '<div class="prow"><button class="pb ghost" data-padm="mod:list">Refresh</button></div><div id="pa-modout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0">Loading...</div>';
   if (k === 'admins') return admHead('Admins', 'Give each admin only what they need. Changes work at once.') + '<div id="pa-admins">Loading...</div>';
+  if (k === 'chats') return ofcHtml();
   if (k === 'server') return admHead('Server', 'How much data the database has sent the server since it last started (the free plan allows about 5 GB a month).') + '<div class="prow"><button class="pb" data-padm="dbout">Check now</button><button class="pb ghost" data-adm-go="act">Player activity</button></div><pre id="pa-dbout" class="pnote" style="white-space:pre-wrap;margin:6px 0 0"></pre>';
   return '';
 }
@@ -5504,13 +5561,14 @@ function admAfter(k) {
   if (k === 'reports') admRepLoad();
   else if (k === 'bans') paMod('list');
   else if (k === 'admins') L.eco.permsAdmin('list').then(paAdmins);
+  else if (k === 'chats') ofcLoad();
 }
 // ----- reports, answered here -----
 function admRepLoad() { window.HGGrapevine.eco.reports('list').then(function (m) { if (m && m.list) { ADM.reps = m; REPORT.open = m.open || 0; reportBadge(); } admRepPaint(); }, function () { var l = document.getElementById('adm-replist'); if (l) l.textContent = 'Could not load the reports.'; }); }
 var ADM_ACTS = [['dismiss', 'Dismiss (no action)', ''], ['warn', '⚠️ Warn them', 'moderate'], ['mute60', '🔇 Mute 1 hour', 'moderate'], ['mute1440', '🔇 Mute 1 day', 'moderate'], ['tempban1440', '⏳ Ban 1 day', 'ban'], ['tempban4320', '⏳ Ban 3 days', 'ban'], ['tempban10080', '⏳ Ban 7 days', 'ban'], ['ban', '🔨 Ban for good', 'ban']];
 function admRepPaint() {
   var l = document.getElementById('adm-replist'), m = ADM.reps; if (!l || !m) return;
-  var KIND = { player: '🧑 Player', message: '💬 Message', bug: '🐞 Bug', other: '❓ Other' }, f = ADM.repFilter;
+  var KIND = { player: '🧑 Player', message: '💬 Message', bug: '🐞 Bug', other: '❓ Other', post: '🎬 FlipFrame' }, f = ADM.repFilter;
   var list = m.list.filter(function (r) { return f === 'all' || (f === 'open' ? r.state === 'open' : r.state !== 'open'); });
   l.className = '';
   l.innerHTML = list.length ? list.map(function (r) {
@@ -5518,7 +5576,7 @@ function admRepPaint() {
     return '<div class="rp-item' + (r.state === 'open' ? '' : ' closed') + '" data-rid="' + r.id + '"><div class="rp-top"><b>' + (KIND[r.kind] || r.kind) + '</b> <span class="rp-tag">' + repEsc(r.whyText || r.why) + '</span>' +
       (r.who ? ' about <b>' + repEsc(r.who.n) + '</b>' + (r.who.u ? ' <button class="rp-link" data-adm-who="' + repEsc(r.who.n) + '">look up</button>' : ' <span class="rp-dim">(no such account)</span>') + (r.times > 1 ? ' <span class="rp-tag hot">' + r.times + ' reports</span>' : '') + (r.warns ? ' <span class="rp-tag hot">' + r.warns + ' warning' + (r.warns === 1 ? '' : 's') + '</span>' : '') : '') +
       (r.game ? ' in <i>' + repEsc(r.game) + '</i>' : '') + '<span class="rp-when">' + hgTime(r.at) + ' by ' + repEsc(r.by.n) + '</span></div>' +
-      (r.msg ? '<div class="rp-quote">' + repEsc(r.msg.text) + '</div>' : '') + (r.text ? '<div class="rp-text">' + repEsc(r.text) + '</div>' : '') +
+      (r.msg ? '<div class="rp-quote">' + repEsc(r.msg.text) + '</div>' : '') + reportPostHtml(r) + (r.text ? '<div class="rp-text">' + repEsc(r.text) + '</div>' : '') +
       (r.note ? '<div class="rp-note">Admin note: ' + repEsc(r.note) + '</div>' : '') +
       (r.escalated ? '<div class="rp-note">⬆️ Sent to the owner by ' + repEsc(r.escalated.by) + ', ' + hgTime(r.escalated.at) + '</div>' : '') +
       (r.log && r.log.length ? '<div class="rp-dim">' + r.log.map(function (x) { return repEsc(x.by) + ': ' + repEsc(x.did) + ' (' + hgTime(x.at) + ')'; }).join('<br>') + '</div>' : '') +
@@ -5538,7 +5596,7 @@ var ADM_REP_GROUPS = [['Close or follow up', /^(dismiss|handled|thanks|ask|escal
   ['Fun effects', /^(clown|uwu|caps|backwards|mime|pirate|bonk|shame)$/], ['Tacos and leaderboards', /^(fine|lbfreeze)/], ['Bans', /^(tempban|ban)/], ['The reporter', /^warnreporter$/]];
 function admRepActs(r) {
   var all = (ADM.reps && ADM.reps.acts) || ADM_ACTS.map(function (a) { return { k: a[0], label: a[1], need: a[2] ? [a[2]] : [], who: a[0] !== 'dismiss' }; });
-  return all.filter(function (a) { return (!a.need || !a.need.length || a.need.some(admH)) && (!a.msg || (r.msg && r.msg.msgId)); });
+  return all.filter(function (a) { return (!a.need || !a.need.length || a.need.some(admH)) && (!a.msg || (r.msg && r.msg.msgId)) && (!a.post || (r.post && r.post.code)); });
 }
 function admRepOptions(acts) {
   var used = {}, h = ADM_REP_GROUPS.map(function (g) {
@@ -6031,6 +6089,318 @@ hubWake(seasPaint);
   var h = ''; for (var i = 0; i < 40; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;animation-duration:' + (8 + Math.random() * 10).toFixed(1) + 's;animation-delay:-' + (Math.random() * 18).toFixed(1) + 's;font-size:' + (8 + Math.random() * 10).toFixed(0) + 'px">❄</i>';
   sn.innerHTML = h; document.body.appendChild(sn);
 })();
+// ===== Official chats: the owner's page for them (Admin, Official chats), and what the Grapevine tab needs to show them =====
+// The official chats are the ones everyone is in. The server keeps them (80-convs.js, officialAdmin) and sends how each one is
+// set up inside its 'conv' snapshot (c.official). Only the owner changes them; the server checks that again.
+var OFC = { d: null, edit: '', busy: false };      // edit: a chat's id, or 'new'
+var OFC_WHO = [['all', 'Everyone'], ['roles', 'Only roles you allow in the chat\'s settings'], ['admins', 'Only admins who may announce (and the Server)'], ['owner', 'Only you']];
+var OFC_SLOW = [[0, 'Off'], [5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes'], [900, '15 minutes'], [3600, '1 hour'], [21600, '6 hours']];
+var OFC_ICONS = ['💬', '📣', '🎮', '🎵', '🐞', '🎭', '🎨', '📸', '🏆', '❓', '💡', '🤝', '😂', '🌮', '🛠️', '🔥'];
+var OFC_FEEDS = [['announce', 'Announcements', 'from the chat console'], ['news', 'Bans and mutes', 'when an admin ticks "say it in chat", and repeat bans'], ['effects', 'Fun effects', 'Clown, Bonk, Shame and the rest'], ['songs', 'Songs', 'shared from Beat Lab'], ['anims', 'Animations', 'shared from FlipFrame']];
+function ofcSlow(n) { var o = OFC_SLOW.filter(function (x) { return x[0] === n; })[0]; return o ? o[1] : n + ' seconds'; }
+function ofcOpts(list, v) { return list.map(function (x) { return '<option value="' + profEsc(String(x[0])) + '"' + (String(x[0]) === String(v) ? ' selected' : '') + '>' + profEsc(x[1]) + '</option>'; }).join(''); }
+function ofcCan() { var L = window.HGGrapevine; return !!(L && L.has && L.has('official')); }
+function ofcHtml() {
+  return admHead('Official chats', 'The chats everyone is in. Add your own, change anything about them, put them in any order, or remove them. Changes show for everyone at once.') +
+    '<div id="ofc">' + (ofcCan() ? 'Loading...' : '<p class="pnote">The chat server needs its next update before this works.</p>') + '</div>';
+}
+function ofcAsk(op, o, done) {
+  if (OFC.busy) return; OFC.busy = true;
+  window.HGGrapevine.official(op, o).then(function (m) {
+    OFC.busy = false;
+    if (!m.ok) { hubToast(m.err || 'That did not work.'); return; }
+    OFC.d = m; if (done) done(m); ofcPaint();
+  }, function (e) { OFC.busy = false; hubToast(String(e && e.message || e)); });
+}
+function ofcLoad() { if (ofcCan()) { OFC.busy = false; ofcAsk('list'); } }
+function ofcForm(c) {
+  var isNew = !c.id, slow = OFC_SLOW.slice(); if (!slow.some(function (x) { return x[0] === c.slow; })) slow.push([c.slow, ofcSlow(c.slow)]);
+  return '<div class="ofc-form" data-ofc-id="' + profEsc(c.id || 'new') + '">' +
+    '<div class="prow"><label>Icon<input data-f="icon" maxlength="16" value="' + profEsc(c.icon) + '" autocomplete="off" style="width:58px;text-align:center"></label>' +
+    '<label style="flex:1;min-width:170px">Name<input data-f="name" maxlength="40" value="' + profEsc(c.name) + '" placeholder="#fan-art" autocomplete="off"></label>' +
+    '<label>Name color<span class="ofc-col"><input type="checkbox" data-f="colorOn"' + (c.color ? ' checked' : '') + ' title="Use a color"><input type="color" data-f="color" value="' + profEsc(c.color || '#ffb938') + '"></span></label></div>' +
+    '<div class="ofc-icons">' + OFC_ICONS.map(function (i) { return '<button type="button" data-ofc="icon" data-i="' + i + '">' + i + '</button>'; }).join('') + '</div>' +
+    '<label>Description<input data-f="about" maxlength="200" value="' + profEsc(c.about) + '" placeholder="Shown at the top of the chat (may be empty)" autocomplete="off"></label>' +
+    '<div class="ofc-grid"><label>Who can see it<select data-f="see">' + ofcOpts([['all', 'Everyone'], ['admins', 'Admins only']], c.see) + '</select></label>' +
+    '<label>Who can post<select data-f="who">' + ofcOpts(OFC_WHO, c.who) + '</select></label>' +
+    '<label>Slow mode (between two messages)<select data-f="slow">' + ofcOpts(slow, c.slow) + '</select></label></div>' +
+    '<div class="ofc-ticks"><label><input type="checkbox" data-f="pics"' + (c.pics ? ' checked' : '') + '> Pictures allowed</label><label><input type="checkbox" data-f="quiet"' + (c.quiet ? ' checked' : '') + '> Quiet (new messages never count as unread in the launcher)</label>' +
+    '<label><input type="checkbox" data-f="frozen"' + (c.frozen ? ' checked' : '') + '> Frozen (nobody can post for now)</label></div>' +
+    '<div class="prow"><button class="pb" data-ofc="save">' + (isNew ? 'Add this chat' : 'Save') + '</button><button class="pb ghost" data-ofc="cancel">Cancel</button>' +
+    (isNew ? '' : '<button class="pb ghost ofc-end" data-ofc="clear">Clear its messages</button>') + '</div></div>';
+}
+function ofcRow(c, i, n) {
+  var bits = [c.members + ' in it', c.msgs + ' message' + (c.msgs === 1 ? '' : 's')];
+  if (c.see === 'admins') bits.unshift('🔒 admins only');
+  if (c.who !== 'all') bits.push({ roles: 'some roles post', admins: 'only admins post', owner: 'only you post' }[c.who]);
+  if (c.slow) bits.push('slow mode ' + ofcSlow(c.slow)); if (!c.pics) bits.push('no pictures'); if (c.quiet) bits.push('quiet'); if (c.frozen) bits.push('❄️ frozen');
+  return '<div class="ofc-row' + (OFC.edit === c.id ? ' on' : '') + '" data-ofc-row="' + profEsc(c.id) + '"><div class="ofc-top"><span class="ofc-mv"><button data-ofc="up"' + (i ? '' : ' disabled') + ' title="Move up" aria-label="Move up">▲</button><button data-ofc="down"' + (i < n - 1 ? '' : ' disabled') + ' title="Move down" aria-label="Move down">▼</button></span>' +
+    '<span class="ofc-ic">' + profEsc(c.icon || '💬') + '</span><div class="ofc-nm"><b' + (/^#[0-9a-fA-F]{6}$/.test(c.color) ? ' style="color:' + c.color + '"' : '') + '>' + profEsc(c.name) + '</b><span>' + bits.map(profEsc).join(' · ') + '</span>' + (c.about ? '<em>' + profEsc(c.about) + '</em>' : '') + '</div>' +
+    '<button class="pb" data-ofc="edit">' + (OFC.edit === c.id ? 'Close' : 'Customize') + '</button><button class="pb ghost" data-ofc="remove">Remove</button></div>' + (OFC.edit === c.id ? ofcForm(c) : '') + '</div>';
+}
+function ofcPaint() {
+  var box = document.getElementById('ofc'), d = OFC.d; if (!box || !d) return;
+  var full = d.chats.length >= d.max, blank = { id: '', name: '', icon: '💬', color: '', about: '', see: 'all', who: 'all', slow: 0, pics: true };
+  box.innerHTML = '<div class="ofc-list">' + (d.chats.map(function (c, i) { return ofcRow(c, i, d.chats.length); }).join('') || '<p class="pnote">There are no official chats. Players still have rooms, groups and DMs.</p>') + '</div>' +
+    (OFC.edit === 'new' ? '<div class="ofc-row on">' + ofcForm(blank) + '</div>' : '<div class="prow"><button class="pb" data-ofc="new"' + (full ? ' disabled' : '') + '>+ Add an official chat</button>' + (full ? '<span class="pnote">' + d.max + ' is the most there can be.</span>' : '') + '</div>') +
+    '<h4>Where the Server posts</h4><p class="pnote">The Server account writes these by itself. Pick a chat for each, or Nowhere.</p><div class="ofc-grid">' + OFC_FEEDS.map(function (f) {
+      var here = d.chats.some(function (c) { return c.id === d.feeds[f[0]]; });
+      return '<label>' + f[1] + ' <i>' + profEsc(f[2]) + '</i><select data-ofc-feed="' + f[0] + '">' + ofcOpts([['', 'Nowhere']].concat(d.chats.map(function (c) { return [c.id, (c.icon ? c.icon + ' ' : '') + c.name]; })), here ? d.feeds[f[0]] : '') + '</select></label>'; }).join('') + '</div>' +
+    (d.removed.length ? '<h4>Removed</h4><p class="pnote">Nobody sees these. Their messages are kept until you delete them for good.</p>' + d.removed.map(function (c) {
+      return '<div class="ofc-row off" data-ofc-row="' + profEsc(c.id) + '"><div class="ofc-top"><span class="ofc-ic">' + profEsc(c.icon || '💬') + '</span><div class="ofc-nm"><b>' + profEsc(c.name) + '</b><span>removed ' + hgTime(c.removedAt) + ' · ' + c.msgs + ' message' + (c.msgs === 1 ? '' : 's') + '</span></div>' +
+        '<button class="pb" data-ofc="restore"' + (full ? ' disabled' : '') + '>Put back</button><button class="pb warn" data-ofc="erase">Delete for good</button></div></div>'; }).join('') : '');
+}
+function ofcRead(f) {
+  var v = {}; [].forEach.call(f.querySelectorAll('[data-f]'), function (i) { v[i.dataset.f] = i.type === 'checkbox' ? i.checked : i.value; });
+  v.color = v.colorOn ? v.color : ''; delete v.colorOn; v.slow = Number(v.slow) || 0; v.name = v.name.trim(); return v;
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('#view-admin [data-ofc]'); if (!b || !OFC.d) return;
+  var a = b.dataset.ofc, row = b.closest('[data-ofc-row]'), id = row ? row.dataset.ofcRow : '', f = b.closest('.ofc-form');
+  var c = OFC.d.chats.concat(OFC.d.removed).filter(function (x) { return x.id === id; })[0] || {};
+  if (a === 'new' || a === 'edit' || a === 'cancel') { OFC.edit = a === 'new' ? 'new' : a === 'edit' && OFC.edit !== id ? id : ''; ofcPaint(); var n = document.querySelector('#ofc .ofc-form [data-f="name"]'); if (n) n.focus(); }
+  else if (a === 'icon') f.querySelector('[data-f="icon"]').value = b.dataset.i;
+  else if (a === 'save') {
+    var v = ofcRead(f); if (!v.name) return hubToast('Give the chat a name.');
+    ofcAsk(id ? 'set' : 'add', { id: id, chat: v }, function () { OFC.edit = ''; hubToast(v.name + (id ? ' is saved.' : ' is added. Everyone is in it.')); });
+  }
+  else if (a === 'up' || a === 'down') {
+    var ids = OFC.d.chats.map(function (x) { return x.id; }), i = ids.indexOf(id), j = a === 'up' ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= ids.length) return;
+    ids.splice(j, 0, ids.splice(i, 1)[0]); ofcAsk('order', { order: ids });
+  }
+  else if (a === 'remove') { if (confirm('Remove ' + c.name + ' for everyone? Its messages are kept, and you can put it back.')) ofcAsk('remove', { id: id }, function () { OFC.edit = ''; hubToast(c.name + ' is removed.'); }); }
+  else if (a === 'restore') ofcAsk('restore', { id: id }, function () { hubToast(c.name + ' is back.'); });
+  else if (a === 'erase') { if (confirm('Delete ' + c.name + ' and its ' + c.msgs + ' message' + (c.msgs === 1 ? '' : 's') + ' for good? This cannot be undone.')) ofcAsk('erase', { id: id }, function () { hubToast(c.name + ' is deleted.'); }); }
+  else if (a === 'clear') { if (confirm('Delete every message in ' + c.name + ' for everyone? This cannot be undone.')) ofcAsk('clear', { id: id }, function () { hubToast(c.name + ' is empty now.'); }); }
+});
+document.addEventListener('change', function (ev) {
+  var s = ev.target; if (!s || !s.dataset) return;
+  if (s.dataset.ofcFeed) { var f = {}; f[s.dataset.ofcFeed] = s.value; ofcAsk('feeds', { feeds: f }, function () { hubToast('Saved.'); }); }
+  else if (s.dataset.f === 'color' && s.closest('.ofc-form')) s.closest('.ofc-form').querySelector('[data-f="colorOn"]').checked = true;
+});
+
+// ----- in the Grapevine tab -----
+// The tab's page (gv/app.html) is a copy of the upstream app with its own fixed list of official rooms, and we leave that file
+// alone. So startChat (020) adds this function to the page after the app's own scripts, and it runs there: it fills the app's
+// list from what the server says, and shows a chat's color (in the list only: the bar over a chat has the theme's own color), description and who may post. With an older server it changes nothing.
+function gvOfficial() {
+  try { INVITE_NAMES.flipframe = 'FlipFrame'; } catch (e) {}      // the name on the card of a shared animation
+  var asShipped = OFFICIAL_SIDE.slice();
+  var off = function (c) { return c && c.official && typeof c.official === 'object' ? c.official : null; };
+  var css = document.createElement('style'); css.textContent = '#offabout{padding:6px 16px;font-size:12.5px;line-height:1.4;opacity:.8;border-bottom:1px solid rgba(128,128,128,.25);overflow-wrap:anywhere}#offabout:empty{display:none}'; document.head.appendChild(css);
+  var about = document.createElement('div'); about.id = 'offabout'; document.querySelector('#main > header').after(about);
+  var side0 = paintSidebarNow, lock0 = paintComposeLock, open0 = openConv;
+  paintSidebarNow = function () {
+    var list = []; S.convs.forEach(function (c) { var o = off(c); if (o) list.push([c.id, esc(o.icon || '💬'), o.pos, o.color]); });
+    list.sort(function (a, b) { return a[2] - b[2]; });
+    OFFICIAL_SIDE.splice.apply(OFFICIAL_SIDE, [0, OFFICIAL_SIDE.length].concat(list.length ? list : asShipped));
+    side0();
+    list.forEach(function (l) { var b = l[3] && document.querySelector('#convs > .citem[data-conv="' + l[0] + '"] .nm'); if (b) b.style.color = l[3]; });
+  };
+  paintComposeLock = function () {
+    lock0();
+    var c = conv(S.active), o = off(c), lock = document.getElementById('composelock'), comp = document.getElementById('compose');
+    var slow = o && o.slow ? 'Slow mode: one message every ' + (o.slow >= 3600 ? o.slow / 3600 + ' h' : o.slow >= 60 ? o.slow / 60 + ' min' : o.slow + ' s') + '.' : '';
+    about.textContent = o ? [o.about, slow].filter(Boolean).join('  ·  ') : '';
+    if (!o || (c.silencedUntil && c.silencedUntil > Date.now())) return;
+    var say = function (t) { lock.textContent = t; lock.style.display = t ? 'block' : 'none'; comp.style.display = t ? 'none' : 'flex'; };
+    if (!o.post) { if (o.who === 'owner') say('Only the owner posts here.'); else if (o.who === 'admins' && (c.id !== 'announcements' || S.isAdmin)) say('Only the Server and the admins post here.'); else if (o.who === 'admins') say('Announcements from the Server and the admins.'); }
+    else if (c.id === 'announcements' && !S.isAdmin) say(c.frozen && !myCan(c, 'unfrozen') ? 'Frozen — this room is not taking messages right now.' : '');      // (the app always locks this one)
+  };
+  // the app goes "back to #main" when you close a DM: to the first official chat, or the start page, when there is no #main
+  openConv = function (id) { if (id === 'main' && !conv(id)) { var f = OFFICIAL_SIDE[0]; if (!f || !conv(f[0])) return showStart(); id = f[0]; } return open0.call(this, id); };
+  // the chat box over a game, and where a share or an invite goes first: only chats you can post in, and which ones are quiet. With
+  // nothing said yet the first official chat everyone posts in leads (#main), never one kept for admins (#announcements)
+  var convs0 = GVEmbed.convs;
+  GVEmbed.convs = function () {
+    if (![].some.call(Array.from(S.convs.values()), off)) return convs0();
+    var last = function (c) { var t = 0; msgsOf(c.id).forEach(function (m) { if (m.ts > t) t = m.ts; }); return t; };
+    return Array.from(S.convs.values()).filter(function (c) { return !c.local && !c.frozen && !(off(c) && !off(c).post); })
+      .map(function (c) { return { id: c.id, title: convTitle(c), kind: c.kind, unread: c.unread || 0, t: last(c), quiet: !!(off(c) && off(c).quiet), pos: off(c) ? off(c).pos + (off(c).who ? 1e6 : 0) : 1e9 }; })
+      .sort(function (a, b) { return (b.t - a.t) || (a.pos - b.pos) || a.title.localeCompare(b.title); });
+  };
+  paintSidebar(); if (S.active) paintComposeLock();
+}
+// how many unread messages sit in quiet chats of the tab (an older server has one: #effects)
+function gvQuietUnread() {
+  var n = 0;
+  try { document.getElementById('gvapp').contentWindow.S.convs.forEach(function (c) { if (c.official && typeof c.official === 'object' ? c.official.quiet : c.id === 'effects') n += c.unread || 0; }); } catch (e) {}
+  return n;
+}
+// ===== Send later: write a message now, the server sends it at the time you pick (82-later.js keeps the waiting ones) =====
+// Like gvOfficial (107), startChat (020) adds this function to the Grapevine tab's page as text, after the app's own scripts:
+// it runs there and can use nothing from the launcher. With a server that does not know 'later' it adds nothing.
+// How it works for a player: + then Send later (or hold / right-click the Send button), pick a time, write, press Send. What waits
+// is listed over the message box of its chat, for its writer only: Edit (words and time), Send now, Delete.
+function gvLater() {
+  var L = { on: false, items: [], at: 0, edit: '', was: '', busy: null };       // at: the time picked for the message in the box (0 = send normally); edit: the waiting one being changed; was: what was in the box before that
+  var AHEAD = 14 * 86400000, two = function (n) { return (n < 10 ? '0' : '') + n; };
+  var css = document.createElement('style');
+  css.textContent = '#laterbox{display:none;max-height:min(230px,32vh);overflow-y:auto;padding:4px max(16px,calc((100% - 896px)/2)) 6px;flex:none}#laterbox.on{display:block}' +
+    '.lt{border:2px dashed var(--signal);border-radius:16px;padding:7px 12px;margin:0 0 6px auto;width:fit-content;max-width:min(560px,92%)}.lt.bad{border-color:#e5484d}.lt.now{border-style:solid}' +
+    '.lt .lh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}.lt .lh b{font-weight:700}.lt .lh button{font-size:12px;font-weight:700;color:var(--dim);padding:3px 4px}.lt .lh button:hover{color:var(--signal)}' +
+    '.lt .lb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:96px;overflow-y:auto}.lt .le{font-size:12px;color:#e5484d;font-weight:700}' +
+    '#laterbar{display:none;align-items:center;gap:8px;margin:0 max(30px,calc((100% - 860px)/2)) 4px;font-size:13px}#laterbar.on{display:flex}' +
+    '#laterbar button{border:2px dashed var(--signal);border-radius:12px;padding:4px 10px;font-weight:700;color:var(--text)}#laterbar #ltx{border-style:solid;border-color:transparent;color:var(--dim)}' +
+    'body.lateron #compose .box{border-style:dashed;border-color:var(--signal)}.ltpick input{width:100%;margin:8px 0;color-scheme:light dark}';
+  document.head.appendChild(css);
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  var box = el('div'); box.id = 'laterbox'; box.setAttribute('aria-label', 'Messages waiting to be sent'); document.getElementById('typing').before(box);
+  var bar = el('div'), when = el('button'), off = el('button', '', '✕'); bar.id = 'laterbar'; off.id = 'ltx'; when.id = 'ltwhen';
+  when.title = 'Change the time'; off.title = 'Do not send it later'; off.setAttribute('aria-label', off.title); bar.append(when, off); document.getElementById('compose').before(bar);
+  var text = document.getElementById('text'), sendBtn = document.getElementById('send');
+
+  function say(t) {      // "Today at 9:00 PM", "Fri, Jan 3 at 8:00 AM"
+    var d = new Date(t), a = new Date(), b = new Date(); b.setDate(b.getDate() + 1);
+    var day = d.toDateString() === a.toDateString() ? 'Today' : d.toDateString() === b.toDateString() ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    return day + ' at ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  function local(t) { var d = new Date(t); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function paintBar() {
+    bar.classList.toggle('on', !!L.at); document.body.classList.toggle('lateron', !!L.at);
+    when.textContent = '🕒 ' + (L.edit ? 'Editing: ' : 'Send later: ') + (L.at ? say(L.at) : '');
+    sendBtn.textContent = !L.at ? 'Send' : L.edit ? 'Save' : 'Schedule';
+  }
+  function stop(clear) { var was = L.edit; L.at = 0; L.edit = ''; if (clear || was) { text.value = was ? L.was : ''; L.was = ''; growText(); saveDraft(); } paintBar(); paint(); }
+  function paint() {
+    var list = L.items.filter(function (x) { return x.convId === S.active; }), keep = box.scrollTop;
+    box.textContent = ''; box.classList.toggle('on', L.on && !!list.length);
+    list.forEach(function (x) {
+      var r = el('div', 'lt' + (x.failed ? ' bad' : '') + (L.edit === x.id ? ' now' : '')), h = el('div', 'lh'); r.dataset.later = x.id;
+      h.append(el('b', '', x.failed ? '⚠️ Not sent' : '🕒 ' + say(x.at)));
+      var btn = function (label, fn) { var b = el('button', '', label); b.onclick = function () { fn(b); }; h.append(b); };
+      btn('Edit', function () { edit(x); });
+      btn(x.failed ? 'Try again' : 'Send now', function () { ask({ op: 'now', id: x.id }); });
+      btn('Delete', function (b) {
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(function () { delete b.dataset.sure; b.textContent = 'Delete'; }, 4000); return; }
+        ask({ op: 'del', id: x.id });
+      });
+      r.append(h, el('div', 'lb', x.text)); if (x.failed) r.append(el('div', 'le', x.failed)); box.append(r);
+    });
+    box.scrollTop = keep;
+  }
+  function edit(x) { if (S.editing) { clearEdit(); text.value = ''; } clearReply(); actClose(); if (!L.edit) L.was = text.value; L.edit = x.id; L.at = Math.max(x.at, Date.now() + 60000); text.value = x.text; growText(); paintBar(); paint(); text.focus(); }
+
+  // one question at a time; the words stay in the box until the server has them
+  function ask(f, done) {
+    if (L.busy) return;
+    if (!tell(Object.assign({ type: 'later' }, f), { transient: true })) return toast('Not connected right now. Try again in a moment.', 'warn');
+    L.busy = { op: f.op, id: f.id, done: done, t: setTimeout(function () { L.busy = null; toast('The server did not answer. Try again.', 'warn'); }, 10000) };
+  }
+  function take(items) {
+    items.forEach(function (x) { if (x.failed && L.items.some(function (o) { return o.id === x.id && !o.failed; })) toast('A message you scheduled was not sent: ' + x.failed, 'bad', 6000); });
+    L.items = items;
+    if (L.edit && !items.some(function (x) { return x.id === L.edit; })) { L.edit = ''; L.at = 0; paintBar(); toast('That message was already sent or deleted. Your changes are still in the box.', 'warn', 5000); }
+    paint();
+  }
+  function onLater(m) {
+    var q = m.op && L.busy && L.busy.op === m.op && L.busy.id === m.id ? L.busy : null;
+    if (q) { clearTimeout(q.t); L.busy = null; if (m.ok && q.done) q.done(); }
+    if (m.items) take(m.items);
+    if (!m.ok && m.err) toast(m.err, 'warn', 4500);
+  }
+
+  // the picker, inside the app's own Actions panel
+  function set(t) {
+    if (!(t > Date.now())) return toast('Pick a time that is still to come.', 'warn');
+    if (t > Date.now() + AHEAD) return toast('Pick a time in the next 14 days.', 'warn');
+    if (S.editing) { clearEdit(); text.value = ''; growText(); }
+    L.at = t; paintBar(); actClose(); text.focus();
+  }
+  function pick() {
+    var body = document.getElementById('actBody'), wrap = el('div', 'ltpick'), grid = el('div', 'actgrid'), now = Date.now();
+    var at = function (days, h) { var d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.getTime(); };
+    [['In 1 hour', now + 3600000], ['Tonight', at(0, 21)], ['Tomorrow morning', at(1, 8)], ['Tomorrow after school', at(1, 15)]].forEach(function (o) {
+      if (o[1] < now + 60000) return;
+      var b = el('button', 'acttile'); b.append(el('i', '', '🕒'), el('b', '', o[0]), el('span', '', say(o[1]))); b.onclick = function () { set(o[1]); }; grid.append(b);
+    });
+    var k = el('div', 'k', 'or pick a time'), i = el('input', 'rminput'), row = el('div', 'actrow'), ok = rmBtn(L.at ? 'Change time' : 'Set time', function () { set(new Date(i.value).getTime()); }, 'go');
+    k.style.marginTop = '10px'; i.type = 'datetime-local'; i.id = 'lttime'; i.setAttribute('aria-label', 'Date and time'); i.min = local(now + 60000); i.max = local(now + AHEAD); i.value = local(L.at || now + 3600000);
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+    ok.className += ' actgo'; ok.id = 'ltset'; row.append(ok);
+    var note = el('div', 'setnote', 'Then write your message and press Schedule. It is sent even if you are offline, and nobody sees it before.'); note.style.marginTop = '8px';
+    wrap.append(grid, k, i, row, note); body.append(wrap);
+  }
+  var paint0 = actPaint; actPaint = function () { paint0(); if (ACT.view === 'later') pick(); };
+  when.onclick = function () { actOpen('later'); }; off.onclick = function () { stop(false); };
+
+  // sending while a time is picked
+  var send0 = send;
+  send = function () {
+    if (!L.at || S.editing || S.guest) return send0();
+    var body = text.value.trim(); if (!body || !S.active) return;
+    if (body[0] === '/') { var r = runSlash(body); if (r === true) return; if (!r) return toast('No such command: ' + body.split(/\s/)[0], 'warn'); body = r.text; }
+    if (String(S.active).indexOf('local:') === 0) return toast('This chat is not on the server yet. Try again in a moment.', 'warn');
+    if (L.at <= Date.now()) { toast('That time has passed. Pick a new one.', 'warn'); return actOpen('later'); }
+    var id = L.edit, cid = S.active, typed = text.value, at = L.at;
+    ask(id ? { op: 'set', id: id, text: body, at: at } : { op: 'add', id: uid(), convId: cid, text: body, at: at, replyTo: S.reply ? S.reply.msgId : null }, function () {
+      if (!id) drafts.delete(cid);
+      if (S.active === cid) { if (text.value === typed) { stop(true); clearReply(); } else { L.edit = ''; stop(false); } }
+      toast(id ? 'Saved.' : 'It will be sent ' + say(at).replace(/^T/, 't') + '.', 'good');
+    });
+  };
+  sendBtn.onclick = function () { if (L.held) { L.held = false; return; } send(); };
+  // hold the Send button, or right-click it
+  var hold = null, open = function () { if (L.on && S.active && !S.guest) { actOpen('later'); return true; } };
+  sendBtn.addEventListener('contextmenu', function (e) { if (open()) e.preventDefault(); });
+  sendBtn.addEventListener('pointerdown', function (e) { L.held = false; clearTimeout(hold); if (e.button === 0) hold = setTimeout(function () { L.held = !!open(); }, 550); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { sendBtn.addEventListener(n, function () { clearTimeout(hold); }); });
+  var pic0 = sendImage; sendImage = function (f) { if (L.at && f) return toast('Only text can be sent later. Press ✕ next to the time to send a picture now.', 'warn', 4500); return pic0(f); };
+
+  // another chat: the time picked for this one does not follow (the app opens the same chat again when it reconnects)
+  var open0 = openConv; openConv = function (id) { if (L.at && id !== S.active) stop(false); var r = open0.apply(this, arguments); paint(); return r; };
+  // your own late message, arriving in a chat you are not looking at, is not unread
+  var deliver0 = deliver; deliver = function (m) {
+    var c = m && m.userId === S.userId && m.convId !== S.active && L.items.some(function (x) { return x.id === m.msgId; }) ? conv(m.convId) : null, n = c ? c.unread || 0 : 0;
+    deliver0.apply(this, arguments); if (c && c.unread !== n) { c.unread = n; paintSidebar(); }
+  };
+  var arch0 = handleArchive; handleArchive = function (m) {
+    if (m.type === 'later' && !S.holdFrames) { S.lastHeard = Date.now(); return onLater(m); }
+    var hello = m.type === 'welcome' && S.welcomeVerified; arch0.apply(this, arguments);
+    if (!hello) return;
+    var can = Array.isArray(m.later), at = ACTIONS.findIndex(function (a) { return a[0] === 'later'; });
+    if (can && at < 0) ACTIONS.push(['later', '🕒', 'Send later', 'pick a time, up to 14 days ahead']); if (!can && at >= 0) ACTIONS.splice(at, 1);
+    L.on = can; sendBtn.title = can ? 'Hold to send later' : ''; if (!can && L.at) stop(false); take(can ? m.later : []);
+  };
+  Object.assign(window.GV, { openConv: openConv, send: send, sendImage: sendImage, deliver: deliver });      // (it holds the app's own ones; the launcher opens chats through it)
+  setInterval(function () { if (L.items.length && !document.hidden) { if (!box.querySelector('[data-sure]')) paint(); if (L.at) paintBar(); } }, 60000);      // "Tomorrow" becomes "Today"
+}
+// ===== Edits, deletes and reactions in the Grapevine tab: they reach the server, and show everywhere at once =====
+// Like gvOfficial (107), startChat (020) adds this function to the tab's page as text: it can use nothing from the launcher.
+// The app names only the message in these, not its chat, which a server may refuse: the chat is added here. A change to a message
+// the server does not have yet (a slow or lost connection) waits until it does.
+function gvEdits() {
+  var CHANGES = { edit: 1, del: 1, react: 1 }, held = [];
+  var chatOf = function (id) { var c = ''; if (S.active && msgsOf(S.active).has(id)) return S.active; S.msgs.forEach(function (box, k) { if (!c && box.has(id)) c = k; }); return c; };
+  var tell0 = tell;
+  tell = function (f, opts) {
+    if (!f || !CHANGES[f.type] || !f.targetId || S.guest) return tell0(f, opts);
+    if (!f.convId) { var c = chatOf(f.targetId); if (c) f = Object.assign({ convId: c }, f); }
+    if (!S.pending.has(f.targetId)) return tell0(f, opts);
+    held.push([f, opts]);
+    if (f.type === 'edit') { S.pending.get(f.targetId).text = f.text; savePending(); }      // not sent yet: it goes out with the new words
+    return true;
+  };
+  setInterval(function () {
+    if (!held.length) return;
+    var go = held.filter(function (h) { return !S.pending.has(h[0].targetId); }); if (!go.length) return;
+    held = held.filter(function (h) { return go.indexOf(h) < 0; }); go.forEach(function (h) { tell0(h[0], h[1]); });
+  }, 300);
+  window.GV.tell = tell;
+
+  var arch0 = handleArchive;
+  handleArchive = function (m) {
+    arch0.apply(this, arguments);
+    if (S.holdFrames || (m.type !== 'edit' && m.type !== 'del')) return;
+    if (m.type === 'del' && S.editing === m.targetId) { clearEdit(); document.getElementById('text').value = ''; growText(); }
+    // answers that quote the message, and the chat over a game
+    if (m.convId === S.active) msgsOf(m.convId).forEach(function (x) { if (x.replyTo === m.targetId && !x.deleted) repaintMsg(x); });
+    try { if (window.parent !== window && window.parent.DOCK && window.parent.DOCK.open) window.parent.dockPaint(); } catch (e) {}
+  };
+  // a deleted message is no empty line in the chat over a game
+  var msgs0 = GVEmbed.msgs;
+  GVEmbed.msgs = function (id, n) { return msgs0(id, 400).filter(function (x) { var m = msgsOf(id).get(x.id); return !(m && m.deleted); }).slice(-(n || 30)); };
+}
 </script>
 <script>// ===== iCalendar (.ics) reading and writing for the Calendar tab (2026-11-28).
 // Reads what Google Calendar, iCloud and Outlook publish: events, all-day and multi-day events, time zones (TZID, UTC,

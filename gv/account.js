@@ -537,6 +537,7 @@ const GVLink = (() => {
       case 'lbAdmin': return rpcDone('lbAdmin', m);
       case 'nickSet': return rpcDone('nickSet', m);
       case 'smod': return rpcDone('smod', m);
+      case 'officialAdmin': return rpcDone('officialAdmin', m);
       case 'mpBonus': st.mpBonus = m; emit('mpBonus', m); return;
       case 'gchat': emit('gchat', m); return;
       case 'stats': return rpcDone('stats', m);
@@ -548,6 +549,11 @@ const GVLink = (() => {
       case 'pass': st.pass = m; emit('pass', m); return rpcDone('pass', m);
       case 'week': return rpcDone('week', m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
       case 'song': return rpcDone('song', m);      // the game chat over a running game (launcher 097-gamechat.js)
+      // Evolve's collection and trades (58-evolve): answers, and what another player just did
+      case 'evo': case 'evoBoard': case 'evoAdmin': return rpcDone(m.type, m);
+      case 'evoPush': evoPushed(m); return;
+      case 'ff': return rpcDone('ff:' + m.rid, m);      // FlipFrame's shared animations (server 72-flipframe.js)
+      case 'ffPush': ffPushed(m); return;
       case 'modNotice': case 'modFx': emit(m.type, m); return;      // an admin's warning or mute, or a bonk (the launcher shows them)
       case 'tagSet': return rpcDone('tagSet', m);
       case 'savesNudge': if (st.ready && !sy.running) syncRun().catch(function () {}); return;      // an admin changed this account's saves
@@ -743,6 +749,17 @@ const GVLink = (() => {
   // at most 3 a second so a launcher never meets the server's limits; a frame the queue holds when the connection drops
   // is sent once it is back (scores and claims are safe to send twice).
   var pace = { q: [], t: null };
+  // the open Evolve game listens (one at a time); while it is closed, an offer or an invitation shows as a launcher notice
+  function evoPushed(m) {
+    var fn = st.evoFn; if (fn) try { fn(m); return; } catch (e) { st.evoFn = null; }
+    var t = { offer: 'sent you a trade offer', ask: 'wants to trade with you, live', done: 'traded with you', refused: 'said no to your trade offer' }[m.k];
+    if (t) emit('notify', { kind: 'evo', title: 'Evolve', from: m.with, text: String(m.with || 'Someone') + ' ' + t + '.' });
+  }
+  // FlipFrame: a change to the shared project that is open goes to the game; news ("Ava shared X with you") shows as a pop-up too
+  function ffPushed(m) {
+    var fn = st.ffFn, took = false; if (fn) try { took = fn(m); } catch (e) { st.ffFn = null; }
+    if (m.k === 'news' && !took) emit('notify', { kind: 'invite', title: 'FlipFrame', text: String(m.text || ''), game: 'flipframe', code: String(m.code || '') });
+  }
   function has(f) { return !!(st.ready && st.feats && st.feats.indexOf(f) >= 0); }
   function paced(frame) {
     if (pace.q.length > 400) pace.q.shift();
@@ -769,7 +786,7 @@ const GVLink = (() => {
   //  * signing out saves first and then clears the device.
   // Only the games' own keys travel (the launcher's page origin can hold other sites' data too). A new game's keys
   // must be added here: it is the list of prefixes the games write.
-  var GAME_KEYS = CFG.saveKeys || /^(spikes100_|blocky|huntington|taco|brownEClicker|beanBrew|neon|tetrisHighScore|frontline_|lifeScorePB|marketLife|netWorthPB|td2_|td-|sov\.|lumi_|imposter_|steelstorm_|elementlab_|mayhem_|hgach|hgq:|hgmini_|beatlab_|gv:set:|hgext:|hgextdb:)/;
+  var GAME_KEYS = CFG.saveKeys || /^(spikes100_|blocky|huntington|taco|brownEClicker|beanBrew|neon|tetrisHighScore|frontline_|lifeScorePB|marketLife|netWorthPB|td2_|td-|sov\.|lumi_|imposter_|steelstorm_|elementlab_|mayhem_|hgach|hgq:|hgmini_|beatlab_|gv:set:|hgext:|hgextdb:|flipframe_)/;
   var SAVE_MAX = 400000;
   var sy = { running: null, state: 'idle', text: '', at: Number(store.get('syncat') || 0), n: 0, timer: null, open: false, first: null, waiters: {}, synced: false };
   function syncMeta() { try { return JSON.parse(store.get('sync') || '{}'); } catch (e) { return {}; } }
@@ -1173,7 +1190,7 @@ const GVLink = (() => {
       },
       // resolves when the first sync after sign-in is done, or after `ms`, so a game is not launched before it
       first: function (ms) { return Promise.race([sy.first || Promise.resolve(), new Promise(function (r) { setTimeout(r, ms || 2500); })]); },
-      setGameOpen: function (open) { sy.open = !!open; if (!open && st.ready) syncRun().catch(function () {}); }
+      setGameOpen: function (open) { sy.open = !!open; if (!open) st.evoFn = null; if (!open && st.ready) syncRun().catch(function () {}); }
     },
     timeline: function () { return { at: tl.at, archive: tl.archive, steps: tl.steps.slice(), total: tl.steps.length ? tl.steps[tl.steps.length - 1][1] : 0 }; },
     diagnose: function () { return GVLink.diagnose({ relays: CFG.relays }); },
@@ -1183,12 +1200,35 @@ const GVLink = (() => {
       share: function (o) { o = o || {}; return st.ready ? rpc0({ type: 'songShare', name: String(o.name || 'Untitled').slice(0, 60), data: String(o.data || ''), post: !!o.post }, 'song') : Promise.resolve({ ok: false, err: 'Sign in to the launcher to share songs.' }); },
       get: function (code) { return st.ready ? rpc0({ type: 'songGet', code: String(code || '') }, 'song') : Promise.resolve({ ok: false, err: 'Sign in to the launcher to open shared songs.' }); }
     },
+    // Evolve (the game calls this through parent): ready() = this server can trade; call('evoOffer', {...}) -> its answer;
+    // listen(fn) hears what other players do (offers, the live table). See server/handlers/58-evolve.js for every message.
+    evolve: {
+      ready: function () { return has('evotrade'); },
+      call: function (type, o) {
+        if (!/^evo(Get|Claim|Fuse|Hatch|Offer|Answer|Board|Post|Take|Live|Npc|Admin)$/.test(type)) return Promise.reject(new Error('Unknown.'));
+        return has('evotrade') ? rpc0(Object.assign({}, o || {}, { type: type }), type === 'evoBoard' || type === 'evoAdmin' ? type : 'evo') : Promise.reject(new Error('server'));
+      },
+      listen: function (fn) { st.evoFn = typeof fn === 'function' ? fn : null; }
+    },
+    // FlipFrame (the game calls this through parent): call(op, {...}) -> the server's answer; at most 6 a second, one after
+    // another, so an upload in pieces never meets the limit. listen(fn): changes to the shared project that is open.
+    flipframe: {
+      ready: function () { return has('flipframe'); },
+      call: function (op, o) {
+        if (!has('flipframe')) return Promise.reject(new Error('server'));
+        var rid = 'f' + (st.ffN = (st.ffN || 0) + 1) + randHex(3), gap = (st.ffAt || 0) + 165 - Date.now(); st.ffAt = Math.max(Date.now(), (st.ffAt || 0) + 165);
+        return wait(Math.max(0, gap)).then(function () { return rpc0(Object.assign({}, o || {}, { type: 'ff', op: String(op), rid: rid }), 'ff:' + rid); });
+      },
+      listen: function (fn) { st.ffFn = typeof fn === 'function' ? fn : null; }
+    },
     // the Calendar tab's linked calendars: the server fetches a Google/iCloud .ics link (browsers cannot: CORS) and returns
     // its text. Sent only to a server that says it can (welcome feats), so an older server never sees an unknown request.
     // who the admins are (null on a server that does not say): { owner: [names], admins: [names] }
     staff: function () { return st.staff || null; },
     // likes and dislikes on games, Taco Points, the weekly tacos: sent only to a server that has them (feats)
     has: has,
+    // the owner's official chats (server: 80-convs.js): op 'list' | 'add' | 'set' | 'order' | 'remove' | 'restore' | 'erase' | 'clear' | 'feeds'
+    official: function (op, o) { return has('official') ? rpc0(Object.assign({}, o || {}, { type: 'officialAdmin', op: String(op) }), 'officialAdmin') : Promise.reject(new Error('The chat server needs its next update before this works.')); },
     votes: {
       state: function () { return st.votes || null; },
       get: function () { return has('votes') ? rpc0({ type: 'votesGet' }, 'votes') : Promise.reject(new Error('server')); },
@@ -1299,7 +1339,7 @@ const GVLink = (() => {
   // To add one: { id, g (game id), i (icon), n (name), d (how to get it), p (points: 10 / 25 / 50 / 100), t: fn }.
   var AG = { spikes: '100 Levels of Spikes', tetris: 'Tetris Surge', clicker: 'Brown E Clicker', coffee: 'Bean & Brew Tycoon',
     market: 'Market & Life', td: 'Tower Defense', frontline: 'Frontline: Command', blocky: 'Blocky Shooter', neon: 'Neon Dash',
-    sov: 'Sovereign', lumi: 'Last Light', imposter: 'Imposter', elementlab: 'Element Lab', mayhem: 'Mayhem Marathon', hub: 'Taco Games' };
+    sov: 'Sovereign', lumi: 'Last Light', imposter: 'Imposter', elementlab: 'Element Lab', mayhem: 'Mayhem Marathon', evolve: 'Evolve', hub: 'Taco Games' };
   function rd(k) { try { var v = localStorage.getItem(k); if (v == null) return null; try { return JSON.parse(v); } catch (e) { return v; } } catch (e) { return null; } }
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
   function cnt(x) { return !x ? 0 : Array.isArray(x) ? x.length : typeof x === 'object' ? Object.keys(x).filter(function (k) { return x[k]; }).length : 0; }
@@ -1309,6 +1349,7 @@ const GVLink = (() => {
       ML = function () { var s = rd('marketLifeSave'); return (s && s.life) || {}; }, TDR = function () { return rd('td2_records') || {}; },
       FL = function () { return rd('frontline_profile_v2') || {}; }, BL = function () { return rd('blocky21_life') || {}; },
       SV = function () { return rd('sov.hgach') || {}; }, PL = function () { return rd('hgach:plays') || {}; },
+      EO = function () { return rd('taco.evolve.v1') || {}; }, EOS = function () { return EO().st || {}; },
       LU = function () { return rd('lumi_save') || {}; }, IM = function () { return rd('imposter_save') || {}; }, EL = function () { return cnt(rd('elementlab_challenges')); },
       MM = function () { return rd('mayhem_save') || {}; }, MMS = function () { return MM().stats || {}; }, MMR = function (r, k) { return num(((MM().rp || {})[r] || {})[k]); };
   var luDone = function (id) { return !!((LU().levels || {})[id]); }, luFlaw = function () { var n = 0, l = LU().levels || {}; for (var k in l) if ((l[k] || {}).perfect && !/^6-/.test(k)) n++; return n; },      // (the main game: Frostveil, 1.5, comes after it)
@@ -1459,7 +1500,20 @@ const GVLink = (() => {
     { id: 'hubgames', g: 'hub', i: '🎮', n: 'Game Hopper', d: 'Play 5 different games.', p: 10, t: function () { return cnt(PL()) >= 5; } },
     { id: 'huball', g: 'hub', i: '🕹️', n: 'Completionist', d: 'Play 10 different games.', p: 25, t: function () { return cnt(PL()) >= 10; } },
     { id: 'hubfriend', g: 'hub', i: '🤝', n: 'Making Friends', d: 'Have a friend on Grapevine.', p: 10, t: function () { var L = window.HGGrapevine; return !!(L && L.friends().friends.length >= 1); } },
-    { id: 'hubfriend5', g: 'hub', i: '🎉', n: 'Popular', d: 'Have 5 friends on Grapevine.', p: 25, t: function () { var L = window.HGGrapevine; return !!(L && L.friends().friends.length >= 5); } }
+    { id: 'hubfriend5', g: 'hub', i: '🎉', n: 'Popular', d: 'Have 5 friends on Grapevine.', p: 25, t: function () { var L = window.HGGrapevine; return !!(L && L.friends().friends.length >= 5); } },
+    // Evolve
+    { id: 'evera3', g: 'evolve', i: '🦎', n: 'Getting Big', d: "Reach The Big Wild in Evolve.", p: 10, t: function () { return num(EOS().eraMax) >= 3; } },
+    { id: 'evera9', g: 'evolve', i: '🌌', n: 'Hello Out There', d: "Reach The Beyond in Evolve.", p: 50, t: function () { return num(EOS().eraMax) >= 9; } },
+    { id: 'evdawn', g: 'evolve', i: '🌅', n: 'New Dawn', d: "Be reborn in Evolve.", p: 10, t: function () { return num(EO().lives) >= 1; } },
+    { id: 'evlives15', g: 'evolve', i: '🪐', n: 'Old Soul', d: "Live 15 lives in Evolve.", p: 50, t: function () { return num(EO().lives) >= 15; } },
+    { id: 'evgreat', g: 'evolve', i: '✨', n: 'Great Dawn', d: "See a Great Dawn in Evolve.", p: 50, t: function () { return num(EO().great) >= 1; } },
+    { id: 'evends', g: 'evolve', i: '🌍', n: 'Every Which Way', d: "See all 7 endings in Evolve.", p: 100, t: function () { return cnt(EO().ends) >= 7; } },
+    { id: 'evcombo', g: 'evolve', i: '🔗', n: 'Perfect Pairs', d: "Find all 45 combos in Evolve.", p: 50, t: function () { return cnt(EO().combos) >= 45; } },
+    { id: 'evheart', g: 'evolve', i: '💗', n: 'Five Hearts', d: "Finish all 5 other worlds in Evolve.", p: 100, t: function () { return (function () { var w = EO().w || {}, n = 0; for (var k in w) if (w[k] && w[k].heart) n++; return n >= 5; })(); } },
+    { id: 'evpet', g: 'evolve', i: '🐾', n: 'It Is Alive', d: "Design a creature in Evolve.", p: 10, t: function () { return cnt(EO().pets) >= 1; } },
+    { id: 'evtrade1', g: 'evolve', i: '🤝', n: 'Deal!', d: "Make a trade in Evolve.", p: 10, t: function () { return num(EOS().trades) >= 1; } },
+    { id: 'evtrade50', g: 'evolve', i: '🏮', n: 'Market Legend', d: "Make 50 trades in Evolve.", p: 50, t: function () { return num(EOS().trades) >= 50; } },
+    { id: 'evall', g: 'evolve', i: '🏛️', n: 'The Whole Museum', d: "Find all 200 things in Evolve.", p: 100, t: function () { return cnt(EO().seen) >= 200; } }
   ];
   var ACHBY = {}; ACH.forEach(function (a) { ACHBY[a.id] = a; });
   var achH = {};

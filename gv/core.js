@@ -225,6 +225,7 @@
       case 'lbAdmin': return rpcDone('lbAdmin', m);
       case 'nickSet': return rpcDone('nickSet', m);
       case 'smod': return rpcDone('smod', m);
+      case 'officialAdmin': return rpcDone('officialAdmin', m);
       case 'mpBonus': st.mpBonus = m; emit('mpBonus', m); return;
       case 'gchat': emit('gchat', m); return;
       case 'stats': return rpcDone('stats', m);
@@ -236,6 +237,11 @@
       case 'pass': st.pass = m; emit('pass', m); return rpcDone('pass', m);
       case 'week': return rpcDone('week', m);      // a linked calendar's .ics, fetched by the server (launcher calendar/)
       case 'song': return rpcDone('song', m);      // the game chat over a running game (launcher 097-gamechat.js)
+      // Evolve's collection and trades (58-evolve): answers, and what another player just did
+      case 'evo': case 'evoBoard': case 'evoAdmin': return rpcDone(m.type, m);
+      case 'evoPush': evoPushed(m); return;
+      case 'ff': return rpcDone('ff:' + m.rid, m);      // FlipFrame's shared animations (server 72-flipframe.js)
+      case 'ffPush': ffPushed(m); return;
       case 'modNotice': case 'modFx': emit(m.type, m); return;      // an admin's warning or mute, or a bonk (the launcher shows them)
       case 'tagSet': return rpcDone('tagSet', m);
       case 'savesNudge': if (st.ready && !sy.running) syncRun().catch(function () {}); return;      // an admin changed this account's saves
@@ -431,6 +437,17 @@
   // at most 3 a second so a launcher never meets the server's limits; a frame the queue holds when the connection drops
   // is sent once it is back (scores and claims are safe to send twice).
   var pace = { q: [], t: null };
+  // the open Evolve game listens (one at a time); while it is closed, an offer or an invitation shows as a launcher notice
+  function evoPushed(m) {
+    var fn = st.evoFn; if (fn) try { fn(m); return; } catch (e) { st.evoFn = null; }
+    var t = { offer: 'sent you a trade offer', ask: 'wants to trade with you, live', done: 'traded with you', refused: 'said no to your trade offer' }[m.k];
+    if (t) emit('notify', { kind: 'evo', title: 'Evolve', from: m.with, text: String(m.with || 'Someone') + ' ' + t + '.' });
+  }
+  // FlipFrame: a change to the shared project that is open goes to the game; news ("Ava shared X with you") shows as a pop-up too
+  function ffPushed(m) {
+    var fn = st.ffFn, took = false; if (fn) try { took = fn(m); } catch (e) { st.ffFn = null; }
+    if (m.k === 'news' && !took) emit('notify', { kind: 'invite', title: 'FlipFrame', text: String(m.text || ''), game: 'flipframe', code: String(m.code || '') });
+  }
   function has(f) { return !!(st.ready && st.feats && st.feats.indexOf(f) >= 0); }
   function paced(frame) {
     if (pace.q.length > 400) pace.q.shift();
@@ -457,7 +474,7 @@
   //  * signing out saves first and then clears the device.
   // Only the games' own keys travel (the launcher's page origin can hold other sites' data too). A new game's keys
   // must be added here: it is the list of prefixes the games write.
-  var GAME_KEYS = CFG.saveKeys || /^(spikes100_|blocky|huntington|taco|brownEClicker|beanBrew|neon|tetrisHighScore|frontline_|lifeScorePB|marketLife|netWorthPB|td2_|td-|sov\.|lumi_|imposter_|steelstorm_|elementlab_|mayhem_|hgach|hgq:|hgmini_|beatlab_|gv:set:|hgext:|hgextdb:)/;
+  var GAME_KEYS = CFG.saveKeys || /^(spikes100_|blocky|huntington|taco|brownEClicker|beanBrew|neon|tetrisHighScore|frontline_|lifeScorePB|marketLife|netWorthPB|td2_|td-|sov\.|lumi_|imposter_|steelstorm_|elementlab_|mayhem_|hgach|hgq:|hgmini_|beatlab_|gv:set:|hgext:|hgextdb:|flipframe_)/;
   var SAVE_MAX = 400000;
   var sy = { running: null, state: 'idle', text: '', at: Number(store.get('syncat') || 0), n: 0, timer: null, open: false, first: null, waiters: {}, synced: false };
   function syncMeta() { try { return JSON.parse(store.get('sync') || '{}'); } catch (e) { return {}; } }
@@ -861,7 +878,7 @@
       },
       // resolves when the first sync after sign-in is done, or after `ms`, so a game is not launched before it
       first: function (ms) { return Promise.race([sy.first || Promise.resolve(), new Promise(function (r) { setTimeout(r, ms || 2500); })]); },
-      setGameOpen: function (open) { sy.open = !!open; if (!open && st.ready) syncRun().catch(function () {}); }
+      setGameOpen: function (open) { sy.open = !!open; if (!open) st.evoFn = null; if (!open && st.ready) syncRun().catch(function () {}); }
     },
     timeline: function () { return { at: tl.at, archive: tl.archive, steps: tl.steps.slice(), total: tl.steps.length ? tl.steps[tl.steps.length - 1][1] : 0 }; },
     diagnose: function () { return GVLink.diagnose({ relays: CFG.relays }); },
@@ -871,12 +888,35 @@
       share: function (o) { o = o || {}; return st.ready ? rpc0({ type: 'songShare', name: String(o.name || 'Untitled').slice(0, 60), data: String(o.data || ''), post: !!o.post }, 'song') : Promise.resolve({ ok: false, err: 'Sign in to the launcher to share songs.' }); },
       get: function (code) { return st.ready ? rpc0({ type: 'songGet', code: String(code || '') }, 'song') : Promise.resolve({ ok: false, err: 'Sign in to the launcher to open shared songs.' }); }
     },
+    // Evolve (the game calls this through parent): ready() = this server can trade; call('evoOffer', {...}) -> its answer;
+    // listen(fn) hears what other players do (offers, the live table). See server/handlers/58-evolve.js for every message.
+    evolve: {
+      ready: function () { return has('evotrade'); },
+      call: function (type, o) {
+        if (!/^evo(Get|Claim|Fuse|Hatch|Offer|Answer|Board|Post|Take|Live|Npc|Admin)$/.test(type)) return Promise.reject(new Error('Unknown.'));
+        return has('evotrade') ? rpc0(Object.assign({}, o || {}, { type: type }), type === 'evoBoard' || type === 'evoAdmin' ? type : 'evo') : Promise.reject(new Error('server'));
+      },
+      listen: function (fn) { st.evoFn = typeof fn === 'function' ? fn : null; }
+    },
+    // FlipFrame (the game calls this through parent): call(op, {...}) -> the server's answer; at most 6 a second, one after
+    // another, so an upload in pieces never meets the limit. listen(fn): changes to the shared project that is open.
+    flipframe: {
+      ready: function () { return has('flipframe'); },
+      call: function (op, o) {
+        if (!has('flipframe')) return Promise.reject(new Error('server'));
+        var rid = 'f' + (st.ffN = (st.ffN || 0) + 1) + randHex(3), gap = (st.ffAt || 0) + 165 - Date.now(); st.ffAt = Math.max(Date.now(), (st.ffAt || 0) + 165);
+        return wait(Math.max(0, gap)).then(function () { return rpc0(Object.assign({}, o || {}, { type: 'ff', op: String(op), rid: rid }), 'ff:' + rid); });
+      },
+      listen: function (fn) { st.ffFn = typeof fn === 'function' ? fn : null; }
+    },
     // the Calendar tab's linked calendars: the server fetches a Google/iCloud .ics link (browsers cannot: CORS) and returns
     // its text. Sent only to a server that says it can (welcome feats), so an older server never sees an unknown request.
     // who the admins are (null on a server that does not say): { owner: [names], admins: [names] }
     staff: function () { return st.staff || null; },
     // likes and dislikes on games, Taco Points, the weekly tacos: sent only to a server that has them (feats)
     has: has,
+    // the owner's official chats (server: 80-convs.js): op 'list' | 'add' | 'set' | 'order' | 'remove' | 'restore' | 'erase' | 'clear' | 'feeds'
+    official: function (op, o) { return has('official') ? rpc0(Object.assign({}, o || {}, { type: 'officialAdmin', op: String(op) }), 'officialAdmin') : Promise.reject(new Error('The chat server needs its next update before this works.')); },
     votes: {
       state: function () { return st.votes || null; },
       get: function () { return has('votes') ? rpc0({ type: 'votesGet' }, 'votes') : Promise.reject(new Error('server')); },

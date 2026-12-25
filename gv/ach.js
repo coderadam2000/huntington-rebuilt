@@ -6,7 +6,7 @@
   // To add one: { id, g (game id), i (icon), n (name), d (how to get it), p (points: 10 / 25 / 50 / 100), t: fn }.
   var AG = { spikes: '100 Levels of Spikes', tetris: 'Tetris Surge', clicker: 'Brown E Clicker', coffee: 'Bean & Brew Tycoon',
     market: 'Market & Life', td: 'Tower Defense', frontline: 'Frontline: Command', blocky: 'Blocky Shooter', neon: 'Neon Dash',
-    sov: 'Sovereign', lumi: 'Last Light', imposter: 'Imposter', elementlab: 'Element Lab', mayhem: 'Mayhem Marathon', hub: 'Taco Games' };
+    sov: 'Sovereign', lumi: 'Last Light', imposter: 'Imposter', elementlab: 'Element Lab', mayhem: 'Mayhem Marathon', evolve: 'Evolve', hub: 'Taco Games' };
   function rd(k) { try { var v = localStorage.getItem(k); if (v == null) return null; try { return JSON.parse(v); } catch (e) { return v; } } catch (e) { return null; } }
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
   function cnt(x) { return !x ? 0 : Array.isArray(x) ? x.length : typeof x === 'object' ? Object.keys(x).filter(function (k) { return x[k]; }).length : 0; }
@@ -16,6 +16,7 @@
       ML = function () { var s = rd('marketLifeSave'); return (s && s.life) || {}; }, TDR = function () { return rd('td2_records') || {}; },
       FL = function () { return rd('frontline_profile_v2') || {}; }, BL = function () { return rd('blocky21_life') || {}; },
       SV = function () { return rd('sov.hgach') || {}; }, PL = function () { return rd('hgach:plays') || {}; },
+      EO = function () { return rd('taco.evolve.v1') || {}; }, EOS = function () { return EO().st || {}; },
       LU = function () { return rd('lumi_save') || {}; }, IM = function () { return rd('imposter_save') || {}; }, EL = function () { return cnt(rd('elementlab_challenges')); },
       MM = function () { return rd('mayhem_save') || {}; }, MMS = function () { return MM().stats || {}; }, MMR = function (r, k) { return num(((MM().rp || {})[r] || {})[k]); };
   var luDone = function (id) { return !!((LU().levels || {})[id]); }, luFlaw = function () { var n = 0, l = LU().levels || {}; for (var k in l) if ((l[k] || {}).perfect && !/^6-/.test(k)) n++; return n; },      // (the main game: Frostveil, 1.5, comes after it)
@@ -166,7 +167,20 @@
     { id: 'hubgames', g: 'hub', i: '🎮', n: 'Game Hopper', d: 'Play 5 different games.', p: 10, t: function () { return cnt(PL()) >= 5; } },
     { id: 'huball', g: 'hub', i: '🕹️', n: 'Completionist', d: 'Play 10 different games.', p: 25, t: function () { return cnt(PL()) >= 10; } },
     { id: 'hubfriend', g: 'hub', i: '🤝', n: 'Making Friends', d: 'Have a friend on Grapevine.', p: 10, t: function () { var L = window.HGGrapevine; return !!(L && L.friends().friends.length >= 1); } },
-    { id: 'hubfriend5', g: 'hub', i: '🎉', n: 'Popular', d: 'Have 5 friends on Grapevine.', p: 25, t: function () { var L = window.HGGrapevine; return !!(L && L.friends().friends.length >= 5); } }
+    { id: 'hubfriend5', g: 'hub', i: '🎉', n: 'Popular', d: 'Have 5 friends on Grapevine.', p: 25, t: function () { var L = window.HGGrapevine; return !!(L && L.friends().friends.length >= 5); } },
+    // Evolve
+    { id: 'evera3', g: 'evolve', i: '🦎', n: 'Getting Big', d: "Reach The Big Wild in Evolve.", p: 10, t: function () { return num(EOS().eraMax) >= 3; } },
+    { id: 'evera9', g: 'evolve', i: '🌌', n: 'Hello Out There', d: "Reach The Beyond in Evolve.", p: 50, t: function () { return num(EOS().eraMax) >= 9; } },
+    { id: 'evdawn', g: 'evolve', i: '🌅', n: 'New Dawn', d: "Be reborn in Evolve.", p: 10, t: function () { return num(EO().lives) >= 1; } },
+    { id: 'evlives15', g: 'evolve', i: '🪐', n: 'Old Soul', d: "Live 15 lives in Evolve.", p: 50, t: function () { return num(EO().lives) >= 15; } },
+    { id: 'evgreat', g: 'evolve', i: '✨', n: 'Great Dawn', d: "See a Great Dawn in Evolve.", p: 50, t: function () { return num(EO().great) >= 1; } },
+    { id: 'evends', g: 'evolve', i: '🌍', n: 'Every Which Way', d: "See all 7 endings in Evolve.", p: 100, t: function () { return cnt(EO().ends) >= 7; } },
+    { id: 'evcombo', g: 'evolve', i: '🔗', n: 'Perfect Pairs', d: "Find all 45 combos in Evolve.", p: 50, t: function () { return cnt(EO().combos) >= 45; } },
+    { id: 'evheart', g: 'evolve', i: '💗', n: 'Five Hearts', d: "Finish all 5 other worlds in Evolve.", p: 100, t: function () { return (function () { var w = EO().w || {}, n = 0; for (var k in w) if (w[k] && w[k].heart) n++; return n >= 5; })(); } },
+    { id: 'evpet', g: 'evolve', i: '🐾', n: 'It Is Alive', d: "Design a creature in Evolve.", p: 10, t: function () { return cnt(EO().pets) >= 1; } },
+    { id: 'evtrade1', g: 'evolve', i: '🤝', n: 'Deal!', d: "Make a trade in Evolve.", p: 10, t: function () { return num(EOS().trades) >= 1; } },
+    { id: 'evtrade50', g: 'evolve', i: '🏮', n: 'Market Legend', d: "Make 50 trades in Evolve.", p: 50, t: function () { return num(EOS().trades) >= 50; } },
+    { id: 'evall', g: 'evolve', i: '🏛️', n: 'The Whole Museum', d: "Find all 200 things in Evolve.", p: 100, t: function () { return cnt(EO().seen) >= 200; } }
   ];
   var ACHBY = {}; ACH.forEach(function (a) { ACHBY[a.id] = a; });
   var achH = {};
