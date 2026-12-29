@@ -482,6 +482,7 @@ const GVLink = (() => {
         st.feats = Array.isArray(m.feats) ? m.feats : [];      // what this server can do beyond the basics (e.g. 'calIcs')
         st.staff = m.staff && Array.isArray(m.staff.admins) ? m.staff : null;      // who the admins are, from the server (launcher 001-util.js)
         if (st.staff) emit('staff', st.staff);
+        if (m.gamesDown && typeof m.gamesDown === 'object') emit('gamesDown', m.gamesDown);
         store.set('name', st.name);
         st.signup = false;
         setStatus('online', 'Connected to Grapevine');
@@ -538,8 +539,12 @@ const GVLink = (() => {
       case 'nickSet': return rpcDone('nickSet', m);
       case 'smod': return rpcDone('smod', m);
       case 'officialAdmin': return rpcDone('officialAdmin', m);
+      case 'gameShut': return rpcDone('gameShut', m);
+      case 'lbFix': return lbFixed(m);
+      case 'gamesDown': return emit('gamesDown', m.games || {});      // an admin shut a game down, or opened it again
       case 'mpBonus': st.mpBonus = m; emit('mpBonus', m); return;
       case 'gchat': emit('gchat', m); return;
+      case 'lchat': emit('lchat', m); return;      // the chat of a live stream
       case 'stats': return rpcDone('stats', m);
       case 'calIcs': return rpcDone('cal:' + m.rid, m);
       // likes on games, Taco Points, the weekly tacos (our server: handlers 45-perks, 55-gp)
@@ -682,7 +687,7 @@ const GVLink = (() => {
   // Signing out saves everything to the account first, then clears this device, so the next person at a shared
   // Chromebook starts clean and nobody's progress leaks into somebody else's account. Returns { saved: bool }.
   async function signOut(opts) {
-    var saved = false;
+    var saved = false, left = [];
     // Everything on this device must be in the account before it is cleared. A sync already under way started before
     // the latest changes, so it is let to end and one of our own is run; and a connection that is only switching over
     // (the launcher moves to the direct link a moment after it connects) is waited for, up to 25 s in all.
@@ -690,9 +695,9 @@ const GVLink = (() => {
     while (!saved && Date.now() < until && st.status !== 'signed-out') {
       if (sy.running) { try { await sy.running; } catch (e0) {} }
       if (!st.ready) { if (st.status !== 'connecting' && st.status !== 'online') break; await wait(250); continue; }
-      try { await syncRun({ noApply: true }); saved = true; } catch (e) { await wait(400); }
+      try { left = (await syncRun({ noApply: true })).left || []; saved = true; } catch (e) { await wait(400); }
     }
-    if (!saved && !(opts && opts.force)) return { saved: false };
+    if ((!saved || left.length) && !(opts && opts.force)) return { saved: false, left: left };      // left: saves the account could not take (too big)
     drop(); st.key = ''; st.userId = ''; st.name = ''; st.pub = ''; st.kp = null; st.friends = []; st.incoming = []; st.outgoing = []; st.haveFriends = false;
     wipeDevice();
     ['key', 'name', 'friends', 'uid', 'met'].forEach(store.del);
@@ -758,7 +763,15 @@ const GVLink = (() => {
   // FlipFrame: a change to the shared project that is open goes to the game; news ("Ava shared X with you") shows as a pop-up too
   function ffPushed(m) {
     var fn = st.ffFn, took = false; if (fn) try { took = fn(m); } catch (e) { st.ffFn = null; }
-    if (m.k === 'news' && !took) emit('notify', { kind: 'invite', title: 'FlipFrame', text: String(m.text || ''), game: 'flipframe', code: String(m.code || '') });
+    if (m.k === 'news' && !took) emit('notify', { kind: 'invite', title: m.game === 'design' ? 'Design Anything' : 'FlipFrame', text: String(m.text || ''), game: m.game === 'design' ? 'design' : 'flipframe', code: String(m.code || '') });
+  }
+  // the owner repairs the leaderboards (server 51-lb-hub.js): the server signs in to the old one as the owner, whose browser signs that and nothing else
+  function lbFixed(m) {
+    if (m.sign) {
+      var txt = String(m.sign), good = st.lbFixAt && Date.now() - st.lbFixAt < 240000 && OLD.archives.some(function (id) { return txt.indexOf('gv-login|' + id + '|') === 0 && txt.split('|').length === 5; });
+      if (good) st.kpP.then(function () { return ED.sign(st.kp, txt); }).then(function (g) { send({ type: 'lbFix', op: 'sig', sig: ED.hex(g) }); }, function () {}); return;
+    }
+    emit('lbFix', m);
   }
   function has(f) { return !!(st.ready && st.feats && st.feats.indexOf(f) >= 0); }
   function paced(frame) {
@@ -785,7 +798,7 @@ const GVLink = (() => {
   //    it waits until the game closes;
   //  * signing out saves first and then clears the device.
   // Only the games' own keys travel (the launcher's page origin can hold other sites' data too). A new game's keys
-  // must be added here: it is the list of prefixes the games write.
+  // must be added here and in server/handlers/30-saves.js: it is the list of prefixes the games write.
   var GAME_KEYS = CFG.saveKeys || /^(spikes100_|blocky|huntington|taco|brownEClicker|beanBrew|neon|tetrisHighScore|frontline_|lifeScorePB|marketLife|netWorthPB|td2_|td-|sov\.|lumi_|imposter_|steelstorm_|elementlab_|mayhem_|hgach|hgq:|hgmini_|beatlab_|gv:set:|hgext:|hgextdb:|flipframe_)/;
   var SAVE_MAX = 400000;
   var sy = { running: null, state: 'idle', text: '', at: Number(store.get('syncat') || 0), n: 0, timer: null, open: false, first: null, waiters: {}, synced: false };
@@ -866,6 +879,17 @@ const GVLink = (() => {
     return x < y - Math.max(0.5, y * 0.02);
   }
   var H0 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';   // sha256 of '' (a deleted save)
+  // FlipFrame's My models is a list of separate things, so two devices that both added some keep all of them. null: cannot
+  // be joined (damaged, or more than the 80 the game takes), and then the usual rule picks one copy.
+  function joinModels(a, b) {
+    var L = [a, b].map(function (v) { if (v === '' || v == null) return []; try { var l = JSON.parse(v).l; return Array.isArray(l) ? l : null; } catch (e) { return null; } });
+    if (!L[0] || !L[1]) return null;
+    var ids = {}; L[0].forEach(function (m) { if (m && m.id) ids[m.id] = 1; });
+    var more = L[1].filter(function (m) { return m && m.id && !ids[m.id]; });
+    if (!more.length) return a;
+    var l = L[0].concat(more).sort(function (x, y) { return ((y && y.at) || 0) - ((x && x.at) || 0); });
+    return l.length > 80 ? null : JSON.stringify({ v: 1, l: l });
+  }
   function syncRun(opts) {
     if (sy.running) return sy.running;
     if (!st.ready) return Promise.reject(new Error('Not connected to Grapevine.'));
@@ -874,10 +898,11 @@ const GVLink = (() => {
     var p = (async function () {
       setSync('syncing', 'Syncing your saves...');
       var meta = syncMeta(), now = Date.now(), local = {}, firstOnDevice = !store.get('syncat');
-      var keys = eligible(), seen = {};
+      var keys = eligible(), seen = {}, big = {};
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i], v = localStorage.getItem(k);
-        if (v == null || v.length > SAVE_MAX) continue;
+        if (v == null) continue;
+        if (v.length > SAVE_MAX) { big[k] = seen[k] = 1; continue; }      // too big to travel: it stays here as it is (it is not a deleted save)
         var h = await sha256hex(v), m0 = meta[k];
         var base = m0 ? (m0.b !== undefined ? m0.b : m0.h) : null;      // saves synced before bases existed: their last hash
         if (!m0 || m0.h !== h) meta[k] = { h: h, t: now, b: base };
@@ -901,6 +926,7 @@ const GVLink = (() => {
       var srv = {}; list.forEach(function (it) { srv[it.k] = it; });
       var need = [], put = [], judge = [];
       Object.keys(srv).forEach(function (k) {
+        if (big[k]) return;
         var l = local[k], sh = srv[k].h;
         if (!l) { if (sh !== H0) need.push(k); return; }
         if (l.h === sh) { meta[k].b = sh; return; }
@@ -908,18 +934,27 @@ const GVLink = (() => {
         else if (l.b && l.b === sh) put.push(k);                       // only this device changed it
         else judge.push(k);                                            // both changed it, or never synced here
       });
-      Object.keys(local).forEach(function (k) { if (!srv[k] && local[k].h !== H0) put.push(k); });
+      // (the account has no such save, so whatever base this device noted was never true: a server that did not know the
+      // key yet refused it without a word. With that base, the next device's copy would replace this one unasked.)
+      Object.keys(local).forEach(function (k) { if (!srv[k] && local[k].h !== H0) { meta[k].b = null; put.push(k); } });
       // conflicts: more progress wins; a tie goes to the newer copy (to the cloud on a device's first sync)
       for (var c = 0; c < judge.length; c += 10) {
         var part = judge.slice(c, c + 10), got0 = await rpc({ type: 'savesGet', keys: part }, 'savesData'), vals = {};
         (got0.items || []).forEach(function (it) { vals[it.k] = it.v; });
-        part.forEach(function (k) {
-          var sv = vals[k] != null ? vals[k] : '', l = local[k];
+        for (var pi = 0; pi < part.length; pi++) {
+          var k = part[pi], sv = vals[k] != null ? vals[k] : '', l = local[k];
+          var jm = k === 'flipframe_models' ? joinModels(l.v, sv) : null;
+          if (jm != null) {      // (the game reads this list afresh every time, so it may change while the game is open)
+            try { if (jm !== l.v) localStorage.setItem(k, jm); } catch (e) { continue; }
+            if (jm.length > SAVE_MAX) { big[k] = 1; continue; }
+            var jh = await sha256hex(jm); meta[k] = { h: jh, t: now, b: srv[k].h }; local[k] = { v: jm, h: jh, t: now, b: srv[k].h };
+            put.push(k); continue;
+          }
           if (saveLess(k, l.v, sv)) need.push(k);
           else if (saveLess(k, sv, l.v)) { l.t = meta[k].t = now; put.push(k); }
           else if (firstOnDevice || srv[k].at > l.t) need.push(k);
           else put.push(k);
-        });
+        }
       }
       var pulled = 0, deferred = 0;
       if (need.length && (sy.open || opts.noApply)) { deferred = need.length; need = []; }
@@ -934,12 +969,13 @@ const GVLink = (() => {
           pulled++;
         }
       }
-      var pushed = 0, batch = [], size = 0;
+      var pushed = 0, batch = [], size = 0, short = false;
       async function flush() {
         if (!batch.length) return;
         if (!sameAccount()) throw new Error('Another tab changed the account on this device.');
         var r = await rpc({ type: 'savesPut', items: batch }, 'savesPut'); pushed += r.stored || 0;
-        if (!r.regress) batch.forEach(function (x) { if (meta[x.k]) meta[x.k].b = meta[x.k].h; });   // agreed: the new base
+        if ((r.stored || 0) < batch.length) short = true;
+        else batch.forEach(function (x) { if (meta[x.k]) meta[x.k].b = meta[x.k].h; });   // agreed: the new base
         batch = []; size = 0;
       }
       for (var q = 0; q < put.length; q++) {
@@ -948,14 +984,20 @@ const GVLink = (() => {
         batch.push({ k: pk, v: pv.v, at: Math.max(pv.t, srv[pk] ? srv[pk].at : 0), base: srv[pk] ? srv[pk].h : '' }); size += pv.v.length;
       }
       await flush();
+      // the server did not take everything: ask what it holds, and call only that agreed
+      var left = Object.keys(big);
+      if (short) {
+        var has2 = {}; ((await rpc({ type: 'savesList' }, 'saves')).items || []).forEach(function (it) { has2[it.k] = it.h; });
+        put.forEach(function (k) { if (!meta[k]) return; if (has2[k] === meta[k].h) meta[k].b = meta[k].h; else if (!has2[k] && k !== 'flipframe_set') left.push(k); });
+      }
       store.set('sync', JSON.stringify(meta));
       // A sync that had to hold newer saves back (a game was open) is not a finished first sync: the device must still
       // let the cloud win next time, or the game's own fresh save would be pushed over the account's real progress.
       sy.at = Date.now(); sy.n = Object.keys(local).length + pulled;
       if (!deferred) { store.set('syncat', String(sy.at)); sy.synced = true; }
       movedCheck();
-      setSync('ok', deferred ? 'Saved. Newer saves from another device load when you close the game.' : 'All saves are in your account.');
-      return { pulled: pulled, pushed: pushed, deferred: deferred };
+      setSync('ok', deferred ? 'Saved. Newer saves from another device load when you close the game.' : left.length ? 'Saved, except ' + (left.length === 1 ? 'one save that is' : left.length + ' saves that are') + ' too big for your account and only on this device.' : 'All saves are in your account.');
+      return { pulled: pulled, pushed: pushed, deferred: deferred, left: left };
     })();
     sy.running = p;
     var done = function () { sy.running = null; };
@@ -1040,7 +1082,7 @@ const GVLink = (() => {
         c.on('data', function (m) {
           if (!m || done) return;
           if (m.type === 'challenge') { try { c.send({ type: 'hello', probe: 1, dev: devId() }); } catch (e) {} }
-          else if (m.type === 'probe') { clearTimeout(t); try { c.close(); } catch (e) {} finish({ banned: !!m.banned, text: m.text || '' }); }
+          else if (m.type === 'probe') { clearTimeout(t); try { c.close(); } catch (e) {} if (m.gamesDown && typeof m.gamesDown === 'object') emit('gamesDown', m.gamesDown); finish({ banned: !!m.banned, text: m.text || '' }); }
         });
         // (a link races several routes and reports a close for each loser: give the answer a moment before moving on)
         var moved = false; c.on('close', function () { setTimeout(function () { if (!done && !moved) { moved = true; clearTimeout(t); next(); } }, 2500); });
@@ -1228,7 +1270,10 @@ const GVLink = (() => {
     // likes and dislikes on games, Taco Points, the weekly tacos: sent only to a server that has them (feats)
     has: has,
     // the owner's official chats (server: 80-convs.js): op 'list' | 'add' | 'set' | 'order' | 'remove' | 'restore' | 'erase' | 'clear' | 'feeds'
+    gameShut: function (op, o) { return has('shutdown') ? rpc0(Object.assign({}, o || {}, { type: 'gameShut', op: String(op) }), 'gameShut') : Promise.reject(new Error('The chat server needs its next update before this works.')); },
     official: function (op, o) { return has('official') ? rpc0(Object.assign({}, o || {}, { type: 'officialAdmin', op: String(op) }), 'officialAdmin') : Promise.reject(new Error('The chat server needs its next update before this works.')); },
+    // the owner's repair of the boards the server keeps itself: op 'look' | 'apply'; answers come as 'lbFix' events ({ step } while it works, then { ok, ... })
+    lbFix: function (op, o) { if (!has('lbfix')) return false; st.lbFixAt = op === 'look' ? Date.now() : 0; send(Object.assign({}, o || {}, { type: 'lbFix', op: String(op) })); return true; },
     votes: {
       state: function () { return st.votes || null; },
       get: function () { return has('votes') ? rpc0({ type: 'votesGet' }, 'votes') : Promise.reject(new Error('server')); },
@@ -1267,6 +1312,9 @@ const GVLink = (() => {
       stats: function () { return st.ready ? rpc0({ type: 'statsGet' }, 'stats') : Promise.reject(new Error('Not connected to Grapevine.')); },
       // the game chat (temporary, over a running game): join a room (null leaves) and say something in it
       chatRoom: function (room) { st.gchatRoom = room || null; if (st.ready) send({ type: 'gchatJoin', room: room || undefined }); },
+      liveRoom: function (code, host) { if (st.ready) send(code ? { type: 'liveJoin', code: String(code), host: host ? 1 : undefined } : { type: 'liveLeave' }); },
+      liveSay: function (text) { text = String(text || '').trim(); if (!st.ready || !text) return false; send({ type: 'liveSay', text: text.slice(0, 300) }); return true; },
+      liveMute: function (uid, on) { if (st.ready) send({ type: 'liveMute', uid: String(uid), on: on ? 1 : 0 }); },
       chatSay: function (room, text) { if (!st.ready || !room) return false; text = String(text || '').trim(); if (!text) return false; send({ type: 'gchatSay', room: room, text: text.slice(0, 300) }); return true; },
       // the multiplayer bonus: ask for it (an 'mpBonus' event answers, and comes by itself every minute while you play with people)
       bonus: function () { if (st.ready) send({ type: 'mpStatus' }); return st.mpBonus || null; }
@@ -1553,20 +1601,20 @@ const GVLink = (() => {
 
   var css = [
     '.mv-screen{position:fixed;inset:0;z-index:99998;background:rgba(6,6,10,.92);display:flex;align-items:center;justify-content:center;font-family:var(--sans,system-ui);color:var(--text,#eee)}',
-    '.mv-box{width:min(560px,92vw);background:var(--panel,#16161c);border:1px solid var(--line,#333);border-radius:8px;padding:26px 26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}',
-    '.mv-box h2{margin:0 0 18px;font-family:var(--mono,monospace);font-size:14px;letter-spacing:.24em;text-transform:uppercase;color:var(--signal,#f5a623)}',
+    '.mv-box{width:min(560px,92vw);background:var(--panel,#16161c);border:1px solid var(--line,#333);border-radius:16px;padding:26px 26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}',
+    '.mv-box h2{margin:0 0 18px;font-family:var(--mono,monospace);font-size:14px;color:var(--signal,#f5a623)}',
     '.mv-road{display:flex;align-items:center;gap:10px;margin-bottom:16px}',
-    '.mv-srv{flex:none;width:58px;height:58px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;border:1px solid var(--line2,#444);background:var(--raise,#202028)}',
+    '.mv-srv{flex:none;width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--mono,monospace);font-size:12px;border:1px solid var(--line2,#444);background:var(--raise,#202028)}',
     '.mv-srv.new{border-color:var(--signal,#f5a623);color:var(--signal,#f5a623)}',
     '.mv-lane{position:relative;flex:1;height:40px;border-bottom:2px dashed var(--line2,#444)}',
     '.mv-truck{position:absolute;left:0;bottom:2px;font-size:28px;transform:scaleX(-1);transition:left .6s ease;animation:mvBob .5s ease-in-out infinite alternate}',
     '.mv-cargo{position:absolute;left:3%;bottom:20px;font-size:16px;transition:left .6s ease}',
     '.mv-screen.ok .mv-truck,.mv-screen.bad .mv-truck{animation:none}',
     '@keyframes mvBob{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-2px)}}',
-    '.mv-bar{height:8px;border-radius:4px;background:var(--raise,#202028);overflow:hidden}',
+    '.mv-bar{height:8px;border-radius:16px;background:var(--raise,#202028);overflow:hidden}',
     '.mv-fill{height:100%;width:0;background:linear-gradient(90deg,var(--signal,#f5a623),var(--signal2,#ff7a3d));transition:width .5s ease}',
     '.mv-screen.bad .mv-fill{background:var(--danger,#e5484d)}',
-    '.mv-pct{font-family:var(--mono,monospace);font-size:11px;color:var(--dim,#999);text-align:right;margin:4px 0 10px}',
+    '.mv-pct{font-family:var(--mono,monospace);font-size:12px;color:var(--dim,#999);text-align:right;margin:4px 0 10px}',
     '.mv-steps{list-style:none;margin:0 0 12px;padding:0;font-size:13.5px}',
     '.mv-steps li{display:flex;gap:10px;align-items:center;padding:4px 0;color:var(--dimmer,#666)}',
     '.mv-steps li.now{color:var(--text,#eee)}.mv-steps li.done{color:var(--dim,#aaa)}',
@@ -1574,34 +1622,35 @@ const GVLink = (() => {
     '.mv-steps li.now .mv-tick{border-color:var(--signal,#f5a623);border-top-color:transparent;animation:mvSpin .8s linear infinite}',
     '.mv-steps li.done .mv-tick{background:var(--signal,#f5a623);border-color:var(--signal,#f5a623)}',
     '@keyframes mvSpin{to{transform:rotate(360deg)}}',
-    '.mv-n{margin-left:auto;font-family:var(--mono,monospace);font-size:11px;color:var(--dim,#999)}',
+    '.mv-n{margin-left:auto;font-family:var(--mono,monospace);font-size:12px;color:var(--dim,#999)}',
     '.mv-msg{font-size:13px;line-height:1.55;color:var(--dim,#aaa);margin:6px 0 14px}',
     '.mv-screen.bad .mv-msg{color:var(--danger,#e5484d)}',
     '.mv-btns{display:flex;gap:8px}.mv-btns .go{width:auto;flex:1}',
     '.gl{max-width:640px;margin:0 auto;font-family:var(--sans)}',
     '.gl *{box-sizing:border-box}',
-    '.gl .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}',
-    '.gl .sect{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dimmer);padding:16px 2px 6px}',
-    '.gl h2{margin:0 0 4px;font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.28em;text-transform:uppercase;color:var(--signal)}',
+    '.gl .k{font-family:var(--mono);font-size:12px;color:var(--dim)}',
+    '.gl .sect{font-family:var(--mono);font-size:12px;color:var(--dimmer);padding:16px 2px 6px}',
+    '.gl .sect::first-letter{text-transform:uppercase}',
+    '.gl h2{margin:0 0 4px;font-family:var(--disp,var(--sans));font-weight:400;font-size:22px;color:var(--signal)}',
     '.gl p.sub{color:var(--dim);font-size:13px;margin:0 0 18px;line-height:1.55}',
-    '.gl .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}',
+    '.gl .card{background:var(--panel);border:2px solid transparent;border-radius:16px;padding:18px}',
     '.gl .field{margin-bottom:14px}',
-    '.gl .field label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}',
-    '.gl input[type=text],.gl input[type=password]{width:100%;background:var(--ground);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:3px;font-family:var(--mono);font-size:13px;outline:none;transition:border-color .15s}',
+    '.gl .field label{display:block;font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:6px}',
+    '.gl input[type=text],.gl input[type=password]{width:100%;background:var(--ground);border:2px solid transparent;color:var(--text);padding:10px 12px;border-radius:10px;font-family:var(--mono);font-size:13px;outline:none;transition:border-color .15s}',
     '.gl input:focus{border-color:var(--signal)}',
     '.gl .hint{font-size:12px;color:var(--dim);margin-top:5px;line-height:1.5}',
     '.gl .hint.bad{color:var(--danger)}',
-    '.gl .go{width:100%;background:linear-gradient(100deg,var(--signal),var(--signal2));color:var(--on-signal);border:0;padding:11px;border-radius:3px;box-shadow:0 6px 22px color-mix(in srgb,var(--signal) 28%,transparent);font-family:var(--mono);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;margin-top:6px}',
+    '.gl .go{width:100%;background:var(--signal);color:var(--on-signal);border:0;padding:11px;border-radius:10px;font-family:var(--mono);font-weight:600;font-size:12px;cursor:pointer;margin-top:6px}',
     '.gl .go:hover{filter:brightness(1.1)}.gl .go:disabled{opacity:.45;cursor:default;filter:none}',
-    '.gl .mbtn{background:var(--raise);border:1px solid var(--line2);border-radius:3px;padding:7px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text);cursor:pointer}',
+    '.gl .mbtn{background:var(--raise);border:2px solid transparent;border-radius:10px;padding:7px 12px;font-family:var(--mono);font-size:12px;color:var(--text);cursor:pointer}',
     '.gl .mbtn:hover{border-color:var(--signal);color:var(--signal)}',
     '.gl .mbtn.warn{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent)}.gl .mbtn.warn:hover{border-color:var(--danger)}',
     '.gl .mbtn:disabled{opacity:.5;cursor:default}',
     '.gl .seg{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}',
-    '.gl .seg button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);cursor:pointer}',
+    '.gl .seg button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 12px;font-family:var(--mono);font-size:12px;color:var(--dim);cursor:pointer}',
     '.gl .seg button:hover{color:var(--text)}.gl .seg button.on{color:var(--signal);border-bottom-color:var(--signal)}',
     '.gl .me{display:flex;align-items:center;gap:12px;margin-bottom:16px}',
-    '.gl .av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:linear-gradient(135deg,var(--signal),var(--signal2));color:var(--on-signal);font-family:var(--mono);font-weight:600;font-size:17px}',
+    '.gl .av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--signal);color:var(--on-signal);font-family:var(--mono);font-weight:600;font-size:17px}',
     '.gl .me .nm{font-weight:600;font-size:17px}',
     '.gl .me .st{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}',
     '.gl .me .sp{flex:1}',
@@ -1611,30 +1660,30 @@ const GVLink = (() => {
     '.gl .row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line)}',
     '.gl .row:first-child{border-top:0}',
     '.gl .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}',
-    '.gl .row .sm{font-size:11.5px;color:var(--dim)}',
+    '.gl .row .sm{font-size:12px;color:var(--dim)}',
     '.gl .row .btns{display:flex;gap:6px;flex:none}',
     '.gl .add{display:flex;gap:8px;margin-bottom:6px}.gl .add input{flex:1}',
     '.gl .empty{color:var(--dim);font-size:13px;padding:18px 4px;line-height:1.6}',
-    '.gl .keybox{font-family:var(--mono);font-size:13px;word-break:break-all;background:var(--ground);border:1px dashed var(--signal);border-radius:3px;padding:12px;margin:10px 0;user-select:all}',
+    '.gl .keybox{font-family:var(--code,var(--mono));font-size:13px;word-break:break-all;background:var(--ground);border:1px dashed var(--signal);border-radius:10px;padding:12px;margin:10px 0;user-select:all}',
     '.gl .chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);margin:10px 0}',
     '.gl .diag{font-family:var(--mono);font-size:12px;line-height:1.7;margin-top:10px}',
     '.gl .diag .ok{color:var(--live)}.gl .diag .no{color:var(--danger)}',
     '.gl .hero{text-align:center;margin:6px 0 22px}',
-    '.gl .hero h1{margin:0 0 6px;font-family:var(--mono);font-weight:600;font-size:clamp(15px,3.4vw,20px);letter-spacing:.24em;text-transform:uppercase;color:var(--signal);-webkit-text-fill-color:initial;background:none;white-space:normal}',
+    '.gl .hero h1{margin:0 0 6px;font-family:var(--disp,var(--sans));font-weight:400;font-size:clamp(26px,5vw,40px);color:var(--signal);-webkit-text-fill-color:initial;background:none;white-space:normal}',
     '.gl .hero p{margin:0;color:var(--dim);font-size:14px;line-height:1.55}',
     '.gl .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0 0 18px}',
-    '.gl .perk{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 13px}',
+    '.gl .perk{background:var(--panel);border:2px solid transparent;border-radius:16px;padding:12px 13px}',
     '.gl .perk b{display:block;font-size:13.5px;margin-bottom:3px}',
     '.gl .perk span{font-size:12.5px;color:var(--dim);line-height:1.5}',
-    '.gl .perk i{font-style:normal;font-family:var(--mono);color:var(--signal);font-size:10px;letter-spacing:.16em;text-transform:uppercase;display:block;margin-bottom:4px}',
+    '.gl .perk i{font-style:normal;font-family:var(--mono);color:var(--signal);font-size:12px;display:block;margin-bottom:4px}',
     '.gl details{border-top:1px solid var(--line);padding:10px 2px}',
     '.gl details:last-child{border-bottom:1px solid var(--line)}',
     '.gl summary{cursor:pointer;font-size:13.5px;font-weight:600;list-style:none}',
     '.gl summary::before{content:"+";display:inline-block;width:1.2em;color:var(--signal);font-family:var(--mono)}',
     '.gl details[open] summary::before{content:"-"}',
     '.gl details p{margin:8px 0 2px 1.2em;font-size:13px;color:var(--dim);line-height:1.6}',
-    '.gl .note{background:color-mix(in srgb,var(--signal) 9%,transparent);border:1px solid color-mix(in srgb,var(--signal) 35%,transparent);border-radius:4px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin:10px 0}',
-    '.gl .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--raise);border:1px solid var(--line2);border-radius:3px;padding:9px 14px;font-size:13px;z-index:30;max-width:90vw}',
+    '.gl .note{background:color-mix(in srgb,var(--signal) 9%,transparent);border:1px solid color-mix(in srgb,var(--signal) 35%,transparent);border-radius:16px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin:10px 0}',
+    '.gl .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--raise);border:2px solid transparent;border-radius:10px;padding:9px 14px;font-size:13px;z-index:30;max-width:90vw}',
     '.gl .toast.bad{border-color:var(--danger);color:var(--danger)}'
   ].join('\n');
 
@@ -1785,7 +1834,8 @@ const GVLink = (() => {
         var b = this; b.disabled = true;
         L.signOut().then(function (r) {
           if (r.saved) { view = 'saves'; render(); return; }
-          if (confirm('Grapevine could not save your games to your account right now (no connection). Signing out would clear them from this device. Sign out anyway?')) { L.signOut({ force: true }).then(function () { view = 'saves'; render(); }); }
+          var why = r.left && r.left.length ? (r.left.indexOf('flipframe_models') >= 0 ? 'Your models in FlipFrame (My models) are' : 'Some of your saves are') + ' only on this device: your account could not take them. ' : 'Grapevine could not save your games to your account right now (no connection). ';
+          if (confirm(why + 'Signing out would clear them from this device. Sign out anyway?')) { L.signOut({ force: true }).then(function () { view = 'saves'; render(); }); }
           else b.disabled = false;
         });
       } })));

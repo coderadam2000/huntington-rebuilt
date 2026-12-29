@@ -170,6 +170,7 @@
         st.feats = Array.isArray(m.feats) ? m.feats : [];      // what this server can do beyond the basics (e.g. 'calIcs')
         st.staff = m.staff && Array.isArray(m.staff.admins) ? m.staff : null;      // who the admins are, from the server (launcher 001-util.js)
         if (st.staff) emit('staff', st.staff);
+        if (m.gamesDown && typeof m.gamesDown === 'object') emit('gamesDown', m.gamesDown);
         store.set('name', st.name);
         st.signup = false;
         setStatus('online', 'Connected to Grapevine');
@@ -226,8 +227,12 @@
       case 'nickSet': return rpcDone('nickSet', m);
       case 'smod': return rpcDone('smod', m);
       case 'officialAdmin': return rpcDone('officialAdmin', m);
+      case 'gameShut': return rpcDone('gameShut', m);
+      case 'lbFix': return lbFixed(m);
+      case 'gamesDown': return emit('gamesDown', m.games || {});      // an admin shut a game down, or opened it again
       case 'mpBonus': st.mpBonus = m; emit('mpBonus', m); return;
       case 'gchat': emit('gchat', m); return;
+      case 'lchat': emit('lchat', m); return;      // the chat of a live stream
       case 'stats': return rpcDone('stats', m);
       case 'calIcs': return rpcDone('cal:' + m.rid, m);
       // likes on games, Taco Points, the weekly tacos (our server: handlers 45-perks, 55-gp)
@@ -370,7 +375,7 @@
   // Signing out saves everything to the account first, then clears this device, so the next person at a shared
   // Chromebook starts clean and nobody's progress leaks into somebody else's account. Returns { saved: bool }.
   async function signOut(opts) {
-    var saved = false;
+    var saved = false, left = [];
     // Everything on this device must be in the account before it is cleared. A sync already under way started before
     // the latest changes, so it is let to end and one of our own is run; and a connection that is only switching over
     // (the launcher moves to the direct link a moment after it connects) is waited for, up to 25 s in all.
@@ -378,9 +383,9 @@
     while (!saved && Date.now() < until && st.status !== 'signed-out') {
       if (sy.running) { try { await sy.running; } catch (e0) {} }
       if (!st.ready) { if (st.status !== 'connecting' && st.status !== 'online') break; await wait(250); continue; }
-      try { await syncRun({ noApply: true }); saved = true; } catch (e) { await wait(400); }
+      try { left = (await syncRun({ noApply: true })).left || []; saved = true; } catch (e) { await wait(400); }
     }
-    if (!saved && !(opts && opts.force)) return { saved: false };
+    if ((!saved || left.length) && !(opts && opts.force)) return { saved: false, left: left };      // left: saves the account could not take (too big)
     drop(); st.key = ''; st.userId = ''; st.name = ''; st.pub = ''; st.kp = null; st.friends = []; st.incoming = []; st.outgoing = []; st.haveFriends = false;
     wipeDevice();
     ['key', 'name', 'friends', 'uid', 'met'].forEach(store.del);
@@ -446,7 +451,15 @@
   // FlipFrame: a change to the shared project that is open goes to the game; news ("Ava shared X with you") shows as a pop-up too
   function ffPushed(m) {
     var fn = st.ffFn, took = false; if (fn) try { took = fn(m); } catch (e) { st.ffFn = null; }
-    if (m.k === 'news' && !took) emit('notify', { kind: 'invite', title: 'FlipFrame', text: String(m.text || ''), game: 'flipframe', code: String(m.code || '') });
+    if (m.k === 'news' && !took) emit('notify', { kind: 'invite', title: m.game === 'design' ? 'Design Anything' : 'FlipFrame', text: String(m.text || ''), game: m.game === 'design' ? 'design' : 'flipframe', code: String(m.code || '') });
+  }
+  // the owner repairs the leaderboards (server 51-lb-hub.js): the server signs in to the old one as the owner, whose browser signs that and nothing else
+  function lbFixed(m) {
+    if (m.sign) {
+      var txt = String(m.sign), good = st.lbFixAt && Date.now() - st.lbFixAt < 240000 && OLD.archives.some(function (id) { return txt.indexOf('gv-login|' + id + '|') === 0 && txt.split('|').length === 5; });
+      if (good) st.kpP.then(function () { return ED.sign(st.kp, txt); }).then(function (g) { send({ type: 'lbFix', op: 'sig', sig: ED.hex(g) }); }, function () {}); return;
+    }
+    emit('lbFix', m);
   }
   function has(f) { return !!(st.ready && st.feats && st.feats.indexOf(f) >= 0); }
   function paced(frame) {
@@ -473,7 +486,7 @@
   //    it waits until the game closes;
   //  * signing out saves first and then clears the device.
   // Only the games' own keys travel (the launcher's page origin can hold other sites' data too). A new game's keys
-  // must be added here: it is the list of prefixes the games write.
+  // must be added here and in server/handlers/30-saves.js: it is the list of prefixes the games write.
   var GAME_KEYS = CFG.saveKeys || /^(spikes100_|blocky|huntington|taco|brownEClicker|beanBrew|neon|tetrisHighScore|frontline_|lifeScorePB|marketLife|netWorthPB|td2_|td-|sov\.|lumi_|imposter_|steelstorm_|elementlab_|mayhem_|hgach|hgq:|hgmini_|beatlab_|gv:set:|hgext:|hgextdb:|flipframe_)/;
   var SAVE_MAX = 400000;
   var sy = { running: null, state: 'idle', text: '', at: Number(store.get('syncat') || 0), n: 0, timer: null, open: false, first: null, waiters: {}, synced: false };
@@ -554,6 +567,17 @@
     return x < y - Math.max(0.5, y * 0.02);
   }
   var H0 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';   // sha256 of '' (a deleted save)
+  // FlipFrame's My models is a list of separate things, so two devices that both added some keep all of them. null: cannot
+  // be joined (damaged, or more than the 80 the game takes), and then the usual rule picks one copy.
+  function joinModels(a, b) {
+    var L = [a, b].map(function (v) { if (v === '' || v == null) return []; try { var l = JSON.parse(v).l; return Array.isArray(l) ? l : null; } catch (e) { return null; } });
+    if (!L[0] || !L[1]) return null;
+    var ids = {}; L[0].forEach(function (m) { if (m && m.id) ids[m.id] = 1; });
+    var more = L[1].filter(function (m) { return m && m.id && !ids[m.id]; });
+    if (!more.length) return a;
+    var l = L[0].concat(more).sort(function (x, y) { return ((y && y.at) || 0) - ((x && x.at) || 0); });
+    return l.length > 80 ? null : JSON.stringify({ v: 1, l: l });
+  }
   function syncRun(opts) {
     if (sy.running) return sy.running;
     if (!st.ready) return Promise.reject(new Error('Not connected to Grapevine.'));
@@ -562,10 +586,11 @@
     var p = (async function () {
       setSync('syncing', 'Syncing your saves...');
       var meta = syncMeta(), now = Date.now(), local = {}, firstOnDevice = !store.get('syncat');
-      var keys = eligible(), seen = {};
+      var keys = eligible(), seen = {}, big = {};
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i], v = localStorage.getItem(k);
-        if (v == null || v.length > SAVE_MAX) continue;
+        if (v == null) continue;
+        if (v.length > SAVE_MAX) { big[k] = seen[k] = 1; continue; }      // too big to travel: it stays here as it is (it is not a deleted save)
         var h = await sha256hex(v), m0 = meta[k];
         var base = m0 ? (m0.b !== undefined ? m0.b : m0.h) : null;      // saves synced before bases existed: their last hash
         if (!m0 || m0.h !== h) meta[k] = { h: h, t: now, b: base };
@@ -589,6 +614,7 @@
       var srv = {}; list.forEach(function (it) { srv[it.k] = it; });
       var need = [], put = [], judge = [];
       Object.keys(srv).forEach(function (k) {
+        if (big[k]) return;
         var l = local[k], sh = srv[k].h;
         if (!l) { if (sh !== H0) need.push(k); return; }
         if (l.h === sh) { meta[k].b = sh; return; }
@@ -596,18 +622,27 @@
         else if (l.b && l.b === sh) put.push(k);                       // only this device changed it
         else judge.push(k);                                            // both changed it, or never synced here
       });
-      Object.keys(local).forEach(function (k) { if (!srv[k] && local[k].h !== H0) put.push(k); });
+      // (the account has no such save, so whatever base this device noted was never true: a server that did not know the
+      // key yet refused it without a word. With that base, the next device's copy would replace this one unasked.)
+      Object.keys(local).forEach(function (k) { if (!srv[k] && local[k].h !== H0) { meta[k].b = null; put.push(k); } });
       // conflicts: more progress wins; a tie goes to the newer copy (to the cloud on a device's first sync)
       for (var c = 0; c < judge.length; c += 10) {
         var part = judge.slice(c, c + 10), got0 = await rpc({ type: 'savesGet', keys: part }, 'savesData'), vals = {};
         (got0.items || []).forEach(function (it) { vals[it.k] = it.v; });
-        part.forEach(function (k) {
-          var sv = vals[k] != null ? vals[k] : '', l = local[k];
+        for (var pi = 0; pi < part.length; pi++) {
+          var k = part[pi], sv = vals[k] != null ? vals[k] : '', l = local[k];
+          var jm = k === 'flipframe_models' ? joinModels(l.v, sv) : null;
+          if (jm != null) {      // (the game reads this list afresh every time, so it may change while the game is open)
+            try { if (jm !== l.v) localStorage.setItem(k, jm); } catch (e) { continue; }
+            if (jm.length > SAVE_MAX) { big[k] = 1; continue; }
+            var jh = await sha256hex(jm); meta[k] = { h: jh, t: now, b: srv[k].h }; local[k] = { v: jm, h: jh, t: now, b: srv[k].h };
+            put.push(k); continue;
+          }
           if (saveLess(k, l.v, sv)) need.push(k);
           else if (saveLess(k, sv, l.v)) { l.t = meta[k].t = now; put.push(k); }
           else if (firstOnDevice || srv[k].at > l.t) need.push(k);
           else put.push(k);
-        });
+        }
       }
       var pulled = 0, deferred = 0;
       if (need.length && (sy.open || opts.noApply)) { deferred = need.length; need = []; }
@@ -622,12 +657,13 @@
           pulled++;
         }
       }
-      var pushed = 0, batch = [], size = 0;
+      var pushed = 0, batch = [], size = 0, short = false;
       async function flush() {
         if (!batch.length) return;
         if (!sameAccount()) throw new Error('Another tab changed the account on this device.');
         var r = await rpc({ type: 'savesPut', items: batch }, 'savesPut'); pushed += r.stored || 0;
-        if (!r.regress) batch.forEach(function (x) { if (meta[x.k]) meta[x.k].b = meta[x.k].h; });   // agreed: the new base
+        if ((r.stored || 0) < batch.length) short = true;
+        else batch.forEach(function (x) { if (meta[x.k]) meta[x.k].b = meta[x.k].h; });   // agreed: the new base
         batch = []; size = 0;
       }
       for (var q = 0; q < put.length; q++) {
@@ -636,14 +672,20 @@
         batch.push({ k: pk, v: pv.v, at: Math.max(pv.t, srv[pk] ? srv[pk].at : 0), base: srv[pk] ? srv[pk].h : '' }); size += pv.v.length;
       }
       await flush();
+      // the server did not take everything: ask what it holds, and call only that agreed
+      var left = Object.keys(big);
+      if (short) {
+        var has2 = {}; ((await rpc({ type: 'savesList' }, 'saves')).items || []).forEach(function (it) { has2[it.k] = it.h; });
+        put.forEach(function (k) { if (!meta[k]) return; if (has2[k] === meta[k].h) meta[k].b = meta[k].h; else if (!has2[k] && k !== 'flipframe_set') left.push(k); });
+      }
       store.set('sync', JSON.stringify(meta));
       // A sync that had to hold newer saves back (a game was open) is not a finished first sync: the device must still
       // let the cloud win next time, or the game's own fresh save would be pushed over the account's real progress.
       sy.at = Date.now(); sy.n = Object.keys(local).length + pulled;
       if (!deferred) { store.set('syncat', String(sy.at)); sy.synced = true; }
       movedCheck();
-      setSync('ok', deferred ? 'Saved. Newer saves from another device load when you close the game.' : 'All saves are in your account.');
-      return { pulled: pulled, pushed: pushed, deferred: deferred };
+      setSync('ok', deferred ? 'Saved. Newer saves from another device load when you close the game.' : left.length ? 'Saved, except ' + (left.length === 1 ? 'one save that is' : left.length + ' saves that are') + ' too big for your account and only on this device.' : 'All saves are in your account.');
+      return { pulled: pulled, pushed: pushed, deferred: deferred, left: left };
     })();
     sy.running = p;
     var done = function () { sy.running = null; };
@@ -728,7 +770,7 @@
         c.on('data', function (m) {
           if (!m || done) return;
           if (m.type === 'challenge') { try { c.send({ type: 'hello', probe: 1, dev: devId() }); } catch (e) {} }
-          else if (m.type === 'probe') { clearTimeout(t); try { c.close(); } catch (e) {} finish({ banned: !!m.banned, text: m.text || '' }); }
+          else if (m.type === 'probe') { clearTimeout(t); try { c.close(); } catch (e) {} if (m.gamesDown && typeof m.gamesDown === 'object') emit('gamesDown', m.gamesDown); finish({ banned: !!m.banned, text: m.text || '' }); }
         });
         // (a link races several routes and reports a close for each loser: give the answer a moment before moving on)
         var moved = false; c.on('close', function () { setTimeout(function () { if (!done && !moved) { moved = true; clearTimeout(t); next(); } }, 2500); });
@@ -916,7 +958,10 @@
     // likes and dislikes on games, Taco Points, the weekly tacos: sent only to a server that has them (feats)
     has: has,
     // the owner's official chats (server: 80-convs.js): op 'list' | 'add' | 'set' | 'order' | 'remove' | 'restore' | 'erase' | 'clear' | 'feeds'
+    gameShut: function (op, o) { return has('shutdown') ? rpc0(Object.assign({}, o || {}, { type: 'gameShut', op: String(op) }), 'gameShut') : Promise.reject(new Error('The chat server needs its next update before this works.')); },
     official: function (op, o) { return has('official') ? rpc0(Object.assign({}, o || {}, { type: 'officialAdmin', op: String(op) }), 'officialAdmin') : Promise.reject(new Error('The chat server needs its next update before this works.')); },
+    // the owner's repair of the boards the server keeps itself: op 'look' | 'apply'; answers come as 'lbFix' events ({ step } while it works, then { ok, ... })
+    lbFix: function (op, o) { if (!has('lbfix')) return false; st.lbFixAt = op === 'look' ? Date.now() : 0; send(Object.assign({}, o || {}, { type: 'lbFix', op: String(op) })); return true; },
     votes: {
       state: function () { return st.votes || null; },
       get: function () { return has('votes') ? rpc0({ type: 'votesGet' }, 'votes') : Promise.reject(new Error('server')); },
@@ -955,6 +1000,9 @@
       stats: function () { return st.ready ? rpc0({ type: 'statsGet' }, 'stats') : Promise.reject(new Error('Not connected to Grapevine.')); },
       // the game chat (temporary, over a running game): join a room (null leaves) and say something in it
       chatRoom: function (room) { st.gchatRoom = room || null; if (st.ready) send({ type: 'gchatJoin', room: room || undefined }); },
+      liveRoom: function (code, host) { if (st.ready) send(code ? { type: 'liveJoin', code: String(code), host: host ? 1 : undefined } : { type: 'liveLeave' }); },
+      liveSay: function (text) { text = String(text || '').trim(); if (!st.ready || !text) return false; send({ type: 'liveSay', text: text.slice(0, 300) }); return true; },
+      liveMute: function (uid, on) { if (st.ready) send({ type: 'liveMute', uid: String(uid), on: on ? 1 : 0 }); },
       chatSay: function (room, text) { if (!st.ready || !room) return false; text = String(text || '').trim(); if (!text) return false; send({ type: 'gchatSay', room: room, text: text.slice(0, 300) }); return true; },
       // the multiplayer bonus: ask for it (an 'mpBonus' event answers, and comes by itself every minute while you play with people)
       bonus: function () { if (st.ready) send({ type: 'mpStatus' }); return st.mpBonus || null; }

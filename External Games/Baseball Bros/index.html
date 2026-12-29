@@ -26,6 +26,31 @@
 	  <link rel="manifest" href="manifest.json">
 
 
+	  <script>
+	  // Taco Games: the game finds its online servers from the address of the page it is on ("da." + that address). In the
+	  // launcher that address is empty, so it asked for "https://da./ping", found no server, and Host broke it (black screen).
+	  // Send those requests to the game's own servers. If none answers (a school network that blocks them), Dallas is listed
+	  // anyway, so Host says it is connecting instead of breaking.
+	  (function () {
+	    var re = /^(https|wss):\/\/(we|ny|as|mw|eu|da|ea|au)\.\//i;
+	    function fix(u) { return String(u).replace(re, '$1://$2.baseballbros.io/'); }
+	    var W = window.WebSocket, open = XMLHttpRequest.prototype.open;
+	    window.WebSocket = new Proxy(W, { construct: function (T, a) { a[0] = fix(a[0]); return Reflect.construct(T, a); } });
+	    XMLHttpRequest.prototype.open = function (m, u) {
+	      var a = [].slice.call(arguments), x = this;
+	      if (re.test(u)) {
+	        a[1] = fix(u);
+	        if (/\/\/da\./i.test(u)) {
+	          var again = function () { x.removeEventListener('error', again); x.removeEventListener('timeout', again);
+	            setTimeout(function () { x.timeout = 0; open.call(x, 'GET', 'data:text/plain,OK', true); x.send(); }, 50); };
+	          x.addEventListener('error', again); x.addEventListener('timeout', again);
+	          open.apply(x, a); x.timeout = 4000; return;
+	        }
+	      }
+	      return open.apply(x, a);
+	    };
+	  })();
+	  </script>
 	  <script type="text/javascript" src="./BaseballBros.js?th=76"></script>
 
 	  <script>

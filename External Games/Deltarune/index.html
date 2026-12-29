@@ -12,42 +12,42 @@
   </div>
   
   <div class="menu">
-    <a href="javascript:loadChapter(1)" class="row">
+    <a href="#" onclick="loadChapter(1); return false" class="row">
       <span class="chapter">Chapter 1</span>
       <span class="title">The Beginning</span>
       <img src="icons/1.png">
     </a>
-    <a href="javascript:loadChapter(2)" class="row">
+    <a href="#" onclick="loadChapter(2); return false" class="row">
       <span class="chapter">Chapter 2</span>
       <span class="title">A Cyber's World</span>
       <img src="icons/2.png">
     </a>
-    <a href="javascript:alert('Chapter 3 not included in demo!')" class="disabled-row">
+    <a href="#" onclick="alert('Chapter 3 not included in demo!'); return false" class="disabled-row">
       <span class="chapter">Chapter 3</span>
       <span class="title">--</span>
       <img src="icons/0.png">
     </a>
-    <a href="javascript:alert('Chapter 4 not included in demo!')" class="disabled-row">
+    <a href="#" onclick="alert('Chapter 4 not included in demo!'); return false" class="disabled-row">
       <span class="chapter">Chapter 4</span>
       <span class="title">--</span>
       <img src="icons/0.png">
     </a>
-    <a href="javascript:alert('Chapter 5 coming soon!')" class="disabled-row">
+    <a href="#" onclick="alert('Chapter 5 coming soon!'); return false" class="disabled-row">
       <span class="chapter">Chapter 5</span>
       <span class="disabled-title">--</span>
       <img src="icons/0.png">
     </a>
-    <a href="javascript:alert('Chapter 6 coming soon!')" class="disabled-row">
+    <a href="#" onclick="alert('Chapter 6 coming soon!'); return false" class="disabled-row">
       <span class="chapter">Chapter 6</span>
       <span class="disabled-title">--</span>
       <img src="icons/0.png">
     </a>
-    <a href="javascript:alert('Chapter 7 coming soon!')" class="disabled-row">
+    <a href="#" onclick="alert('Chapter 7 coming soon!'); return false" class="disabled-row">
       <span class="chapter">Chapter 7</span>
       <span class="disabled-title">--</span>
       <img src="icons/0.png">
     </a>
-    <a href="javascript:window.open('https://truffled.lol', '_blank')" class="row">
+    <a href="#" onclick="window.open('https://truffled.lol', '_blank'); return false" class="row">
       <span class="chapter"></span>
       <span class="title">made by bog</span>
       <span class="badge"></span>
@@ -58,6 +58,7 @@
     Your browser does not support the audio element.
   </audio>
   <button id="mute">🔊</button>
+  <!-- javascript: links do nothing in the launcher's sandbox, so the rows use onclick -->
   <script>
     const audio = document.getElementById('drone');
     const mute = document.getElementById('mute');
@@ -82,6 +83,8 @@
       fetch(`chapter${chapter}/index.html`).then(res => res.text()).then(html => {
         // the chapter pages load their files from genizy/web-port, which jsDelivr has blocked (403): this repo has the same files
         html = html.split('genizy/web-port@e4050217850b6643fd327fb94d5ee85843a1640d').join('regedit-sys/web-port@bee69b8f59ea62007d9f023719ac92414cdb5a00');
+        // chapter 2 adds index.js and runner.js together, and crashed whenever runner.js arrived first: keep them in order
+        html = html.replace(/\b(index|runner)\.src = /g, '$1.async = false; $1.src = ');
         gamestarted = true;
         document.documentElement.innerHTML = html;
         document.documentElement.querySelectorAll('script').forEach(oldScript => {
@@ -153,7 +156,7 @@
         }
       } else if (event.key === 'Enter') {
         if (selectedChapter !== null) {
-          window.location.href = document.querySelectorAll('.row')[selectedChapter].href;
+          document.querySelectorAll('.row')[selectedChapter].click();
           menuselectaudio.play();
         } 
       }
